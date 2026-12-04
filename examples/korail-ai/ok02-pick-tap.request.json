@@ -1,0 +1,90 @@
+{
+  "goal": {
+    "package": "com.korail.talk",
+    "version": null,
+    "task": "book_ticket",
+    "slots": {
+      "departure": "서울",
+      "arrival": "대전",
+      "date": "2026-12-05",
+      "passengers": 2
+    }
+  },
+  "step": "search",
+  "candidates": [
+    {
+      "idx": 1,
+      "text": "편도",
+      "desc": null,
+      "role": "TAB",
+      "selected": true,
+      "editable": false,
+      "bounds": [
+        40,
+        420,
+        520,
+        520
+      ]
+    },
+    {
+      "idx": 2,
+      "text": "왕복",
+      "desc": null,
+      "role": "TAB",
+      "selected": false,
+      "editable": false,
+      "bounds": [
+        560,
+        420,
+        1040,
+        520
+      ]
+    },
+    {
+      "idx": 3,
+      "text": "출발",
+      "desc": null,
+      "role": "BUTTON",
+      "selected": false,
+      "editable": false,
+      "bounds": [
+        40,
+        610,
+        520,
+        760
+      ]
+    },
+    {
+      "idx": 4,
+      "text": "도착",
+      "desc": null,
+      "role": "BUTTON",
+      "selected": false,
+      "editable": false,
+      "bounds": [
+        560,
+        610,
+        1040,
+        760
+      ]
+    },
+    {
+      "idx": 5,
+      "text": "열차 조회",
+      "desc": null,
+      "role": "BUTTON",
+      "selected": false,
+      "editable": false,
+      "bounds": [
+        40,
+        1900,
+        1040,
+        2040
+      ]
+    }
+  ],
+  "info": [
+    "승차권 예매"
+  ],
+  "history": []
+}

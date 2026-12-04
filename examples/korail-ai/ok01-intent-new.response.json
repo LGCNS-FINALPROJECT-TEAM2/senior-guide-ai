@@ -1,0 +1,29 @@
+{
+  "kind": "new",
+  "status": "ready",
+  "goal": {
+    "package": "com.korail.talk",
+    "version": null,
+    "task": "book_ticket",
+    "slots": {
+      "departure": "서울",
+      "arrival": "대전",
+      "date": "2026-12-05",
+      "passengers": 2
+    }
+  },
+  "changes": [],
+  "unresolved": [],
+  "missing": [],
+  "clarify": null,
+  "out_of_scope": null,
+  "notices": [],
+  "confirm": "12월 5일 서울에서 대전 가는 기차표 2장을 찾아볼게요. 맞으세요?",
+  "meta": {
+    "latency_ms": 1900,
+    "input_tokens": 2100,
+    "output_tokens": 150,
+    "model": "claude-haiku-5-5",
+    "prompt_version": "ai02-v1.0"
+  }
+}

@@ -40,17 +40,23 @@ docker run --rm -p 8000:8000 senior-guide-ai:local
 | GET 경로 | 뜻 |
 |---|---|
 | `/healthai` | AI 프로세스가 살아 있으면 200 |
-| `/readyai` | 예시 파일을 읽어 요청을 받을 준비가 됐으면 200, 아니면 503 |
+| `/readyai` | 요청 · 응답 예시 파일을 모두 JSON으로 읽었으면 200, 하나라도 없거나 깨졌으면 503 |
+
+트래픽을 보낼지는 `/readyai`로 판단합니다. Docker 헬스 체크는 `/healthai`만 보므로, 예시 파일을 읽지 못해 모든 요청이 500을 받아도 `healthy`로 표시됩니다.
 
 | 환경 변수 | 기본값 | 뜻 |
 |---|---|---|
-| `AI_MAX_CONCURRENCY` | `2` | 컨테이너 하나가 동시에 처리하는 요청 수. 넘으면 모델을 부르기 전에 503 `AI_BUSY` |
+| `AI_MAX_CONCURRENCY` | `2` | 컨테이너 하나가 동시에 처리하는 요청 수. 넘으면 모델을 부르기 전에 503 `AI_BUSY`. 1 미만이면 시작하지 않음 |
 | `AI_MODEL_ID` | `claude-haiku-5-5` | 실제 모델을 연결할 때 쓸 모델 ID. 지금은 `/readyai`에 보여 주기만 함 |
 | `AI_DEBUG_DELAY_MS` | `0` | 시험용. 요청마다 이만큼 기다려 동시 처리 한도를 확인할 때만 씀 |
 
-동시 처리 한도 시험은 서버와 테스트에 같은 지연을 주고 돌립니다.
+HTTP 테스트(`tests/`)는 서버를 먼저 띄워 둔 상태에서만 돌아가고, CI에서는 실행하지 않습니다.
+
+동시 처리 한도 시험은 서버와 테스트에 같은 지연을 주고 돌립니다. 요청 3개가 지연 시간 안에 동시에 들어가야 통과하므로, 느린 환경에서 결과가 흔들리면 `AI_DEBUG_DELAY_MS`를 늘려(예: `3000`) 다시 돌립니다.
 
 ```bash
 docker run --rm -p 8000:8000 -e AI_DEBUG_DELAY_MS=1000 senior-guide-ai:local
 AI_DEBUG_DELAY_MS=1000 python -m unittest discover -s tests
 ```
+
+이미지에는 `tests/`를 넣지 않습니다. 컨테이너 확인은 `/readyai`와 C2 예시 호출로 하고, HTTP 테스트는 소스 체크아웃에서 컨테이너를 대상으로 실행합니다.

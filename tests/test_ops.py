@@ -1,5 +1,6 @@
 import json
 import os
+import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -53,3 +54,22 @@ class BusyTest(unittest.TestCase):
         busy = next(err for status, err in results if status == 503)
         self.assertEqual(busy["code"], "AI_BUSY")
         self.assertTrue(busy["retryable"])
+
+    def test_malformed_request_is_400_when_limit_is_full(self):
+        good = (EXAMPLES / "ok01-intent-new.request.json").read_bytes()
+        bad = json.loads(good)
+        bad["text"] = "다른 문장"
+
+        def call(body):
+            try:
+                with urlopen(Request(f"{BASE}/ai/v1/intent", body, HEADERS), timeout=10) as r:
+                    return r.status
+            except HTTPError as e:
+                with e:
+                    return e.code
+
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            fill = [pool.submit(call, good) for _ in range(2)]
+            time.sleep(0.2)
+            self.assertEqual(call(json.dumps(bad).encode()), 400)
+            self.assertEqual([f.result() for f in fill], [200, 200])

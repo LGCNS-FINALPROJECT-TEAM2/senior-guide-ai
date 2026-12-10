@@ -15,6 +15,8 @@ EXAMPLE_NAMES = ("ok01-intent-new", "ok02-pick-tap")
 
 # Settings come from environment variables so the same image runs everywhere.
 MAX_CONCURRENCY = int(os.environ.get("AI_MAX_CONCURRENCY", "2"))
+if MAX_CONCURRENCY < 1:
+    raise ValueError("AI_MAX_CONCURRENCY must be 1 or more")
 MODEL_ID = os.environ.get("AI_MODEL_ID", "claude-haiku-5-5")
 # Test only: pretend each call takes this long, to check the AI_BUSY limit.
 DEBUG_DELAY_MS = int(os.environ.get("AI_DEBUG_DELAY_MS", "0"))
@@ -64,9 +66,12 @@ async def request_validation_error(_request, _exc):
 def load_examples() -> dict:
     loaded = {}
     for name in EXAMPLE_NAMES:
+        response = (EXAMPLES / f"{name}.response.json").read_bytes()
+        # Parse the response too, so a broken file makes /readyai return 503.
+        json.loads(response)
         loaded[name] = {
             "request": json.loads((EXAMPLES / f"{name}.request.json").read_bytes()),
-            "response": (EXAMPLES / f"{name}.response.json").read_bytes(),
+            "response": response,
         }
     return loaded
 
@@ -81,6 +86,11 @@ async def replay(example: str, body: dict) -> Response:
     global _active
     if LOADED is None:
         return error(500, "INTERNAL_ERROR", "Example files could not be loaded.", False)
+    pair = LOADED[example]
+    # Check the body first: a malformed request is 400 even when the limit is full.
+    # shortcut: replay only the paired request until real C2 decision logic is wired.
+    if json.dumps(body, sort_keys=True) != json.dumps(pair["request"], sort_keys=True):
+        return bad_request()
     # C2: refuse before calling the model when the limit is full.
     if _active >= MAX_CONCURRENCY:
         return busy()
@@ -88,10 +98,6 @@ async def replay(example: str, body: dict) -> Response:
     try:
         if DEBUG_DELAY_MS:
             await asyncio.sleep(DEBUG_DELAY_MS / 1000)
-        pair = LOADED[example]
-        # shortcut: replay only the paired request until real C2 decision logic is wired.
-        if json.dumps(body, sort_keys=True) != json.dumps(pair["request"], sort_keys=True):
-            return bad_request()
         return Response(pair["response"], media_type="application/json")
     finally:
         _active -= 1

@@ -27,3 +27,30 @@ macOS·Linux에서는 실행 파일 경로로 `.venv/bin/python`을 사용합니
 ```
 
 예시 원본은 [백엔드 C2 검토 커밋](https://github.com/LGCNS-FINALPROJECT-TEAM2/senior-guide-backend/tree/22d83ff72fc4a4d6dbe7e97bb1e8ee26519f6fde/contracts/examples/korail-ai)입니다. 전체 스키마·의미 검사는 [AI PR #4](https://github.com/LGCNS-FINALPROJECT-TEAM2/senior-guide-ai/pull/4)의 `tools/check_c2.py` 안내를 따릅니다.
+
+## Docker로 실행
+
+저장소 루트의 `Dockerfile`로 이미지를 만듭니다. Python 3.12, 컨테이너 포트 8000, Uvicorn 워커 1개입니다. API 키는 이미지에 넣지 않습니다.
+
+```bash
+docker build -t senior-guide-ai:local .
+docker run --rm -p 8000:8000 senior-guide-ai:local
+```
+
+| GET 경로 | 뜻 |
+|---|---|
+| `/healthai` | AI 프로세스가 살아 있으면 200 |
+| `/readyai` | 예시 파일을 읽어 요청을 받을 준비가 됐으면 200, 아니면 503 |
+
+| 환경 변수 | 기본값 | 뜻 |
+|---|---|---|
+| `AI_MAX_CONCURRENCY` | `2` | 컨테이너 하나가 동시에 처리하는 요청 수. 넘으면 모델을 부르기 전에 503 `AI_BUSY` |
+| `AI_MODEL_ID` | `claude-haiku-5-5` | 실제 모델을 연결할 때 쓸 모델 ID. 지금은 `/readyai`에 보여 주기만 함 |
+| `AI_DEBUG_DELAY_MS` | `0` | 시험용. 요청마다 이만큼 기다려 동시 처리 한도를 확인할 때만 씀 |
+
+동시 처리 한도 시험은 서버와 테스트에 같은 지연을 주고 돌립니다.
+
+```bash
+docker run --rm -p 8000:8000 -e AI_DEBUG_DELAY_MS=1000 senior-guide-ai:local
+AI_DEBUG_DELAY_MS=1000 python -m unittest discover -s tests
+```

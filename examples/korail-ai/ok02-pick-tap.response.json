@@ -1,0 +1,15 @@
+{
+  "action": "TAP",
+  "pick": 3,
+  "scroll": null,
+  "say": "'출발'을 누르세요",
+  "confidence": 0.86,
+  "expect_next": "역 고르기",
+  "meta": {
+    "latency_ms": 2140,
+    "input_tokens": 900,
+    "output_tokens": 60,
+    "model": "claude-haiku-5-5",
+    "prompt_version": "ai02-v1.0"
+  }
+}

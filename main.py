@@ -1,14 +1,40 @@
 import json
+import logging
+import os
+import time
+from datetime import date
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
+import anthropic
+from dotenv import load_dotenv
 from fastapi import FastAPI, Header
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
-from pydantic import BaseModel, Field
+from jsonschema import ValidationError
+from pydantic import BaseModel, Field, model_validator
 
-app = FastAPI(title="Dotori AI scaffold")
-EXAMPLES = Path(__file__).resolve().parent / "examples" / "korail-ai"
+import ai02
+
+ROOT = Path(__file__).resolve().parent
+EXAMPLES = ROOT / "examples" / "korail-ai"
+
+# 키는 환경 변수 ANTHROPIC_API_KEY 하나로만 읽는다(홈서버 --env-file · k8s Secret 주입과 같은 코드).
+# 로컬 개발만 저장소 루트 .env를 쓰며, 이미 있는 환경 변수는 덮어쓰지 않는다
+load_dotenv(ROOT / ".env")
+API_KEY = os.environ.get("ANTHROPIC_API_KEY")
+if not API_KEY:
+    # 키 없이 떠서 요청마다 500을 내지 않고, 컨테이너 시작에서 바로 멈춘다
+    raise RuntimeError("ANTHROPIC_API_KEY is not set")
+# C2: AI 서비스는 다시 하지 않는다. 다시 할지는 서버 한 곳에서 정한다
+claude = anthropic.Anthropic(api_key=API_KEY, max_retries=0)
+# 프롬프트는 ai02를 불러올 때 한 번 만들고, 요청마다 같은 바이트를 보내 provider 캐시를 맞힌다
+SYSTEM = [{"type": "text", "text": ai02.SYSTEM_PROMPT, "cache_control": {"type": "ephemeral"}}]
+OUTPUT_CONFIG = {"effort": "low", "format": {"type": "json_schema", "schema": ai02.SCHEMA}}
+INPUT_KEYS = {"text", "today", "phase", "goal", "asked", "step"}
+
+app = FastAPI(title="Dotori AI")
+log = logging.getLogger("uvicorn.error")
 
 
 class C2Headers(BaseModel):
@@ -19,25 +45,84 @@ class C2Headers(BaseModel):
     x_timeout_ms: int = Field(ge=1, le=15000)
 
 
-def bad_request() -> JSONResponse:
+class Goal(BaseModel):
+    package: str
+    version: str | None
+    task: str | None
+    slots: dict
+
+
+class IntentInput(BaseModel):
+    # 필드 순서 = 모델에 보내는 JSON 키 순서(v3.4 시험과 같게)
+    text: str = Field(min_length=1, max_length=500)
+    today: date
+    phase: Literal["idle", "clarifying", "guiding"]
+    goal: Goal | None
+    asked: str | None
+    step: Literal["search", "cart", "consent", "payment", "done", "other"] | None
+    external_ai: bool = True
+
+    @model_validator(mode="after")
+    def phase_fields(self):
+        # C2 IntentInput: idle은 goal · asked · step이 없고, clarifying은 goal · asked, guiding은 goal · step이 있다
+        has = (self.goal is not None, self.asked is not None, self.step is not None)
+        expected = {"idle": (False, False, False), "clarifying": (True, True, False), "guiding": (True, False, True)}
+        if has != expected[self.phase]:
+            raise ValueError("phase does not match goal, asked and step")
+        return self
+
+
+def error(status: int, code: str, message: str, retryable: bool, meta: dict | None = None,
+          retry_after_ms: int | None = None, upstream_status: int | None = None) -> JSONResponse:
     return JSONResponse(
-        status_code=400,
+        status_code=status,
         content={
             "error": {
-                "code": "BAD_REQUEST",
-                "message": "Expected C2 headers and a supported Korail example request.",
-                "retryable": False,
-                "retry_after_ms": None,
-                "upstream_status": None,
+                "code": code,
+                "message": message,
+                "retryable": retryable,
+                "retry_after_ms": retry_after_ms,
+                "upstream_status": upstream_status,
             },
-            "meta": {"latency_ms": 0, "input_tokens": 0, "output_tokens": 0},
+            "meta": meta or {"latency_ms": 0, "input_tokens": 0, "output_tokens": 0},
         },
     )
+
+
+def bad_request() -> JSONResponse:
+    return error(400, "BAD_REQUEST", "Expected C2 headers and a valid request body.", False)
 
 
 @app.exception_handler(RequestValidationError)
 async def request_validation_error(_request, _exc):
     return bad_request()
+
+
+@app.exception_handler(Exception)
+async def internal_error(_request, _exc):
+    return error(500, "INTERNAL_ERROR", "Unexpected error in the AI service.", False,
+                 {"latency_ms": 0, "input_tokens": None, "output_tokens": None})
+
+
+def upstream_error(e: anthropic.APIError, meta: dict) -> JSONResponse:
+    """C2 실패 코드표. 모델 API의 HTTP 숫자는 upstream_status에 적는다"""
+    if isinstance(e, anthropic.APITimeoutError):  # APIConnectionError의 하위 클래스라 먼저 본다
+        return error(504, "MODEL_TIMEOUT", "Model did not answer within X-Timeout-Ms.", False, meta)
+    if isinstance(e, anthropic.APIConnectionError):
+        return error(502, "UPSTREAM_CONNECTION", "Could not reach the model API.", True, meta)
+    status = getattr(e, "status_code", None)
+    if isinstance(e, anthropic.RateLimitError) and not isinstance(e, anthropic.EnforcedSpendLimitReachedError):
+        try:
+            wait = round(float(e.response.headers["retry-after"]) * 1000)
+        except (KeyError, ValueError):
+            wait = None
+        return error(502, "UPSTREAM_RATE_LIMITED", "Model API rate limit.", True, meta, wait, status)
+    if isinstance(e, anthropic.OverloadedError):  # InternalServerError의 하위 클래스라 먼저 본다
+        return error(502, "UPSTREAM_OVERLOADED", "Model API overloaded.", True, meta, None, status)
+    if isinstance(e, anthropic.InternalServerError):
+        return error(502, "UPSTREAM_ERROR", "Model API server error.", True, meta, None, status)
+    # 400 · 401 · 403 · 404와 비용 한도(429 enforced_spend_limit_reached)
+    return error(502, "UPSTREAM_CONFIG", f"Model API rejected the request ({status}).", False, meta, None, status)
 
 
 def replay(example: str, body: dict) -> Response:
@@ -51,8 +136,57 @@ def replay(example: str, body: dict) -> Response:
 
 
 @app.post("/ai/v1/intent")
-def intent(body: dict, _headers: Annotated[C2Headers, Header()]) -> Response:
-    return replay("ok01-intent-new", body)
+def intent(body: IntentInput, headers: Annotated[C2Headers, Header()]) -> Response:
+    t_req = time.perf_counter()
+    if not body.external_ai:
+        # shortcut: 외부 AI 동의가 없을 때의 응답 모양이 C2에서 미정이라 모델을 부르지 않고 거절한다. 모양이 정해지면 바꾼다
+        return error(400, "BAD_REQUEST", "external_ai=false is not supported yet.", False)
+    # 모델에는 요청 입력 6개 키만 보낸다. retry_hint · 헤더는 보내지 않는다(LLM 명세 1장)
+    inp = body.model_dump(mode="json", include=INPUT_KEYS)
+    # latency_ms = AI 서비스 전체 처리 시간, llm_latency_ms = 외부 LLM 호출 시간(인프라 병목 분석용)
+    meta = {"latency_ms": 0, "llm_latency_ms": None, "input_tokens": None, "output_tokens": None,
+            "model": ai02.MODEL, "prompt_version": ai02.PROMPT_VERSION}
+
+    def stamp():
+        # 응답을 직렬화하기 직전에 전체 처리 시간을 적는다
+        meta["latency_ms"] = round((time.perf_counter() - t_req) * 1000)
+        return meta
+
+    t0 = time.perf_counter()
+    try:
+        r = claude.with_options(timeout=headers.x_timeout_ms / 1000).messages.create(
+            model=ai02.MODEL,
+            max_tokens=2048,
+            system=SYSTEM,
+            output_config=OUTPUT_CONFIG,
+            messages=[{"role": "user", "content": json.dumps(inp, ensure_ascii=False)}],
+        )
+    except anthropic.APIError as e:
+        meta["llm_latency_ms"] = round((time.perf_counter() - t0) * 1000)
+        return upstream_error(e, stamp())
+    u = r.usage
+    meta.update(
+        llm_latency_ms=round((time.perf_counter() - t0) * 1000),
+        # 캐시로 읽은 토큰도 더해 v3.4 시험(캐시 없음)의 입력 토큰과 같은 뜻으로 둔다
+        input_tokens=u.input_tokens + (u.cache_read_input_tokens or 0) + (u.cache_creation_input_tokens or 0),
+        output_tokens=u.output_tokens,
+    )
+    if r.stop_reason == "refusal":
+        return error(502, "MODEL_REFUSED", "Model refused the request.", False, stamp())
+    try:
+        if r.stop_reason == "max_tokens":
+            raise ValueError("stop_reason=max_tokens")
+        llm = ai02.finish("".join(b.text for b in r.content if b.type == "text"), inp)
+    except ValidationError as e:
+        # 메시지에는 어르신 말에서 온 값을 넣지 않고 경로 · 규칙만 적는다
+        return error(502, "SCHEMA_INVALID", f"{e.json_path}: {e.validator}", True, stamp())
+    except ValueError as e:
+        return error(502, "SCHEMA_INVALID", str(e), True, stamp())
+    if llm["fixes"]:
+        log.info("ai02 fixes request_id=%s %s", headers.x_request_id, llm["fixes"])
+    out = ai02.respond(inp, llm, meta)
+    stamp()  # out["meta"]는 meta와 같은 객체라 조립 시간까지 들어간다
+    return JSONResponse(out)
 
 
 @app.post("/ai/v1/pick")

@@ -1,0 +1,266 @@
+{
+ "_설명": "PLT-12 설정 가안 v3.1 = v3.0 + clarify_questions.package(SFR-016 앱 되묻기) + start(new의 시작 문장, SFR-019 · AI-03 ⑥. confirm은 add · modify 확인 질문) + start_fallback. app_tasks · app_names · slot_values는 v2.1과 같다. 나머지는 코드가 C2 응답을 조립할 때 쓰는 템플릿이며 채점하지 않는다",
+ "app_tasks": {
+  "com.kakao.talk": {
+   "send_message": [
+    "recipient",
+    "message"
+   ],
+   "send_photo": [
+    "recipient"
+   ],
+   "voice_call": [
+    "recipient"
+   ],
+   "video_call": [
+    "recipient"
+   ],
+   "read_messages": [
+    "sender?"
+   ],
+   "send_gift": [
+    "recipient",
+    "item?"
+   ]
+  },
+  "com.sampleapp": {
+   "order_food": [
+    "menu",
+    "store?",
+    "quantity?"
+   ],
+   "reorder": [
+    "store?"
+   ],
+   "add_to_cart": [
+    "menu",
+    "quantity?"
+   ],
+   "track_order": [],
+   "cancel_order": [],
+   "write_review": [
+    "store?",
+    "rating?",
+    "review?"
+   ]
+  },
+  "com.korail.talk": {
+   "book_ticket": [
+    "departure",
+    "arrival",
+    "date",
+    "time?",
+    "passengers?"
+   ],
+   "search_train": [
+    "departure",
+    "arrival",
+    "date"
+   ],
+   "check_ticket": [],
+   "cancel_ticket": [
+    "date",
+    "time"
+   ],
+   "change_ticket": [
+    "date?",
+    "time?"
+   ]
+  },
+  "com.coupang.mobile": {
+   "search_product": [
+    "product"
+   ],
+   "buy_product": [
+    "product",
+    "quantity?"
+   ],
+   "reorder": [
+    "product?"
+   ],
+   "track_delivery": [
+    "product?"
+   ],
+   "cancel_order": [
+    "product?"
+   ],
+   "return_product": [
+    "product?"
+   ]
+  },
+  "com.netflix.mediaclient": {
+   "search_content": [
+    "title"
+   ],
+   "play_content": [
+    "title",
+    "episode?"
+   ],
+   "resume_watching": [
+    "title?"
+   ],
+   "add_to_list": [
+    "title"
+   ],
+   "change_subtitle": [
+    "language",
+    "caption_or_dub",
+    "on_or_off"
+   ],
+   "switch_profile": [
+    "profile"
+   ]
+  }
+ },
+ "app_names": {
+  "com.kakao.talk": "카카오톡 · 카톡 · 노란 거",
+  "com.sampleapp": "배달의민족 · 배민",
+  "com.korail.talk": "코레일톡 · 코레일",
+  "com.coupang.mobile": "쿠팡",
+  "com.netflix.mediaclient": "넷플릭스"
+ },
+ "slot_values": {
+  "change_subtitle": "(language는 한국어 · 영어처럼 언어 이름, caption_or_dub는 caption(자막) · dub(더빙), on_or_off는 on · off)"
+ },
+ "steps": [
+  "search",
+  "cart",
+  "consent",
+  "payment",
+  "done",
+  "other"
+ ],
+ "clarify_questions": {
+  "task": "어떤 걸 도와드릴까요?",
+  "package": "어느 앱으로 하실까요?",
+  "recipient": "누구에게 보내실까요?",
+  "message": "뭐라고 보내실까요?",
+  "menu": "어떤 메뉴를 시키실까요?",
+  "departure": "어느 역에서 출발하실까요?",
+  "arrival": "어느 역으로 가실까요?",
+  "date": "며칠에 가실까요?",
+  "time": "몇 시 표인가요?",
+  "product": "어떤 물건인가요?",
+  "title": "어떤 작품을 보실까요?",
+  "language": "어느 나라 말로 보실까요?",
+  "caption_or_dub": "자막으로 보실까요, 더빙으로 보실까요?",
+  "on_or_off": "켤까요, 끌까요?",
+  "profile": "어느 프로필로 바꾸실까요?"
+ },
+ "clarify_options": {
+  "caption_or_dub": [
+   "자막",
+   "더빙"
+  ],
+  "on_or_off": [
+   "켜기",
+   "끄기"
+  ]
+ },
+ "change_questions": {
+  "_기본": "무엇으로 바꾸실까요?",
+  "menu": "어떤 메뉴로 바꾸실까요?",
+  "recipient": "누구에게 보내실까요?",
+  "date": "며칠로 바꾸실까요?",
+  "time": "몇 시로 바꾸실까요?"
+ },
+ "confirm": {
+  "com.kakao.talk": {
+   "send_message": "{recipient}에게 카톡으로 '{message}'라고 보내시려는 거죠?",
+   "send_photo": "{recipient}에게 카톡으로 사진 보내시려는 거죠?",
+   "voice_call": "{recipient}에게 카톡 전화 거시려는 거죠?",
+   "video_call": "{recipient}에게 페이스톡 거시려는 거죠?",
+   "read_messages": "{sender} 카톡을 보시려는 거죠?",
+   "send_gift": "{recipient}에게 카톡 선물하시려는 거죠?"
+  },
+  "com.sampleapp": {
+   "order_food": "배민으로 {menu} 시키시려는 거죠?",
+   "reorder": "배민에서 전에 시킨 걸 다시 시키시려는 거죠?",
+   "add_to_cart": "배민 장바구니에 {menu} 담으시려는 거죠?",
+   "track_order": "배민 주문이 어디쯤 왔는지 보시려는 거죠?",
+   "cancel_order": "배민 주문을 취소하시려는 거죠?",
+   "write_review": "배민에 리뷰 쓰시려는 거죠?"
+  },
+  "com.korail.talk": {
+   "book_ticket": "{date} {time} {departure}에서 {arrival} 가는 표 끊으시려는 거죠?",
+   "search_train": "{date} {departure}에서 {arrival} 가는 기차 시간 보시려는 거죠?",
+   "check_ticket": "예매한 표를 보시려는 거죠?",
+   "cancel_ticket": "{date} {time} 표를 취소하시려는 거죠?",
+   "change_ticket": "예매한 표를 {date} {time}(으)로 바꾸시려는 거죠?"
+  },
+  "com.coupang.mobile": {
+   "search_product": "쿠팡에서 {product} 찾아보시려는 거죠?",
+   "buy_product": "쿠팡에서 {product} 사시려는 거죠?",
+   "reorder": "쿠팡에서 {product} 다시 사시려는 거죠?",
+   "track_delivery": "쿠팡 {product} 배송을 보시려는 거죠?",
+   "cancel_order": "쿠팡 {product} 주문을 취소하시려는 거죠?",
+   "return_product": "쿠팡 {product} 반품하시려는 거죠?"
+  },
+  "com.netflix.mediaclient": {
+   "search_content": "넷플릭스에서 {title} 찾아보시려는 거죠?",
+   "play_content": "넷플릭스에서 {title} {episode} 틀어 드릴까요?",
+   "resume_watching": "넷플릭스에서 보던 {title} 이어 보시려는 거죠?",
+   "add_to_list": "넷플릭스 내가 찜한 콘텐츠에 {title} 넣으시려는 거죠?",
+   "change_subtitle": "넷플릭스 {language} {caption_or_dub}을(를) {on_or_off} 하시려는 거죠?",
+   "switch_profile": "넷플릭스 프로필을 {profile}(으)로 바꾸시려는 거죠?"
+  }
+ },
+ "start": {
+  "com.kakao.talk": {
+   "send_message": "카카오톡으로 메시지 보내기를 시작할게요.",
+   "send_photo": "카카오톡으로 사진 보내기를 시작할게요.",
+   "voice_call": "카카오톡으로 전화 걸기를 시작할게요.",
+   "video_call": "카카오톡으로 영상 통화 걸기를 시작할게요.",
+   "read_messages": "카카오톡 메시지 보기를 시작할게요.",
+   "send_gift": "카카오톡 선물하기를 시작할게요."
+  },
+  "com.sampleapp": {
+   "order_food": "배달의민족에서 음식 주문을 시작할게요.",
+   "reorder": "배달의민족에서 다시 주문하기를 시작할게요.",
+   "add_to_cart": "배달의민족에서 장바구니 담기를 시작할게요.",
+   "track_order": "배달의민족에서 주문 확인을 시작할게요.",
+   "cancel_order": "배달의민족에서 주문 취소를 시작할게요.",
+   "write_review": "배달의민족에서 리뷰 쓰기를 시작할게요."
+  },
+  "com.korail.talk": {
+   "book_ticket": "코레일에서 기차표 예매를 시작할게요.",
+   "search_train": "코레일에서 기차 시간 찾기를 시작할게요.",
+   "check_ticket": "코레일에서 예매한 표 보기를 시작할게요.",
+   "cancel_ticket": "코레일에서 표 취소를 시작할게요.",
+   "change_ticket": "코레일에서 표 바꾸기를 시작할게요."
+  },
+  "com.coupang.mobile": {
+   "search_product": "쿠팡에서 물건 찾기를 시작할게요.",
+   "buy_product": "쿠팡에서 물건 사기를 시작할게요.",
+   "reorder": "쿠팡에서 다시 사기를 시작할게요.",
+   "track_delivery": "쿠팡에서 배송 확인을 시작할게요.",
+   "cancel_order": "쿠팡에서 주문 취소를 시작할게요.",
+   "return_product": "쿠팡에서 반품하기를 시작할게요."
+  },
+  "com.netflix.mediaclient": {
+   "search_content": "넷플릭스에서 작품 찾기를 시작할게요.",
+   "play_content": "넷플릭스에서 작품 틀기를 시작할게요.",
+   "resume_watching": "넷플릭스에서 이어 보기를 시작할게요.",
+   "add_to_list": "넷플릭스에서 찜하기를 시작할게요.",
+   "change_subtitle": "넷플릭스에서 자막 바꾸기를 시작할게요.",
+   "switch_profile": "넷플릭스에서 프로필 바꾸기를 시작할게요."
+  }
+ },
+ "cancel_confirm": "하던 걸 그만둘까요?",
+ "start_fallback": "{app}에서 안내를 시작할게요.",
+ "reason_messages": {
+  "_조사": "{request} 뒤 「는」은 마지막 글자 받침이 있으면 「은」으로 바꾼다",
+  "unsupported_app": "{request}는 아직 도와드릴 수 없어요.",
+  "unsupported_task": "{request}는 아직 도와드릴 수 없어요.",
+  "payment_or_auth": "{request}는 대신 해 드릴 수 없어요.",
+  "device_setting": "{request}는 폰 설정에서 하셔야 해요.",
+  "one_at_a_time": "{request}는 지금 일을 마친 뒤에 도와드릴게요."
+ },
+ "alternatives": {
+  "_설명": "request에 이 낱말이 들어 있으면 대안을 붙인다. 사용자 확인 없이 전환하지 않는다",
+  "쿠팡이츠": {
+   "package": "com.sampleapp",
+   "task": "order_food"
+  }
+ }
+}

@@ -115,6 +115,24 @@ class ClarifyTest(unittest.TestCase):
         self.assertEqual((code["missing"], code["clarify"]["about"]), (["task", "package"], "task"))
 
 
+class ContractRuleTest(unittest.TestCase):
+    def test_ready_add_without_change_is_schema_invalid(self):
+        guiding = INPUTS["guiding"]
+        same = {"kind": "add", "goal": {"package": guiding["goal"]["package"], "task": guiding["goal"]["task"], "slots": [
+            {"name": k, "value": v if isinstance(v, str) else json.dumps(v)} for k, v in guiding["goal"]["slots"].items()]},
+                "change_target": None, "out_of_scope": None, "notices": []}
+        with self.assertRaises(ValueError):
+            ai02.respond(guiding, finish(same, "guiding"), META)
+
+    def test_out_of_scope_while_asking_app_drops_goal(self):
+        asking = {**INPUTS["clarifying"], "asked": "package",
+                  "goal": {"package": None, "version": None, "task": "cancel_order", "slots": {}}}
+        llm = finish({**BASE, "goal": None, "out_of_scope": {"reason": "device_setting", "request": "글씨 크게 하기"}},
+                     "clarifying")
+        out = ai02.respond(asking, llm, META)
+        self.assertEqual((out["status"], out["goal"]), ("out_of_scope", None))
+
+
 class RespondTest(unittest.TestCase):
     def test_merges_llm_reason_into_code_fields(self):
         guiding = INPUTS["guiding"]

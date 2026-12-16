@@ -280,6 +280,8 @@ def assemble(inp, llm):
     goal = llm["goal"]
     if oos:
         goal = inp["goal"] if inp["phase"] != "idle" else None
+        if goal and goal["package"] is None:
+            goal = None  # 앱을 되묻는 중 범위 밖: C2 0.6.0은 null package를 clarify에서만 받는다(12/16 결정)
     if kind == "cancel" or oos:
         missing = []
     else:
@@ -303,6 +305,9 @@ def assemble(inp, llm):
             clarify["options"] = SETTINGS["clarify_options"][about]
     same_goal = (inp["goal"] and goal and (inp["goal"]["package"], inp["goal"]["task"]) == (goal["package"], goal["task"]))
     changes = diff_slots(inp["goal"]["slots"], goal["slots"]) if same_goal and kind != "cancel" and not oos else []
+    if status == "ready" and kind in ("add", "modify") and not changes:
+        # C2 IntentOutput: ready인 덧붙이기 · 바꾸기는 changes가 1개 이상. AI가 1차, 서버가 다시 검사한다
+        raise ValueError(f"kind={kind}인데 바뀐 값이 없다")
     return {
         "status": status,
         "goal": goal,

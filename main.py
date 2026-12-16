@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+import threading
 import time
 from datetime import date
 from pathlib import Path
@@ -33,6 +34,15 @@ SYSTEM = [{"type": "text", "text": ai02.SYSTEM_PROMPT, "cache_control": {"type":
 OUTPUT_CONFIG = {"effort": "low", "format": {"type": "json_schema", "schema": ai02.SCHEMA}}
 INPUT_KEYS = {"text", "today", "phase", "goal", "asked", "step"}
 
+# 설정은 환경 변수로 받아 같은 이미지를 어디서나 쓴다
+MAX_CONCURRENCY = int(os.environ.get("AI_MAX_CONCURRENCY", "2"))
+if MAX_CONCURRENCY < 1:
+    raise ValueError("AI_MAX_CONCURRENCY must be 1 or more")
+# 시험 전용: 요청마다 이만큼 기다려 AI_BUSY 한도를 확인한다
+DEBUG_DELAY_MS = int(os.environ.get("AI_DEBUG_DELAY_MS", "0"))
+# 동기 엔드포인트는 스레드에서 돌아 전역 카운터 대신 세마포어로 센다
+SLOTS = threading.BoundedSemaphore(MAX_CONCURRENCY)
+
 app = FastAPI(title="Dotori AI")
 log = logging.getLogger("uvicorn.error")
 
@@ -46,7 +56,7 @@ class C2Headers(BaseModel):
 
 
 class Goal(BaseModel):
-    package: str
+    package: str | None  # C2 0.6.0: 앱을 되묻는 중(asked=package)에는 null
     version: str | None
     task: str | None
     slots: dict
@@ -93,6 +103,22 @@ def bad_request() -> JSONResponse:
     return error(400, "BAD_REQUEST", "Expected C2 headers and a valid request body.", False)
 
 
+def busy() -> JSONResponse:
+    return error(503, "AI_BUSY", "AI service is at its concurrency limit.", True)
+
+
+def run_limited(work):
+    """C2: 한도가 차면 모델을 부르기 전에 거절한다. 형식 검사(400)는 이보다 먼저 끝낸다"""
+    if not SLOTS.acquire(blocking=False):
+        return busy()
+    try:
+        if DEBUG_DELAY_MS:
+            time.sleep(DEBUG_DELAY_MS / 1000)
+        return work()
+    finally:
+        SLOTS.release()
+
+
 @app.exception_handler(RequestValidationError)
 async def request_validation_error(_request, _exc):
     return bad_request()
@@ -125,18 +151,38 @@ def upstream_error(e: anthropic.APIError, meta: dict) -> JSONResponse:
     return error(502, "UPSTREAM_CONFIG", f"Model API rejected the request ({status}).", False, meta, None, status)
 
 
-def replay(example: str, body: dict) -> Response:
-    expected = json.loads((EXAMPLES / f"{example}.request.json").read_bytes())
-    # shortcut: replay only the paired request until real C2 decision logic is wired.
-    if json.dumps(body, sort_keys=True) != json.dumps(expected, sort_keys=True):
-        return bad_request()
+def load_pick_example() -> dict | None:
+    try:
+        response = (EXAMPLES / "ok02-pick-tap.response.json").read_bytes()
+        json.loads(response)  # 깨진 파일이면 /readyai가 503
+        return {"request": json.loads((EXAMPLES / "ok02-pick-tap.request.json").read_bytes()), "response": response}
+    except (OSError, ValueError):
+        return None
 
-    content = (EXAMPLES / f"{example}.response.json").read_bytes()
-    return Response(content, media_type="application/json")
+
+PICK = load_pick_example()
+
+
+@app.get("/healthai")
+def healthai() -> dict:
+    return {"status": "ok"}
+
+
+@app.get("/readyai")
+def readyai() -> JSONResponse:
+    # 프롬프트 · 설정 · 키는 import 때 검사해 없으면 프로세스가 뜨지 않는다. 여기서는 pick 예시만 본다
+    if PICK is None:
+        return JSONResponse(status_code=503, content={"status": "not_ready"})
+    return JSONResponse(content={"status": "ready", "model": ai02.MODEL, "prompt_version": ai02.PROMPT_VERSION,
+                                 "max_concurrency": MAX_CONCURRENCY})
 
 
 @app.post("/ai/v1/intent")
 def intent(body: IntentInput, headers: Annotated[C2Headers, Header()]) -> Response:
+    return run_limited(lambda: answer(body, headers))
+
+
+def answer(body: IntentInput, headers: C2Headers) -> Response:
     t_req = time.perf_counter()
     if not body.external_ai:
         # shortcut: 외부 AI 동의가 없을 때의 응답 모양이 C2에서 미정이라 모델을 부르지 않고 거절한다. 모양이 정해지면 바꾼다
@@ -177,6 +223,7 @@ def intent(body: IntentInput, headers: Annotated[C2Headers, Header()]) -> Respon
         if r.stop_reason == "max_tokens":
             raise ValueError("stop_reason=max_tokens")
         llm = ai02.finish("".join(b.text for b in r.content if b.type == "text"), inp)
+        out = ai02.respond(inp, llm, meta)
     except ValidationError as e:
         # 메시지에는 어르신 말에서 온 값을 넣지 않고 경로 · 규칙만 적는다
         return error(502, "SCHEMA_INVALID", f"{e.json_path}: {e.validator}", True, stamp())
@@ -184,11 +231,15 @@ def intent(body: IntentInput, headers: Annotated[C2Headers, Header()]) -> Respon
         return error(502, "SCHEMA_INVALID", str(e), True, stamp())
     if llm["fixes"]:
         log.info("ai02 fixes request_id=%s %s", headers.x_request_id, llm["fixes"])
-    out = ai02.respond(inp, llm, meta)
     stamp()  # out["meta"]는 meta와 같은 객체라 조립 시간까지 들어간다
     return JSONResponse(out)
 
 
 @app.post("/ai/v1/pick")
 def pick(body: dict, _headers: Annotated[C2Headers, Header()]) -> Response:
-    return replay("ok02-pick-tap", body)
+    if PICK is None:
+        return error(500, "INTERNAL_ERROR", "Example files could not be loaded.", False)
+    # shortcut: 짝이 맞는 예시 본문만 응답 파일을 돌려준다. 칸 고르기 구현이 생기면 바꾼다
+    if json.dumps(body, sort_keys=True) != json.dumps(PICK["request"], sort_keys=True):
+        return bad_request()
+    return run_limited(lambda: Response(PICK["response"], media_type="application/json"))

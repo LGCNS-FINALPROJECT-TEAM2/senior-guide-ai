@@ -196,6 +196,10 @@ def answer(body: IntentInput, headers: C2Headers) -> Response:
     def stamp():
         # 응답을 직렬화하기 직전에 전체 처리 시간을 적는다
         meta["latency_ms"] = round((time.perf_counter() - t_req) * 1000)
+        # 앱 · 안내 서버 로그에는 meta가 없어 플랫폼이 요청 시각 · X-Trace-Id로 대조할 수 있게 남긴다
+        log.info("ai02 meta trace_id=%s request_id=%s latency_ms=%s llm_latency_ms=%s input_tokens=%s output_tokens=%s",
+                 headers.x_trace_id, headers.x_request_id, meta["latency_ms"], meta["llm_latency_ms"],
+                 meta["input_tokens"], meta["output_tokens"])
         return meta
 
     t0 = time.perf_counter()

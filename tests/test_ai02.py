@@ -51,8 +51,8 @@ class ScenarioTest(unittest.TestCase):
                     self.assertIn(code["clarify"]["about"], want)
                 if code["status"] == "ready":
                     self.assertNotIn("{", code["confirm"])
-                    if llm["kind"] == "new":
-                        self.assertFalse(code["confirm"].endswith("?"))  # 시작 문장은 질문이 아니다
+                    self.assertIn("?", code["confirm"])  # SFR-019: new도 확인 질문
+                    self.assertNotRegex(code["confirm"], r"\d{4}-\d{2}-\d{2}|^에서|  ")
                 self.assertEqual(canon_changes(code["changes"]), canon_changes(e["changes"]))
                 self.assertEqual(code["goal_version"], e["goal_version"])
                 self.assertEqual(code["out_of_scope"], e["out_of_scope"])
@@ -99,7 +99,17 @@ class ClarifyTest(unittest.TestCase):
         self.assertEqual((llm["goal"]["slots"], llm["fixes"]), ({}, ["slot_placeholder_dropped"]))
         code = ai02.assemble(INPUTS["idle"], llm)
         self.assertEqual((code["status"], code["missing"], code["clarify"]), ("ready", [], None))
-        self.assertEqual(code["confirm"], "카카오톡으로 사진 보내기를 시작할게요.")  # new는 질문 없는 시작 문장(SFR-019)
+        self.assertEqual(code["confirm"], "카카오톡 사진 보내기, 맞으세요?")  # SFR-019: new도 확인 질문, 빈 값은 뺀다
+
+    def test_confirm_question_with_heard_values(self):
+        # SFR-019: 질문과 들은 값을 나누고 빈 값은 빼며 날짜는 읽히게 쓴다
+        goal = {"package": "com.korail.talk", "task": "book_ticket",
+                "slots": {"departure": None, "arrival": "부산", "date": "2026-12-30", "time": "17:30", "passengers": None}}
+        self.assertEqual(ai02.confirm_text(goal, "new"), "코레일 기차표 예매, 맞으세요? 부산 · 12월 30일 · 17시 30분")
+        # add · modify도 빈 값이 있으면 「에서 부산 가는 표」 대신 같은 질문 꼴을 쓴다
+        self.assertEqual(ai02.confirm_text(goal, "modify"), "코레일 기차표 예매, 맞으세요? 부산 · 12월 30일 · 17시 30분")
+        full = {**goal, "slots": {**goal["slots"], "departure": "서울", "time": "09:00"}}
+        self.assertEqual(ai02.confirm_text(full, "modify"), "12월 30일 9시 서울에서 부산 가는 표 끊으시려는 거죠?")
 
     def test_asks_app_when_package_is_null(self):
         llm = finish({**BASE, "goal": {"package": None, "task": "cancel_order", "slots": [

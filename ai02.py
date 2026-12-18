@@ -37,7 +37,7 @@ SYSTEM_PROMPT = ((PROMPTS / "AI-02_프롬프트_v3.5.md").read_text(encoding="ut
                  .replace("{{STEPS}}", ", ".join(SETTINGS["steps"])))
 assert "{{" not in SYSTEM_PROMPT
 # 확인 문장 템플릿이 빠진 task가 있으면 요청 중이 아니라 시작할 때 멈춘다
-assert all(t in SETTINGS[k][p] for k in ("confirm", "start") for p, ts in APP_TASKS.items() for t in ts)
+assert all(t in SETTINGS[k][p] for k in ("confirm", "task_names") for p, ts in APP_TASKS.items() for t in ts)
 
 
 def nullable(s):
@@ -278,24 +278,28 @@ def reason_part(item):
 
 
 def fmt(v):
-    return ", ".join(map(str, v)) if isinstance(v, list) else str(v)
+    if isinstance(v, list):
+        return ", ".join(map(fmt, v))
+    v = str(v)
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", v):  # 2026-12-30 → 12월 30일
+        return f"{int(v[5:7])}월 {int(v[8:])}일"
+    if re.fullmatch(r"\d{2}:\d{2}", v):  # 17:30 → 17시 30분
+        return f"{int(v[:2])}시" + (f" {int(v[3:])}분" if v[3:] != "00" else "")
+    return v
 
 
 def confirm_text(goal, kind):
     if kind == "cancel":
         return SETTINGS["cancel_confirm"]
-    if kind == "new":
-        # SFR-019 · AI-03 ⑥: 새 목표는 무엇을 할지 말하는 시작 문장. 확인 질문이 아니고 답을 기다리지 않는다
-        return SETTINGS["start"][goal["package"]][goal["task"]]
-    names, required = task_slots(goal["package"], goal["task"])
+    names, _ = task_slots(goal["package"], goal["task"])
+    heard = [fmt(goal["slots"][n]) for n in names if goal["slots"].get(n) is not None]
     template = SETTINGS["confirm"][goal["package"]][goal["task"]]
-    if any("{" + n + "}" in template and goal["slots"].get(n) is None for n in required):
-        # shortcut: SFR-016로 묻지 않은 필수 slot이 비면 템플릿 문장이 깨져 앱 이름만 넣은 시작 문장을 쓴다.
-        # 할 일별 시작 문장 템플릿(AI-03 ⑥ · 화면 204)이 생기면 그것으로 바꾼다
-        return SETTINGS["start_fallback"].format(app=SETTINGS["app_names"][goal["package"]].split(" · ")[0])
-    text = template.format(
-        **{n: fmt(goal["slots"][n]) if goal["slots"].get(n) is not None else "" for n in names})
-    return " ".join(text.split())
+    if kind == "new" or any("{" + n + "}" in template and goal["slots"].get(n) is None for n in names):
+        # SFR-019: 할 일을 묻는 질문과 들은 값을 나눈다. 빈 값은 빼서 문장이 깨지지 않는다
+        # 예: 「코레일 기차표 예매, 맞으세요? 부산 · 12월 30일」
+        question = f"{SETTINGS['task_names'][goal['package']][goal['task']]}, 맞으세요?"
+        return f"{question} {' · '.join(heard)}" if heard else question
+    return " ".join(template.format(**{n: fmt(goal["slots"][n]) for n in names}).split())
 
 
 def assemble(inp, llm):

@@ -1,5 +1,5 @@
 {
- "_설명": "PLT-12 설정 가안 v3.1 = v3.0 + clarify_questions.package(SFR-016 앱 되묻기) + start(new의 시작 문장, SFR-019 · AI-03 ⑥. confirm은 add · modify 확인 질문) + start_fallback. app_tasks · app_names · slot_values는 v2.1과 같다. 나머지는 코드가 C2 응답을 조립할 때 쓰는 템플릿이며 채점하지 않는다",
+ "_설명": "PLT-12 설정 가안 v3.1 = v3.0 + clarify_questions.package(SFR-016 앱 되묻기) + task_names(SFR-019 확인 질문 「{할 일}, 맞으세요? {들은 값}」에 쓰는 할 일 이름. confirm은 값이 다 찬 add · modify 확인 질문). app_tasks · app_names · slot_values는 v2.1과 같다. 나머지는 코드가 C2 응답을 조립할 때 쓰는 템플릿이며 채점하지 않는다",
  "app_tasks": {
   "com.kakao.talk": {
    "send_message": [
@@ -205,49 +205,48 @@
    "switch_profile": "넷플릭스 프로필을 {profile}(으)로 바꾸시려는 거죠?"
   }
  },
- "start": {
+ "task_names": {
   "com.kakao.talk": {
-   "send_message": "카카오톡으로 메시지 보내기를 시작할게요.",
-   "send_photo": "카카오톡으로 사진 보내기를 시작할게요.",
-   "voice_call": "카카오톡으로 전화 걸기를 시작할게요.",
-   "video_call": "카카오톡으로 영상 통화 걸기를 시작할게요.",
-   "read_messages": "카카오톡 메시지 보기를 시작할게요.",
-   "send_gift": "카카오톡 선물하기를 시작할게요."
+   "send_message": "카카오톡 메시지 보내기",
+   "send_photo": "카카오톡 사진 보내기",
+   "voice_call": "카카오톡 전화 걸기",
+   "video_call": "카카오톡 영상 통화 걸기",
+   "read_messages": "카카오톡 메시지 보기",
+   "send_gift": "카카오톡 선물하기"
   },
   "com.sampleapp": {
-   "order_food": "배달의민족에서 음식 주문을 시작할게요.",
-   "reorder": "배달의민족에서 다시 주문하기를 시작할게요.",
-   "add_to_cart": "배달의민족에서 장바구니 담기를 시작할게요.",
-   "track_order": "배달의민족에서 주문 확인을 시작할게요.",
-   "cancel_order": "배달의민족에서 주문 취소를 시작할게요.",
-   "write_review": "배달의민족에서 리뷰 쓰기를 시작할게요."
+   "order_food": "배민 음식 주문",
+   "reorder": "배민 다시 주문하기",
+   "add_to_cart": "배민 장바구니 담기",
+   "track_order": "배민 주문 확인",
+   "cancel_order": "배민 주문 취소",
+   "write_review": "배민 리뷰 쓰기"
   },
   "com.korail.talk": {
-   "book_ticket": "코레일에서 기차표 예매를 시작할게요.",
-   "search_train": "코레일에서 기차 시간 찾기를 시작할게요.",
-   "check_ticket": "코레일에서 예매한 표 보기를 시작할게요.",
-   "cancel_ticket": "코레일에서 표 취소를 시작할게요.",
-   "change_ticket": "코레일에서 표 바꾸기를 시작할게요."
+   "book_ticket": "코레일 기차표 예매",
+   "search_train": "코레일 기차 시간 찾기",
+   "check_ticket": "코레일 예매한 표 보기",
+   "cancel_ticket": "코레일 표 취소",
+   "change_ticket": "코레일 표 바꾸기"
   },
   "com.coupang.mobile": {
-   "search_product": "쿠팡에서 물건 찾기를 시작할게요.",
-   "buy_product": "쿠팡에서 물건 사기를 시작할게요.",
-   "reorder": "쿠팡에서 다시 사기를 시작할게요.",
-   "track_delivery": "쿠팡에서 배송 확인을 시작할게요.",
-   "cancel_order": "쿠팡에서 주문 취소를 시작할게요.",
-   "return_product": "쿠팡에서 반품하기를 시작할게요."
+   "search_product": "쿠팡 물건 찾기",
+   "buy_product": "쿠팡 물건 사기",
+   "reorder": "쿠팡 다시 사기",
+   "track_delivery": "쿠팡 배송 확인",
+   "cancel_order": "쿠팡 주문 취소",
+   "return_product": "쿠팡 반품하기"
   },
   "com.netflix.mediaclient": {
-   "search_content": "넷플릭스에서 작품 찾기를 시작할게요.",
-   "play_content": "넷플릭스에서 작품 틀기를 시작할게요.",
-   "resume_watching": "넷플릭스에서 이어 보기를 시작할게요.",
-   "add_to_list": "넷플릭스에서 찜하기를 시작할게요.",
-   "change_subtitle": "넷플릭스에서 자막 바꾸기를 시작할게요.",
-   "switch_profile": "넷플릭스에서 프로필 바꾸기를 시작할게요."
+   "search_content": "넷플릭스 작품 찾기",
+   "play_content": "넷플릭스 작품 틀기",
+   "resume_watching": "넷플릭스 이어 보기",
+   "add_to_list": "넷플릭스 찜하기",
+   "change_subtitle": "넷플릭스 자막 바꾸기",
+   "switch_profile": "넷플릭스 프로필 바꾸기"
   }
  },
  "cancel_confirm": "하던 걸 그만둘까요?",
- "start_fallback": "{app}에서 안내를 시작할게요.",
  "reason_messages": {
   "_조사": "{request} 뒤 「는」은 마지막 글자 받침이 있으면 「은」으로 바꾼다",
   "unsupported_app": "{request}는 아직 도와드릴 수 없어요.",

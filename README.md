@@ -34,7 +34,7 @@ API 키는 환경 변수 `ANTHROPIC_API_KEY` 하나로만 읽습니다. 키가 �
 |---|---|
 | `ai02.py` | 프롬프트 · 출력 스키마 · 보정 · 조립. 서버가 처음 뜰 때 `prompts/`를 한 번 읽습니다 |
 | `main.py` | HTTP · 모델 호출 · 오류 코드. 시스템 프롬프트에 provider 캐시를 켭니다 |
-| `prompts/AI-02_프롬프트_v3.5.md` · `prompts/AI-02_설정_v3.1.json` | 프롬프트와 PLT-12 설정 가안. v3.4 · v3.0에 앱을 못 정하면 `package=null` 규칙, 앱 되묻기 질문, 빈 slot 시작 문장을 더했습니다. 바꾸면 `ai02.PROMPT_VERSION`도 바꿉니다 |
+| `prompts/AI-02_프롬프트_v3.5.md` · `prompts/AI-02_설정_v3.1.json` | 프롬프트와 PLT-12 설정 가안. v3.4 · v3.0에 앱을 못 정하면 `package=null` 규칙, 앱 되묻기 질문, 확인 질문용 할 일 이름(`task_names`)을 더했습니다. 바꾸면 `ai02.PROMPT_VERSION`도 바꿉니다 |
 
 모델 설정은 v3.4 시험과 같습니다(`effort="low"`, `max_tokens=2048`, `output_config.format` json_schema). 다른 점은 C2에 맞춘 두 가지입니다. SDK 재시도를 끄고(`max_retries=0`), 모델 호출 시간 한도를 `X-Timeout-Ms`로 둡니다.
 

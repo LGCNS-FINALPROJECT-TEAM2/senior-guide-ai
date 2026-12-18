@@ -68,6 +68,7 @@ class FinishTest(unittest.TestCase):
             ({**BASE, "kind": "modify"}, "idle"),
             ({**BASE, "out_of_scope": {"reason": "unsupported_app", "request": "택시 부르기"}}, "idle"),  # 범위 밖인데 goal이 있음
             ({**BASE, "unresolved": []}, "idle"),  # 스키마에 없는 필드
+            ({**BASE, "kind": "modify", "goal": {**PHOTO, "package": None}}, "guiding"),  # 정한 앱을 지움(C2 S9)
         ):
             with self.subTest(bad=bad), self.assertRaises((ValueError, ValidationError)):
                 finish(bad, phase)

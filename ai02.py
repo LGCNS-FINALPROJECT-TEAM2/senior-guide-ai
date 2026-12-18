@@ -143,6 +143,9 @@ def check_llm(out, inp):
         raise ValueError("취소 · 범위 밖이면 goal=null이다")
     if kind != "cancel" and not oos and goal is None:
         raise ValueError("범위 안 요청인데 goal=null이다")
+    if kind in ("add", "modify") and goal and goal["package"] is None and (inp["goal"] or {}).get("package") is not None:
+        # 같은 목표를 고치는 중에 이미 정한 앱을 지우면 다시 앱을 묻게 된다(C2 0.6.0 S9, 백엔드 PR #19 리뷰). new는 새 목표라 됨
+        raise ValueError(f"kind={kind}인데 입력 goal의 package를 null로 지웠다")
     if goal and goal["package"] is not None and goal["task"] is not None:
         if goal["task"] not in APP_TASKS[goal["package"]]:
             raise ValueError("task not in package")

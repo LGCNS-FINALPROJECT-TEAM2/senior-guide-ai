@@ -114,6 +114,15 @@ class ClarifyTest(unittest.TestCase):
         # C2 0.6.0 S9: 다음 요청이 package=null이면 asked=package여야 하므로 앱부터 묻는다
         code = ai02.assemble(INPUTS["idle"], finish({**BASE, "goal": {"package": None, "task": None, "slots": []}}, "idle"))
         self.assertEqual((code["missing"], code["clarify"]["about"]), (["package", "task"], "package"))
+        # task를 되묻던 중(asked=task)이어도 package가 비면 앱부터 묻는다
+        asking = {**INPUTS["clarifying"], "asked": "task", "goal": {"package": "com.kakao.talk", "version": None, "task": None, "slots": {}}}
+        code = ai02.assemble(asking, finish({**BASE, "goal": {"package": None, "task": None, "slots": []}}, "clarifying"))
+        self.assertEqual(code["clarify"]["about"], "package")
+
+    def test_unreceived_slots_are_null(self):
+        ticket = {**BASE, "goal": {"package": "com.korail.talk", "task": "book_ticket", "slots": [{"name": "arrival", "value": "부산"}]}}
+        out = ai02.respond(INPUTS["idle"], finish(ticket, "idle"), META)
+        self.assertEqual(out["goal"]["slots"], {"departure": None, "arrival": "부산", "date": None, "time": None, "passengers": None})
 
     def test_book_ticket_values(self):
         def ticket(*slots):

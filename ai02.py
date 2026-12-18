@@ -289,12 +289,12 @@ def confirm_text(goal, kind):
         return SETTINGS["start"][goal["package"]][goal["task"]]
     names, required = task_slots(goal["package"], goal["task"])
     template = SETTINGS["confirm"][goal["package"]][goal["task"]]
-    if any("{" + n + "}" in template and n not in goal["slots"] for n in required):
+    if any("{" + n + "}" in template and goal["slots"].get(n) is None for n in required):
         # shortcut: SFR-016로 묻지 않은 필수 slot이 비면 템플릿 문장이 깨져 앱 이름만 넣은 시작 문장을 쓴다.
         # 할 일별 시작 문장 템플릿(AI-03 ⑥ · 화면 204)이 생기면 그것으로 바꾼다
         return SETTINGS["start_fallback"].format(app=SETTINGS["app_names"][goal["package"]].split(" · ")[0])
     text = template.format(
-        **{n: fmt(goal["slots"][n]) if n in goal["slots"] else "" for n in names})
+        **{n: fmt(goal["slots"][n]) if goal["slots"].get(n) is not None else "" for n in names})
     return " ".join(text.split())
 
 
@@ -305,6 +305,9 @@ def assemble(inp, llm):
     if oos:
         # 앱을 되묻는 중(package=null)이어도 입력 goal을 그대로 돌려준다(C2 0.6.0 예외 · 예시 ok07)
         goal = inp["goal"] if inp["phase"] != "idle" else None
+    if goal and not oos and goal["package"] is not None and goal["task"] is not None:
+        # 받지 않은 slot은 빼지 않고 null로 둔다(C2 0.6.0: 값이 없으면 칸을 빼거나 null)
+        goal = {**goal, "slots": {**{n: None for n in task_slots(goal["package"], goal["task"])[0]}, **goal["slots"]}}
     if kind == "cancel" or oos:
         missing = []
     else:
@@ -316,7 +319,8 @@ def assemble(inp, llm):
     status = "out_of_scope" if oos else "clarify" if missing else "ready"
     clarify = None
     if status == "clarify":
-        about = inp["asked"] if inp["asked"] in missing else missing[0]
+        # package가 비면 늘 앱부터 묻는다. 다음 요청의 package=null은 asked=package에서만 받는다(C2 0.6.0 S9)
+        about = "package" if "package" in missing else inp["asked"] if inp["asked"] in missing else missing[0]
         q = SETTINGS["change_questions"] if about == ct else SETTINGS["clarify_questions"]
         clarify = {"about": about, "question": q.get(about, SETTINGS["change_questions"]["_기본"])}
         if about == "package":

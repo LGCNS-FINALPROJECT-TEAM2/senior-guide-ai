@@ -1,0 +1,388 @@
+{
+  "schema_version": "c3/0.3.0",
+  "package": "com.korail.talk",
+  "category": "TRAVEL_AND_LOCAL",
+  "map_version": 1,
+  "published_at": "2026-12-09T09:00:00+09:00",
+  "app_version_range": {
+    "from": "6.3.0",
+    "to": null
+  },
+  "match_defaults": {
+    "min_overlap": 0.5,
+    "min_margin": null
+  },
+  "features": [
+    {
+      "key": "book_ticket",
+      "name": "기차표 예매",
+      "slots": [
+        "departure",
+        "arrival",
+        "date",
+        "passengers"
+      ],
+      "route": [
+        "K1_MAIN",
+        "K5_TRAIN_LIST",
+        "K6_RESERVE",
+        "K6P_PAYMENT",
+        "K7_PAID"
+      ],
+      "done": {
+        "screen": "K7_PAID",
+        "after": "K6_RESERVE"
+      }
+    }
+  ],
+  "screens": [
+    {
+      "key": "K0_LOADING",
+      "name": "앱 여는 중",
+      "match": {
+        "max_elements": 9
+      },
+      "risk": "NONE"
+    },
+    {
+      "key": "K1_MAIN",
+      "name": "승차권 예매 메인(조회 조건 입력)",
+      "match": {
+        "required_text": [
+          "어디로 떠나볼까요?"
+        ],
+        "tokens": [
+          "TEXT:어디로 떠나볼까요?",
+          "TEXT:열차 조회",
+          "TEXT:나의 티켓"
+        ]
+      },
+      "risk": "NONE"
+    },
+    {
+      "key": "K2_STATION",
+      "name": "역 고르기",
+      "match": {
+        "tokens": [
+          "INPUT:역 이름 검색",
+          "TEXT:주요역",
+          "BUTTON:서울",
+          "BUTTON:대전"
+        ]
+      },
+      "risk": "NONE"
+    },
+    {
+      "key": "K3_DATE",
+      "name": "출발일 달력",
+      "match": {
+        "required_text": [
+          "출발일 선택"
+        ],
+        "tokens": [
+          "BUTTON:확인"
+        ]
+      },
+      "risk": "NONE"
+    },
+    {
+      "key": "K4_PASSENGER",
+      "name": "인원 고르기(어른 · 경로 · 어린이 시트)",
+      "match": {
+        "required_text": [
+          "승객 연령 및 좌석수"
+        ],
+        "tokens": [
+          "TEXT:어른",
+          "TEXT:경로",
+          "TEXT:어린이",
+          "BUTTON:확인"
+        ]
+      },
+      "risk": "NONE"
+    },
+    {
+      "key": "K5_TRAIN_LIST",
+      "name": "열차 목록",
+      "match": {
+        "required_text": [
+          "열차 조회 결과"
+        ]
+      },
+      "risk": "NONE"
+    },
+    {
+      "key": "K6_RESERVE",
+      "name": "예매 확인(「예매」 버튼) — 말하고 확인 뒤 짚기",
+      "match": {
+        "tokens": [
+          "BUTTON:예매"
+        ]
+      },
+      "risk": "CONFIRM"
+    },
+    {
+      "key": "K6P_PAYMENT",
+      "name": "결제(금액 · 결제 동의 · 「N원 결제」) — 말하고 확인 뒤 짚기. 카드 입력 화면은 실측 전",
+      "match": {
+        "required_text": [
+          "결제할 티켓"
+        ]
+      },
+      "risk": "CONFIRM"
+    },
+    {
+      "key": "K7_PAID",
+      "name": "결제 완료",
+      "match": {
+        "required_text": [
+          "결제 완료"
+        ]
+      },
+      "risk": "NONE"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e01-wait-loading",
+      "from": "K0_LOADING",
+      "to": "K1_MAIN",
+      "action": "WAIT",
+      "say": "화면이 뜰 때까지 잠깐 기다려 주세요",
+      "status": "ACTIVE",
+      "source": "manual"
+    },
+    {
+      "id": "e02-departure",
+      "feature": "book_ticket",
+      "from": "K1_MAIN",
+      "to": "K2_STATION",
+      "action": "TAP",
+      "selector": {
+        "role": "BUTTON",
+        "text_has": "출발역",
+        "text_not_has": "바꾸기",
+        "region": "main",
+        "pick": "only"
+      },
+      "say": "'출발역'을 누르세요",
+      "status": "ACTIVE",
+      "source": "manual"
+    },
+    {
+      "id": "e03-pick-departure",
+      "feature": "book_ticket",
+      "from": "K2_STATION",
+      "to": "K1_MAIN",
+      "action": "TAP",
+      "selector": {
+        "role": "BUTTON",
+        "text": "{departure}",
+        "pick": "first_from_top"
+      },
+      "say": "'{departure}'을 누르세요",
+      "status": "ACTIVE",
+      "source": "manual"
+    },
+    {
+      "id": "e03b-arrival",
+      "feature": "book_ticket",
+      "from": "K1_MAIN",
+      "to": "K2_STATION",
+      "action": "TAP",
+      "selector": {
+        "role": "BUTTON",
+        "text_has": "도착역",
+        "text_not_has": "바꾸기",
+        "region": "main",
+        "pick": "only"
+      },
+      "say": "'도착역'을 누르세요",
+      "status": "ACTIVE",
+      "source": "manual"
+    },
+    {
+      "id": "e03c-pick-arrival",
+      "feature": "book_ticket",
+      "from": "K2_STATION",
+      "to": "K1_MAIN",
+      "action": "TAP",
+      "selector": {
+        "role": "BUTTON",
+        "text": "{arrival}",
+        "pick": "first_from_top"
+      },
+      "say": "'{arrival}'을 누르세요",
+      "status": "ACTIVE",
+      "source": "manual"
+    },
+    {
+      "id": "e04-date",
+      "feature": "book_ticket",
+      "from": "K1_MAIN",
+      "to": "K3_DATE",
+      "action": "TAP",
+      "selector": {
+        "role": "BUTTON",
+        "text_has": "가는날",
+        "region": "main",
+        "pick": "only"
+      },
+      "say": "날짜를 누르세요",
+      "status": "ACTIVE",
+      "source": "manual"
+    },
+    {
+      "id": "e05-pick-date",
+      "feature": "book_ticket",
+      "from": "K3_DATE",
+      "to": "K1_MAIN",
+      "action": "TAP",
+      "selector": {
+        "role": "BUTTON",
+        "text": "{date}",
+        "region": "main",
+        "pick": "only"
+      },
+      "say": "{date}을 누르고 '확인'을 누르세요",
+      "status": "ACTIVE",
+      "source": "manual"
+    },
+    {
+      "id": "e06-passenger",
+      "feature": "book_ticket",
+      "from": "K1_MAIN",
+      "to": "K4_PASSENGER",
+      "action": "TAP",
+      "selector": {
+        "role": "BUTTON",
+        "text_has": "인원,",
+        "region": "main",
+        "pick": "only"
+      },
+      "say": "인원을 누르세요",
+      "status": "ACTIVE",
+      "source": "manual"
+    },
+    {
+      "id": "e07-adult-plus",
+      "feature": "book_ticket",
+      "from": "K4_PASSENGER",
+      "to": "K4_PASSENGER",
+      "action": "TAP",
+      "selector": {
+        "role": "BUTTON",
+        "text": "+",
+        "region": "sheet",
+        "pick": "nearest_to_text",
+        "near_text": "어른"
+      },
+      "repeat_until": "어른 {passengers}명",
+      "say": "어른 옆 '+'를 눌러 {passengers}명으로 맞춰 주세요",
+      "status": "ACTIVE",
+      "source": "manual"
+    },
+    {
+      "id": "e07b-passenger-ok",
+      "feature": "book_ticket",
+      "from": "K4_PASSENGER",
+      "to": "K1_MAIN",
+      "action": "TAP",
+      "selector": {
+        "role": "BUTTON",
+        "text": "확인",
+        "region": "sheet",
+        "pick": "only"
+      },
+      "say": "'확인'을 누르세요",
+      "status": "ACTIVE",
+      "source": "manual"
+    },
+    {
+      "id": "e08-search",
+      "feature": "book_ticket",
+      "from": "K1_MAIN",
+      "to": "K5_TRAIN_LIST",
+      "action": "TAP",
+      "selector": {
+        "role": "BUTTON",
+        "text": "열차 조회",
+        "region": "main",
+        "pick": "only"
+      },
+      "say": "'열차 조회'를 누르세요",
+      "status": "ACTIVE",
+      "source": "manual"
+    },
+    {
+      "id": "e09-pick-train",
+      "feature": "book_ticket",
+      "from": "K5_TRAIN_LIST",
+      "to": "K6_RESERVE",
+      "action": "PICK_BY_USER",
+      "say": "타실 열차를 골라 주세요",
+      "status": "ACTIVE",
+      "source": "manual"
+    },
+    {
+      "id": "e10-reserve",
+      "feature": "book_ticket",
+      "from": "K6_RESERVE",
+      "to": "K6P_PAYMENT",
+      "action": "TAP",
+      "selector": {
+        "role": "BUTTON",
+        "text": "예매",
+        "region": "bottom",
+        "pick": "only"
+      },
+      "confirm": true,
+      "say": "{date} {departure}에서 {arrival} 가는 열차 예매 버튼이에요. 맞으면 직접 눌러 주세요",
+      "status": "ACTIVE",
+      "source": "manual"
+    },
+    {
+      "id": "e11-agree",
+      "feature": "book_ticket",
+      "from": "K6P_PAYMENT",
+      "to": "K6P_PAYMENT",
+      "action": "TAP",
+      "selector": {
+        "role": "OTHER",
+        "text_has": "결제에 동의",
+        "pick": "only"
+      },
+      "confirm": true,
+      "say": "결제 내용에 동의하는 칸이에요. 내용이 맞으면 직접 눌러 주세요",
+      "status": "ACTIVE",
+      "source": "manual"
+    },
+    {
+      "id": "e12-pay",
+      "feature": "book_ticket",
+      "from": "K6P_PAYMENT",
+      "to": "K7_PAID",
+      "action": "TAP",
+      "selector": {
+        "role": "BUTTON",
+        "text_has": "원 결제",
+        "region": "bottom",
+        "pick": "only"
+      },
+      "confirm": true,
+      "say": "{button_text} 버튼이에요. 맞으면 직접 눌러 주세요",
+      "status": "ACTIVE",
+      "source": "manual"
+    }
+  ],
+  "risk_rules": [
+    {
+      "text_has": [
+        "예매",
+        "결제",
+        "구매"
+      ],
+      "note": "코레일: 예매 · 결제 · 결제 동의 버튼은 말하고 확인 뒤 짚기(C4 tap_policy)"
+    }
+  ]
+}

@@ -96,7 +96,7 @@ class ClarifyTest(unittest.TestCase):
         # SFR-016: 앱 · 할 일이 정해지면 받는 사람 같은 값은 묻지 않고 그 화면에서 고르게 한다
         # 실제 호출에서 모델이 말하지 않은 받는 사람을 빈 문자열로 낸 적이 있다(12/16)
         llm = finish({**BASE, "goal": {**PHOTO, "slots": [{"name": "recipient", "value": ""}]}}, "idle")
-        self.assertEqual((llm["goal"]["slots"], llm["fixes"]), ({}, ["slot recipient 채우기 값 버림"]))
+        self.assertEqual((llm["goal"]["slots"], llm["fixes"]), ({}, ["slot_placeholder_dropped"]))
         code = ai02.assemble(INPUTS["idle"], llm)
         self.assertEqual((code["status"], code["missing"], code["clarify"]), ("ready", [], None))
         self.assertEqual(code["confirm"], "카카오톡으로 사진 보내기를 시작할게요.")  # new는 질문 없는 시작 문장(SFR-019)
@@ -110,9 +110,20 @@ class ClarifyTest(unittest.TestCase):
         self.assertEqual(out["clarify"], {"about": "package", "question": "어느 앱으로 하실까요?", "options": ["배달의민족", "쿠팡"]})
         self.assertIsNone(out["goal"]["package"])
 
-    def test_asks_task_before_app(self):
+    def test_asks_app_before_task(self):
+        # C2 0.6.0 S9: 다음 요청이 package=null이면 asked=package여야 하므로 앱부터 묻는다
         code = ai02.assemble(INPUTS["idle"], finish({**BASE, "goal": {"package": None, "task": None, "slots": []}}, "idle"))
-        self.assertEqual((code["missing"], code["clarify"]["about"]), (["task", "package"], "task"))
+        self.assertEqual((code["missing"], code["clarify"]["about"]), (["package", "task"], "package"))
+
+    def test_book_ticket_values(self):
+        def ticket(*slots):
+            return {**BASE, "goal": {"package": "com.korail.talk", "task": "book_ticket",
+                                     "slots": [{"name": n, "value": v} for n, v in slots]}}
+        self.assertEqual(finish(ticket(), "idle")["goal"]["slots"], {})  # 말하지 않은 값은 비워도 된다
+        finish(ticket(("date", "2026-03-01"), ("time", "09:30"), ("passengers", "2"), ("arrival", "부산")), "idle")
+        for bad in (("passengers", "0"),), (("date", "2026-02-30"),), (("arrival", "부산"), ("arrival", "대구")):
+            with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "^S6 "):
+                finish(ticket(*bad), "idle")
 
 
 class ContractRuleTest(unittest.TestCase):
@@ -124,13 +135,14 @@ class ContractRuleTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             ai02.respond(guiding, finish(same, "guiding"), META)
 
-    def test_out_of_scope_while_asking_app_drops_goal(self):
+    def test_out_of_scope_while_asking_app_keeps_goal(self):
         asking = {**INPUTS["clarifying"], "asked": "package",
                   "goal": {"package": None, "version": None, "task": "cancel_order", "slots": {}}}
         llm = finish({**BASE, "goal": None, "out_of_scope": {"reason": "device_setting", "request": "글씨 크게 하기"}},
                      "clarifying")
         out = ai02.respond(asking, llm, META)
-        self.assertEqual((out["status"], out["goal"]), ("out_of_scope", None))
+        self.assertEqual(out["status"], "out_of_scope")
+        self.assertEqual(out["goal"], asking["goal"])  # C2 0.6.0 예외 · 예시 ok07
 
 
 class RespondTest(unittest.TestCase):

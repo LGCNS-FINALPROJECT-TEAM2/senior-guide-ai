@@ -5,7 +5,9 @@
 v3.5 = v3.4 + 워크스페이스 기능 명세 AI-02 · AI-03(SFR-016): 앱을 못 정하면 package=null,
 되묻기는 task · package · change_target만 한다(slot 값은 그 화면에서 사용자가 고른다).
 """
+import datetime
 import json
+import re
 from pathlib import Path
 
 from jsonschema import Draft202012Validator
@@ -97,11 +99,11 @@ def merge_slots(entries, fixes):
         n, v = e["name"], parse_value(e["value"])
         if isinstance(v, str) and v.strip() in PLACEHOLDERS:
             # 말하지 않은 값을 빈칸 · 「미정」으로 채운 것은 지운다(AI-02 ⑤ slot 정리). 지운 것은 이름만 남긴다
-            fixes.append(f"slot {n} 채우기 값 버림")
+            fixes.append("slot_placeholder_dropped")
             continue
         if n in slots:
             slots[n] = as_list(slots[n]) + as_list(v)
-            fixes.append(f"slot {n} 여러 번 → 목록")
+            fixes.append("slot_merged_to_list")
         else:
             slots[n] = v
     return slots
@@ -113,9 +115,9 @@ def fix_kind(out, inp, fixes):
     if out["out_of_scope"] or (inp["phase"] == "clarifying" and kind in ("add", "modify")):
         out["kind"] = "new"
     if out["kind"] != kind:
-        fixes.append(f"kind {kind} → new")
+        fixes.append("kind_to_new")
     if out["change_target"] is not None and out["kind"] != "modify":
-        fixes.append(f"change_target {out['change_target']} 버림 (kind={out['kind']})")
+        fixes.append("change_target_dropped")
         out["change_target"] = None
 
 
@@ -126,7 +128,7 @@ def drop_unknown_slots(out, fixes):
         return  # 앱에 없는 task는 check_llm이 SCHEMA_INVALID로 막는다
     names = allowed_slots(goal)
     for n in [n for n in goal["slots"] if n not in names]:
-        fixes.append(f"slot {n} 버림 ({goal['task']}에 없음)")
+        fixes.append("slot_unknown_dropped")
         del goal["slots"][n]
 
 
@@ -143,12 +145,34 @@ def check_llm(out, inp):
         raise ValueError("범위 안 요청인데 goal=null이다")
     if goal and goal["package"] is not None and goal["task"] is not None:
         if goal["task"] not in APP_TASKS[goal["package"]]:
-            raise ValueError(f"{goal['package']}에 없는 task: {goal['task']}")
+            raise ValueError("task not in package")
         names, _ = task_slots(goal["package"], goal["task"])
         if ct is not None and ct not in names:
-            raise ValueError(f"change_target이 {goal['task']}의 slot이 아니다: {ct}")
+            raise ValueError("change_target not a slot of task")
     if ct is not None and (kind != "modify" or not goal or goal["package"] is None or goal["task"] is None):
         raise ValueError("change_target은 앱 · task가 정해진 modify에서만 쓴다")
+    if goal and goal["task"] == "book_ticket":
+        check_book_ticket(goal["slots"])
+
+
+def check_book_ticket(s):
+    """C2 0.6.0 S6과 같은 규칙. 값이 있을 때만 형식을 본다. 메시지에 어르신 말에서 온 값은 넣지 않는다"""
+    if s.get("date") is not None:
+        try:
+            datetime.date.fromisoformat(s["date"])
+            ok = re.fullmatch(r"\d{4}-\d{2}-\d{2}", s["date"])
+        except (TypeError, ValueError):
+            ok = False
+        if not ok:
+            raise ValueError("S6 slots.date is not YYYY-MM-DD")
+    if s.get("time") is not None and not (isinstance(s["time"], str) and re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", s["time"])):
+        raise ValueError("S6 slots.time is not HH:MM")
+    p = s.get("passengers")
+    if p is not None and not (isinstance(p, int) and not isinstance(p, bool) and p >= 1):
+        raise ValueError("S6 slots.passengers is not an integer >= 1")
+    for k in ("departure", "arrival"):
+        if s.get(k) is not None and not (isinstance(s[k], str) and s[k].strip()):
+            raise ValueError(f"S6 slots.{k} is not one non-empty string")
 
 
 def finish(raw, inp):
@@ -279,14 +303,13 @@ def assemble(inp, llm):
     kind, oos, ct = llm["kind"], llm["out_of_scope"], llm["change_target"]
     goal = llm["goal"]
     if oos:
+        # 앱을 되묻는 중(package=null)이어도 입력 goal을 그대로 돌려준다(C2 0.6.0 예외 · 예시 ok07)
         goal = inp["goal"] if inp["phase"] != "idle" else None
-        if goal and goal["package"] is None:
-            goal = None  # 앱을 되묻는 중 범위 밖: C2 0.6.0은 null package를 clarify에서만 받는다(12/16 결정)
     if kind == "cancel" or oos:
         missing = []
     else:
         # SFR-016: 일 · 앱만 되묻는다. 빈 slot은 묻지 않고 그 화면에서 사용자가 고른다(AI-03 ③)
-        missing = [k for k in ("task", "package") if goal[k] is None]
+        missing = [k for k in ("package", "task") if goal[k] is None]  # 앱부터 묻는다(C2 0.6.0 S9 · 예시 ok03 → ok04)
         # change_target 값을 바꾸지 않았으면(새 값을 말하지 않음) 되묻는다(명세 규칙 12)
         if ct and same(goal["slots"].get(ct), inp["goal"]["slots"].get(ct)):
             missing.append(ct)

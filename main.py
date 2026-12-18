@@ -1,5 +1,6 @@
 import json
 import logging
+from collections import Counter
 import os
 import threading
 import time
@@ -79,6 +80,9 @@ class IntentInput(BaseModel):
         expected = {"idle": (False, False, False), "clarifying": (True, True, False), "guiding": (True, False, True)}
         if has != expected[self.phase]:
             raise ValueError("phase does not match goal, asked and step")
+        if self.goal is not None and self.goal.package is None and (self.phase, self.asked) != ("clarifying", "package"):
+            # C2 0.6.0 S9: 입력 package=null은 앱을 되묻는 중에만 온다
+            raise ValueError("goal.package is null outside clarifying asked=package")
         return self
 
 
@@ -234,7 +238,8 @@ def answer(body: IntentInput, headers: C2Headers) -> Response:
     except ValueError as e:
         return error(502, "SCHEMA_INVALID", str(e), True, stamp())
     if llm["fixes"]:
-        log.info("ai02 fixes request_id=%s %s", headers.x_request_id, llm["fixes"])
+        # 고정 사유 코드와 건수만 남긴다. 모델이 낸 이름 · 값은 로그에 넣지 않는다
+        log.info("ai02 fixes trace_id=%s %s", headers.x_trace_id, dict(Counter(llm["fixes"])))
     stamp()  # out["meta"]는 meta와 같은 객체라 조립 시간까지 들어간다
     return JSONResponse(out)
 

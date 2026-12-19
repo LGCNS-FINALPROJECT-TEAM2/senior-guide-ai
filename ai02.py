@@ -4,6 +4,7 @@
 기준: docs AI-02_입출력명세_LLM_v3.4 · AI-02_입출력명세_코드_v3.4, 노트북 AI-02_모델비교_v3.4의 finish · assemble.
 v3.5 = v3.4 + 워크스페이스 기능 명세 AI-02 · AI-03(SFR-016): 앱을 못 정하면 package=null,
 되묻기는 task · package · change_target만 한다(slot 값은 그 화면에서 사용자가 고른다).
+v3.6 = v3.5 + SFR-020: 정책상 하지 않는 일은 unsupported_task, 지원하는 일에 붙은 결제 · 인증 확정은 거절하지 않고 notices.
 """
 import datetime
 import json
@@ -14,7 +15,7 @@ from jsonschema import Draft202012Validator
 
 PROMPTS = Path(__file__).resolve().parent / "prompts"
 MODEL = "claude-haiku-5-5"
-PROMPT_VERSION = "ai02-v3.5"
+PROMPT_VERSION = "ai02-v3.6"
 
 # 모듈을 처음 불러올 때 한 번만 읽는다
 SETTINGS = json.loads((PROMPTS / "AI-02_설정_v3.1.json").read_text(encoding="utf-8"))
@@ -32,7 +33,7 @@ APP_TASKS_TEXT = "\n".join(
         for t, sl in ts.items())
     for p, ts in APP_TASKS.items())
 
-SYSTEM_PROMPT = ((PROMPTS / "AI-02_프롬프트_v3.5.md").read_text(encoding="utf-8")
+SYSTEM_PROMPT = ((PROMPTS / "AI-02_프롬프트_v3.6.md").read_text(encoding="utf-8")
                  .replace("{{APP_TASKS}}", APP_TASKS_TEXT)
                  .replace("{{STEPS}}", ", ".join(SETTINGS["steps"])))
 assert "{{" not in SYSTEM_PROMPT
@@ -62,6 +63,8 @@ SCHEMA = obj(
     change_target=nullable({"type": "string", "enum": ALL_SLOTS}),
     out_of_scope=nullable(obj(reason={"type": "string", "enum": OUT_OF_SCOPE_REASONS}, request=STR)),
     notices={"type": "array", "items": obj(reason={"type": "string", "enum": NOTICE_REASONS}, request=STR)},
+    # 일이나 앱이 갈릴 때 LLM이 짐작한 후보(task 또는 package). 응답에는 넣지 않고 clarify.options 계산에만 쓴다
+    candidates={"type": "array", "items": {"type": "string", "enum": PACKAGES + TASKS}},
 )
 VALIDATOR = Draft202012Validator(SCHEMA)
 
@@ -305,6 +308,36 @@ def confirm_text(goal, kind):
     return " ".join(template.format(**{n: fmt(goal["slots"][n]) for n in names}).split())
 
 
+def options_for(about, goal, candidates):
+    """보기는 유효한 후보가 딱 두 개일 때만 준다. 셋 이상이거나 짐작할 수 없으면 None(질문만, APP-03-06 ⑤ · 12-18 결정)"""
+    if about == "package":
+        # 폰에 깔린 앱만 남기는 일은 앱 · 안내 서비스(SFR-055)
+        valid = [p for p in PACKAGES if goal["task"] is None or goal["task"] in APP_TASKS[p]]
+        if len(valid) > 2:
+            valid = [p for p in dict.fromkeys(candidates) if p in valid]
+        names = [SETTINGS["app_names"][p].split(" · ")[0] for p in valid]
+    elif about == "task" and goal["package"] is not None:
+        names = [SETTINGS["task_names"][goal["package"]][t] for t in dict.fromkeys(candidates) if t in APP_TASKS[goal["package"]]]
+    else:
+        return SETTINGS["clarify_options"].get(about)
+    return names if len(names) == 2 else None
+
+
+def start_nearest(goal, candidates):
+    """SFR-016 물은 뒤 시작: 한 번 물은 뒤에도 일 · 앱이 비면 다시 묻지 않고 LLM 후보 중 가장 가까운 것으로 채운다.
+    후보가 없으면 그대로 두고, 서버 CLARIFY_LIMIT 뒤 앱이 다시 받는다(APP-03-06 ⑤ · 12-18 결정)"""
+    goal = {**goal}
+    if goal["package"] is None:
+        goal["package"] = next((p for p in candidates if p in APP_TASKS
+                                and (goal["task"] is None or goal["task"] in APP_TASKS[p])), None)
+    if goal["task"] is None and goal["package"] is not None:
+        goal["task"] = next((t for t in candidates if t in APP_TASKS[goal["package"]]), None)
+    if goal["package"] is not None and goal["task"] is not None:
+        names = task_slots(goal["package"], goal["task"])[0]  # 고른 일에 없는 slot은 버린다
+        goal["slots"] = {k: v for k, v in goal["slots"].items() if k in names}
+    return goal
+
+
 def assemble(inp, llm):
     """LLM 출력 + 요청 입력 + 설정 → 코드 필드"""
     kind, oos, ct = llm["kind"], llm["out_of_scope"], llm["change_target"]
@@ -312,6 +345,8 @@ def assemble(inp, llm):
     if oos:
         # 앱을 되묻는 중(package=null)이어도 입력 goal을 그대로 돌려준다(C2 0.6.0 예외 · 예시 ok07)
         goal = inp["goal"] if inp["phase"] != "idle" else None
+    if goal and not oos and kind == "new" and inp["phase"] == "clarifying":
+        goal = start_nearest(goal, llm["candidates"])
     if goal and not oos and goal["package"] is not None and goal["task"] is not None:
         # 받지 않은 slot은 빼지 않고 null로 둔다(C2 0.6.0: 값이 없으면 칸을 빼거나 null)
         goal = {**goal, "slots": {**{n: None for n in task_slots(goal["package"], goal["task"])[0]}, **goal["slots"]}}
@@ -330,13 +365,9 @@ def assemble(inp, llm):
         about = "package" if "package" in missing else inp["asked"] if inp["asked"] in missing else missing[0]
         q = SETTINGS["change_questions"] if about == ct else SETTINGS["clarify_questions"]
         clarify = {"about": about, "question": q.get(about, SETTINGS["change_questions"]["_기본"])}
-        if about == "package":
-            # 보기 = 그 task가 있는 지원 앱 이름. 폰에 깔린 앱만 남기는 일은 앱 · 안내 서비스(SFR-055)
-            clarify["options"] = [SETTINGS["app_names"][p].split(" · ")[0] for p in PACKAGES
-                                  if goal["task"] is None or goal["task"] in APP_TASKS[p]]
-        # shortcut: task 보기는 설정에 할 일 표시 이름이 없어 넣지 않는다. 이름이 생기면 지원 할 일 이름을 보기로 준다(AI-03 ⑤)
-        elif about in SETTINGS["clarify_options"]:
-            clarify["options"] = SETTINGS["clarify_options"][about]
+        options = options_for(about, goal, llm["candidates"])
+        if options:
+            clarify["options"] = options
     same_goal = (inp["goal"] and goal and (inp["goal"]["package"], inp["goal"]["task"]) == (goal["package"], goal["task"]))
     changes = diff_slots(inp["goal"]["slots"], goal["slots"]) if same_goal and kind != "cancel" and not oos else []
     if status == "ready" and kind in ("add", "modify") and not changes:

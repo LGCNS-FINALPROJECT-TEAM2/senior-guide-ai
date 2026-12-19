@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 import anthropic
+import httpx2
 from dotenv import load_dotenv
 from fastapi import FastAPI, Header
 from fastapi.exceptions import RequestValidationError
@@ -134,10 +135,15 @@ async def internal_error(_request, _exc):
                  {"latency_ms": 0, "input_tokens": None, "output_tokens": None})
 
 
+def timeout(meta: dict) -> JSONResponse:
+    return error(504, "MODEL_TIMEOUT", "Model did not answer within X-Timeout-Ms.", False, meta)
+
+
 def upstream_error(e: anthropic.APIError, meta: dict) -> JSONResponse:
     """C2 실패 코드표. 모델 API의 HTTP 숫자는 upstream_status에 적는다"""
-    if isinstance(e, anthropic.APITimeoutError):  # APIConnectionError의 하위 클래스라 먼저 본다
-        return error(504, "MODEL_TIMEOUT", "Model did not answer within X-Timeout-Ms.", False, meta)
+    # APIConnectionError의 하위 클래스라 먼저 본다. 연결 시간 초과는 C2 표대로 UPSTREAM_CONNECTION이다
+    if isinstance(e, anthropic.APITimeoutError) and not isinstance(e.__cause__, httpx2.ConnectTimeout):
+        return timeout(meta)
     if isinstance(e, anthropic.APIConnectionError):
         return error(502, "UPSTREAM_CONNECTION", "Could not reach the model API.", True, meta)
     status = getattr(e, "status_code", None)
@@ -225,6 +231,9 @@ def answer(body: IntentInput, headers: C2Headers) -> Response:
         input_tokens=u.input_tokens + (u.cache_read_input_tokens or 0) + (u.cache_creation_input_tokens or 0),
         output_tokens=u.output_tokens,
     )
+    # SDK 시간 한도는 연결 · 읽기 단계마다 따로 걸려 합계가 X-Timeout-Ms를 넘을 수 있다. 늦은 답은 쓰지 않는다
+    if meta["llm_latency_ms"] > headers.x_timeout_ms:
+        return timeout(stamp())
     if r.stop_reason == "refusal":
         return error(502, "MODEL_REFUSED", "Model refused the request.", False, stamp())
     try:

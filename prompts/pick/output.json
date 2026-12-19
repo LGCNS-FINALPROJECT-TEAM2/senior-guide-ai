@@ -1,0 +1,29 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["action", "pick", "scroll", "say", "confidence", "expect_next", "blocked"],
+  "properties": {
+    "action": {"type": "string", "enum": ["TAP", "SCROLL", "WAIT", "PICK_BY_USER", "UNKNOWN", "DONE"]},
+    "pick": {"type": ["integer", "null"]},
+    "scroll": {
+      "anyOf": [
+        {"type": "object", "additionalProperties": false, "required": ["dir"],
+         "properties": {"dir": {"type": "string", "enum": ["NEXT", "PREV"]}}},
+        {"type": "null"}
+      ]
+    },
+    "say": {"type": ["string", "null"]},
+    "confidence": {"type": "number"},
+    "expect_next": {"type": ["string", "null"]},
+    "blocked": {
+      "anyOf": [
+        {"type": "object", "additionalProperties": false, "required": ["reason", "message"],
+         "properties": {
+           "reason": {"type": "string", "enum": ["sold_out", "closed", "condition_unmet", "out_of_area", "payment_failed", "unknown"]},
+           "message": {"type": "string"}
+         }},
+        {"type": "null"}
+      ]
+    }
+  }
+}

@@ -13,13 +13,16 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, Header
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
-from jsonschema import ValidationError
+from jsonschema import Draft202012Validator, ValidationError
 from pydantic import BaseModel, Field, model_validator
 
 import ai02
+import ai04
 
 ROOT = Path(__file__).resolve().parent
-EXAMPLES = ROOT / "examples" / "korail-ai"
+C2 = json.loads((ROOT / "prompts/c2-0.6.4.json").read_text(encoding="utf-8"))
+VALIDATORS = {k: Draft202012Validator({"$defs": C2, **C2[k]})
+              for k in ("PickInput", "PickOutput")}
 
 # 키는 환경 변수 ANTHROPIC_API_KEY 하나로만 읽는다(홈서버 --env-file · k8s Secret 주입과 같은 코드).
 # 로컬 개발만 저장소 루트 .env를 쓰며, 이미 있는 환경 변수는 덮어쓰지 않는다
@@ -155,18 +158,6 @@ def upstream_error(e: anthropic.APIError, meta: dict) -> JSONResponse:
     return error(502, "UPSTREAM_CONFIG", f"Model API rejected the request ({status}).", False, meta, None, status)
 
 
-def load_pick_example() -> dict | None:
-    try:
-        response = (EXAMPLES / "ok02-pick-tap.response.json").read_bytes()
-        json.loads(response)  # 깨진 파일이면 /readyai가 503
-        return {"request": json.loads((EXAMPLES / "ok02-pick-tap.request.json").read_bytes()), "response": response}
-    except (OSError, ValueError):
-        return None
-
-
-PICK = load_pick_example()
-
-
 @app.get("/healthai")
 def healthai() -> dict:
     return {"status": "ok"}
@@ -174,10 +165,8 @@ def healthai() -> dict:
 
 @app.get("/readyai")
 def readyai() -> JSONResponse:
-    # 프롬프트 · 설정 · 키는 import 때 검사해 없으면 프로세스가 뜨지 않는다. 여기서는 pick 예시만 본다
-    if PICK is None:
-        return JSONResponse(status_code=503, content={"status": "not_ready"})
-    return JSONResponse(content={"status": "ready", "model": ai02.MODEL, "prompt_version": ai02.PROMPT_VERSION,
+    return JSONResponse(content={"pick_version": ai04.PROMPT_VERSION,
+                                 "status": "ready", "model": ai02.MODEL, "prompt_version": ai02.PROMPT_VERSION,
                                  "max_concurrency": MAX_CONCURRENCY})
 
 
@@ -244,11 +233,60 @@ def answer(body: IntentInput, headers: C2Headers) -> Response:
     return JSONResponse(out)
 
 
-@app.post("/ai/v1/pick")
-def pick(body: dict, _headers: Annotated[C2Headers, Header()]) -> Response:
-    if PICK is None:
-        return error(500, "INTERNAL_ERROR", "Example files could not be loaded.", False)
-    # shortcut: 짝이 맞는 예시 본문만 응답 파일을 돌려준다. 칸 고르기 구현이 생기면 바꾼다
-    if json.dumps(body, sort_keys=True) != json.dumps(PICK["request"], sort_keys=True):
+def pick_request(body, headers):
+    start = time.perf_counter()
+    try:
+        VALIDATORS["PickInput"].validate(body)
+        candidates = body["candidates"]
+        if any(type(c["idx"]) is not int for c in candidates) or len({c["idx"] for c in candidates}) != len(candidates):
+            return bad_request()
+    except (ValidationError, ValueError):
         return bad_request()
-    return run_limited(lambda: Response(PICK["response"], media_type="application/json"))
+
+    def run():
+        model = ai02.MODEL
+        meta = dict(model=model or "none", prompt_version=ai04.PROMPT_VERSION,
+                    latency_ms=0, llm_latency_ms=None, input_tokens=0, output_tokens=0)
+
+        def stamp():
+            meta["latency_ms"] = round((time.perf_counter() - start) * 1000)
+            return meta
+
+        if not body.get("external_ai", True) or body["step"] == "payment":
+            meta["model"] = "none"
+            return JSONResponse(dict(ai04.unknown(), meta=stamp()))
+        # 모르는 후보 필드는 외부로 전달하지 않는다
+        body["candidates"] = [{k: v for k, v in c.items() if k in C2["Candidate"]["properties"]}
+                              for c in candidates]
+        kwargs, sent = ai04.request(body)
+        t0 = time.perf_counter()
+        remaining = headers.x_timeout_ms / 1000 - (t0 - start) - 0.05
+        if remaining <= 0:
+            return error(504, "MODEL_TIMEOUT", "Deadline exceeded.", True, stamp())
+        try:
+            result = claude.with_options(timeout=remaining).messages.create(model=model, **kwargs)
+        except anthropic.APIError as exc:
+            meta.update(input_tokens=None, output_tokens=None, llm_latency_ms=round((time.perf_counter()-t0)*1000))
+            return upstream_error(exc, stamp())
+        u = result.usage
+        meta.update(input_tokens=u.input_tokens + (u.cache_read_input_tokens or 0) + (u.cache_creation_input_tokens or 0),
+                    output_tokens=u.output_tokens, llm_latency_ms=round((time.perf_counter()-t0)*1000))
+        if result.stop_reason == "refusal":
+            return error(502, "MODEL_REFUSED", "Model refused the request.", False, stamp())
+        try:
+            if result.stop_reason == "max_tokens":
+                raise ValueError("truncated")
+            raw = "".join(b.text for b in result.content if b.type == "text")
+            out = ai04.finish(raw, sent, body)
+            out["meta"] = stamp()
+            VALIDATORS["PickOutput"].validate(out)
+            return JSONResponse(out)
+        except (ValueError, ValidationError, OverflowError):
+            return error(502, "SCHEMA_INVALID", "Invalid model output for Pick", True, stamp())
+
+    return run_limited(run)
+
+
+@app.post("/ai/v1/pick")
+def pick(body: dict, headers: Annotated[C2Headers, Header()]) -> Response:
+    return pick_request(body, headers)

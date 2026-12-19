@@ -7,9 +7,8 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY main.py ai02.py ./
+COPY main.py ai02.py ai04.py pick_match.py ./
 COPY prompts ./prompts
-COPY examples ./examples
 
 RUN useradd --create-home --uid 10001 app
 USER app

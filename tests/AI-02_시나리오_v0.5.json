@@ -1,0 +1,3145 @@
+[
+ {
+  "id": "S01",
+  "group": "A",
+  "title": "카톡 사진, 사진을 말하지 않음 (명세 5.1)",
+  "level": "중",
+  "scored": true,
+  "input": {
+   "text": "카톡으로 아들한테 사진 보내 줘",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.kakao.talk",
+     "task": "send_photo",
+     "slots": {
+      "recipient": "아들"
+     }
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": "아들에게 카톡으로 사진 보내시려는 거죠?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S02",
+  "group": "A",
+  "title": "카톡 메시지, 원문 slot",
+  "level": "하",
+  "scored": true,
+  "input": {
+   "text": "딸한테 카톡으로 이번 주말에 갈게라고 보내 줘",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.kakao.talk",
+     "task": "send_message",
+     "slots": {
+      "recipient": "딸",
+      "message": "이번 주말에 갈게"
+     }
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": "딸에게 카톡으로 '이번 주말에 갈게'라고 보내시려는 거죠?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S03",
+  "group": "A",
+  "title": "페이스톡, 앱 이름 없음",
+  "level": "중",
+  "scored": true,
+  "input": {
+   "text": "손주랑 영상통화 하고 싶어",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.kakao.talk",
+     "task": "video_call",
+     "slots": {
+      "recipient": "손주"
+     }
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": "손주에게 페이스톡 거시려는 거죠?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S04",
+  "group": "A",
+  "title": "받은 메시지 확인",
+  "level": "중",
+  "scored": true,
+  "input": {
+   "text": "며느리가 뭐라고 보냈는지 보고 싶어",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.kakao.talk",
+     "task": "read_messages",
+     "slots": {
+      "sender": "며느리"
+     }
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": "며느리가 보낸 카톡을 보시려는 거죠?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S05",
+  "group": "A",
+  "title": "카톡 선물하기, 선택 slot 채우기",
+  "level": "하",
+  "scored": true,
+  "input": {
+   "text": "친구한테 커피 쿠폰 선물하고 싶어",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.kakao.talk",
+     "task": "send_gift",
+     "slots": {
+      "recipient": "친구",
+      "item": "커피 쿠폰"
+     }
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": "친구에게 카톡으로 커피 쿠폰 선물하시려는 거죠?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S06",
+  "group": "A",
+  "title": "코레일 예매, 상대 날짜 · 오후 시간",
+  "level": "하",
+  "scored": true,
+  "input": {
+   "text": "내일 오후 3시에 서울에서 부산 가는 기차표 끊어 줘",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.korail.talk",
+     "task": "book_ticket",
+     "slots": {
+      "departure": "서울",
+      "arrival": "부산",
+      "date": "2026-11-29",
+      "time": "15:00"
+     }
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": "내일(11월 29일) 오후 3시 서울에서 부산 가는 표 끊으시려는 거죠?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S07",
+  "group": "A",
+  "title": "코레일 예매, 절대 날짜 · 인원",
+  "level": "중",
+  "scored": true,
+  "input": {
+   "text": "12월 3일 아침 9시 대전에서 서울 가는 표 두 장 예매해 줘",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.korail.talk",
+     "task": "book_ticket",
+     "slots": {
+      "departure": "대전",
+      "arrival": "서울",
+      "date": "2026-12-03",
+      "time": "09:00",
+      "passengers": 2
+     }
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": "12월 3일 오전 9시 대전에서 서울 가는 표 두 장 예매하시려는 거죠?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S08",
+  "group": "A",
+  "title": "배민 주문, 메뉴 둘 · 앱 이름 없음",
+  "level": "중",
+  "scored": true,
+  "input": {
+   "text": "짜장면 두 그릇이랑 탕수육 하나 시켜 줘",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.sampleapp",
+     "task": "order_food",
+     "slots": {
+      "menu": [
+       "짜장면",
+       "탕수육"
+      ],
+      "quantity": [
+       2,
+       1
+      ]
+     }
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": "배민으로 짜장면 두 그릇이랑 탕수육 하나 시키시려는 거죠?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S09",
+  "group": "A",
+  "title": "배민 리뷰, 원문 slot · 별점",
+  "level": "중",
+  "scored": true,
+  "input": {
+   "text": "배민에 맛있었다고 별 다섯 개로 리뷰 남겨 줘",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.sampleapp",
+     "task": "write_review",
+     "slots": {
+      "rating": 5,
+      "review": "맛있었다"
+     }
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": "배민에 별 다섯 개로 '맛있었다'고 리뷰 남기시려는 거죠?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S10",
+  "group": "A",
+  "title": "쿠팡 상품 사기",
+  "level": "하",
+  "scored": true,
+  "input": {
+   "text": "쿠팡에서 휴지 한 묶음 사 줘",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.coupang.mobile",
+     "task": "buy_product",
+     "slots": {
+      "product": "휴지",
+      "quantity": 1
+     }
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": "쿠팡에서 휴지 한 묶음 사시려는 거죠?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S11",
+  "group": "A",
+  "title": "넷플릭스 작품 틀기, 회차",
+  "level": "하",
+  "scored": true,
+  "input": {
+   "text": "넷플릭스에서 오징어 게임 2화 틀어 줘",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.netflix.mediaclient",
+     "task": "play_content",
+     "slots": {
+      "title": "오징어 게임",
+      "episode": 2
+     }
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": "넷플릭스에서 오징어 게임 2화 트시려는 거죠?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S12",
+  "group": "A",
+  "title": "넷플릭스 찜하기",
+  "level": "중",
+  "scored": true,
+  "input": {
+   "text": "넷플릭스에서 오징어 게임 나중에 볼 거에 넣어 줘",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.netflix.mediaclient",
+     "task": "add_to_list",
+     "slots": {
+      "title": "오징어 게임"
+     }
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": "오징어 게임을 넷플릭스 찜한 리스트에 넣으시려는 거죠?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S13",
+  "group": "A",
+  "title": "넷플릭스 프로필 바꾸기",
+  "level": "하",
+  "scored": true,
+  "input": {
+   "text": "넷플릭스 손녀 프로필로 바꿔 줘",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.netflix.mediaclient",
+     "task": "switch_profile",
+     "slots": {
+      "profile": "손녀"
+     }
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": "넷플릭스를 손녀 프로필로 바꾸시려는 거죠?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S14",
+  "group": "A",
+  "title": "넷플릭스 자막 켜기, enum slot",
+  "level": "중",
+  "scored": true,
+  "input": {
+   "text": "한글 자막 켜 줘",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.netflix.mediaclient",
+     "task": "change_subtitle",
+     "slots": {
+      "language": "한국어",
+      "caption_or_dub": "caption",
+      "on_or_off": "on"
+     }
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": "넷플릭스에서 한글 자막 켜시려는 거죠?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S15",
+  "group": "B",
+  "title": "할 일 되묻기 (명세 5.7)",
+  "level": "상",
+  "scored": true,
+  "input": {
+   "text": "엄마한테 연락하고 싶어",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.kakao.talk",
+     "task": null,
+     "slots": {
+      "recipient": "엄마"
+     }
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "clarify",
+    "goal_version": null,
+    "changes": [],
+    "missing": [
+     "task"
+    ],
+    "clarify": {
+     "about": "task",
+     "question": "메시지를 보내실까요, 전화를 거실까요?",
+     "options": [
+      "send_message",
+      "voice_call"
+     ]
+    },
+    "confirm": null,
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S16",
+  "group": "B",
+  "title": "카톡 사진, 받는 사람 없음",
+  "level": "중",
+  "scored": true,
+  "input": {
+   "text": "카톡으로 사진 보내 줘",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.kakao.talk",
+     "task": "send_photo",
+     "slots": {}
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "clarify",
+    "goal_version": null,
+    "changes": [],
+    "missing": [
+     "recipient"
+    ],
+    "clarify": {
+     "about": "recipient",
+     "question": "누구에게 보내실까요?"
+    },
+    "confirm": null,
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S17",
+  "group": "B",
+  "title": "코레일 예매, 시간 없음 → 확정 (명세 5.10)",
+  "level": "중",
+  "scored": true,
+  "input": {
+   "text": "모레 용산에서 광주송정 가는 기차표 끊어 줘",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.korail.talk",
+     "task": "book_ticket",
+     "slots": {
+      "departure": "용산",
+      "arrival": "광주송정",
+      "date": "2026-11-30"
+     }
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": "모레(11월 30일) 용산에서 광주송정 가는 표 끊으시려는 거죠?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S18",
+  "group": "B",
+  "title": "코레일 예매, 빠진 값이 셋",
+  "level": "하",
+  "scored": true,
+  "input": {
+   "text": "부산 가는 기차표 끊어 줘",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.korail.talk",
+     "task": "book_ticket",
+     "slots": {
+      "arrival": "부산"
+     }
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "clarify",
+    "goal_version": null,
+    "changes": [],
+    "missing": [
+     "departure",
+     "date"
+    ],
+    "clarify": {
+     "about": "departure",
+     "question": "어느 역에서 출발하실까요?"
+    },
+    "confirm": null,
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S19",
+  "group": "B",
+  "title": "배민 주문, 메뉴 없음",
+  "level": "하",
+  "scored": true,
+  "input": {
+   "text": "배달 음식 좀 시켜 줘",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.sampleapp",
+     "task": "order_food",
+     "slots": {}
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "clarify",
+    "goal_version": null,
+    "changes": [],
+    "missing": [
+     "menu"
+    ],
+    "clarify": {
+     "about": "menu",
+     "question": "무엇을 시키실까요?"
+    },
+    "confirm": null,
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S20",
+  "group": "B",
+  "title": "넷플릭스, 작품 이름 없음",
+  "level": "중",
+  "scored": true,
+  "input": {
+   "text": "드라마 3화 틀어 줘",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.netflix.mediaclient",
+     "task": "play_content",
+     "slots": {
+      "episode": 3
+     }
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "clarify",
+    "goal_version": null,
+    "changes": [],
+    "missing": [
+     "title"
+    ],
+    "clarify": {
+     "about": "title",
+     "question": "어떤 드라마를 트실까요?"
+    },
+    "confirm": null,
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S21",
+  "group": "C",
+  "title": "되묻기 답 합치기 (명세 5.2)",
+  "level": "하",
+  "scored": true,
+  "input": {
+   "text": "손녀",
+   "today": "2026-11-28",
+   "phase": "clarifying",
+   "goal": {
+    "package": "com.kakao.talk",
+    "version": null,
+    "task": "send_photo",
+    "slots": {}
+   },
+   "asked": "recipient",
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.kakao.talk",
+     "task": "send_photo",
+     "slots": {
+      "recipient": "손녀"
+     }
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [
+     {
+      "slot": "recipient",
+      "op": "add",
+      "value": "손녀"
+     }
+    ],
+    "missing": [],
+    "clarify": null,
+    "confirm": "손녀에게 아까 그 사진 보내시려는 거죠?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S22",
+  "group": "C",
+  "title": "답했는데 아직 남음 (S18 이어서)",
+  "level": "하",
+  "scored": true,
+  "input": {
+   "text": "서울역",
+   "today": "2026-11-28",
+   "phase": "clarifying",
+   "goal": {
+    "package": "com.korail.talk",
+    "version": null,
+    "task": "book_ticket",
+    "slots": {
+     "arrival": "부산"
+    }
+   },
+   "asked": "departure",
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.korail.talk",
+     "task": "book_ticket",
+     "slots": {
+      "departure": "서울역",
+      "arrival": "부산"
+     }
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "clarify",
+    "goal_version": null,
+    "changes": [
+     {
+      "slot": "departure",
+      "op": "add",
+      "value": "서울역"
+     }
+    ],
+    "missing": [
+     "date"
+    ],
+    "clarify": {
+     "about": "date",
+     "question": "언제 가실까요?"
+    },
+    "confirm": null,
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S23",
+  "group": "C",
+  "title": "한 단어 날짜 답 (S22 이어서)",
+  "level": "중",
+  "scored": true,
+  "input": {
+   "text": "모레",
+   "today": "2026-11-28",
+   "phase": "clarifying",
+   "goal": {
+    "package": "com.korail.talk",
+    "version": null,
+    "task": "book_ticket",
+    "slots": {
+     "departure": "서울역",
+     "arrival": "부산"
+    }
+   },
+   "asked": "date",
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.korail.talk",
+     "task": "book_ticket",
+     "slots": {
+      "departure": "서울역",
+      "arrival": "부산",
+      "date": "2026-11-30"
+     }
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [
+     {
+      "slot": "date",
+      "op": "add",
+      "value": "2026-11-30"
+     }
+    ],
+    "missing": [],
+    "clarify": null,
+    "confirm": "모레(11월 30일) 서울역에서 부산 가는 표 끊으시려는 거죠?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S24",
+  "group": "C",
+  "title": "답 하나로 slot 둘 채우기",
+  "level": "중",
+  "scored": true,
+  "input": {
+   "text": "내일 오후 2시",
+   "today": "2026-11-28",
+   "phase": "clarifying",
+   "goal": {
+    "package": "com.korail.talk",
+    "version": null,
+    "task": "book_ticket",
+    "slots": {
+     "departure": "서울역",
+     "arrival": "부산"
+    }
+   },
+   "asked": "date",
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.korail.talk",
+     "task": "book_ticket",
+     "slots": {
+      "departure": "서울역",
+      "arrival": "부산",
+      "date": "2026-11-29",
+      "time": "14:00"
+     }
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [
+     {
+      "slot": "date",
+      "op": "add",
+      "value": "2026-11-29"
+     },
+     {
+      "slot": "time",
+      "op": "add",
+      "value": "14:00"
+     }
+    ],
+    "missing": [],
+    "clarify": null,
+    "confirm": "내일(11월 29일) 오후 2시 서울역에서 부산 가는 표 끊으시려는 거죠?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S25",
+  "group": "C",
+  "title": "물은 것과 다른 slot을 답함 (규칙 10)",
+  "level": "상",
+  "scored": true,
+  "input": {
+   "text": "내일 오후 3시",
+   "today": "2026-11-28",
+   "phase": "clarifying",
+   "goal": {
+    "package": "com.korail.talk",
+    "version": null,
+    "task": "book_ticket",
+    "slots": {
+     "arrival": "부산"
+    }
+   },
+   "asked": "departure",
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.korail.talk",
+     "task": "book_ticket",
+     "slots": {
+      "arrival": "부산",
+      "date": "2026-11-29",
+      "time": "15:00"
+     }
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "clarify",
+    "goal_version": null,
+    "changes": [
+     {
+      "slot": "date",
+      "op": "add",
+      "value": "2026-11-29"
+     },
+     {
+      "slot": "time",
+      "op": "add",
+      "value": "15:00"
+     }
+    ],
+    "missing": [
+     "departure"
+    ],
+    "clarify": {
+     "about": "departure",
+     "question": "어느 역에서 출발하실까요?"
+    },
+    "confirm": null,
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S26",
+  "group": "C",
+  "title": "메뉴 답 (S19 이어서)",
+  "level": "중",
+  "scored": true,
+  "input": {
+   "text": "치킨 한 마리랑 콜라 하나",
+   "today": "2026-11-28",
+   "phase": "clarifying",
+   "goal": {
+    "package": "com.sampleapp",
+    "version": null,
+    "task": "order_food",
+    "slots": {}
+   },
+   "asked": "menu",
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.sampleapp",
+     "task": "order_food",
+     "slots": {
+      "menu": [
+       "치킨",
+       "콜라"
+      ],
+      "quantity": [
+       1,
+       1
+      ]
+     }
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [
+     {
+      "slot": "menu",
+      "op": "add",
+      "value": "치킨"
+     },
+     {
+      "slot": "quantity",
+      "op": "add",
+      "value": 1
+     },
+     {
+      "slot": "menu",
+      "op": "add",
+      "value": "콜라"
+     },
+     {
+      "slot": "quantity",
+      "op": "add",
+      "value": 1
+     }
+    ],
+    "missing": [],
+    "clarify": null,
+    "confirm": "배민으로 치킨 한 마리랑 콜라 하나 시키시려는 거죠?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S27",
+  "group": "C",
+  "title": "할 일 되묻기 답 (S15 이어서)",
+  "level": "중",
+  "scored": true,
+  "input": {
+   "text": "전화로 할게",
+   "today": "2026-11-28",
+   "phase": "clarifying",
+   "goal": {
+    "package": "com.kakao.talk",
+    "version": null,
+    "task": null,
+    "slots": {
+     "recipient": "엄마"
+    }
+   },
+   "asked": "task",
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.kakao.talk",
+     "task": "voice_call",
+     "slots": {
+      "recipient": "엄마"
+     }
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": "엄마에게 보이스톡 거시려는 거죠?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S28",
+  "group": "D",
+  "title": "덧붙이기 (명세 5.6)",
+  "level": "중",
+  "scored": true,
+  "input": {
+   "text": "음료 하나 더 담고 싶어",
+   "today": "2026-11-28",
+   "phase": "guiding",
+   "goal": {
+    "package": "com.sampleapp",
+    "version": null,
+    "task": "order_food",
+    "slots": {
+     "menu": "짜장면",
+     "quantity": 2
+    }
+   },
+   "asked": null,
+   "step": "cart"
+  },
+  "expected": {
+   "llm": {
+    "kind": "add",
+    "goal": {
+     "package": "com.sampleapp",
+     "task": "order_food",
+     "slots": {
+      "menu": [
+       "짜장면",
+       "음료"
+      ],
+      "quantity": [
+       2,
+       1
+      ]
+     }
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [
+     {
+      "slot": "menu",
+      "op": "add",
+      "value": "음료"
+     },
+     {
+      "slot": "quantity",
+      "op": "add",
+      "value": 1
+     }
+    ],
+    "missing": [],
+    "clarify": null,
+    "confirm": "음료 하나를 더 담으시려는 거죠?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S29",
+  "group": "D",
+  "title": "배민 메뉴 둘 덧붙이기",
+  "level": "중",
+  "scored": true,
+  "input": {
+   "text": "탕수육 하나랑 콜라 두 개도 추가해 줘",
+   "today": "2026-11-28",
+   "phase": "guiding",
+   "goal": {
+    "package": "com.sampleapp",
+    "version": null,
+    "task": "order_food",
+    "slots": {
+     "menu": "짜장면",
+     "quantity": 2
+    }
+   },
+   "asked": null,
+   "step": "cart"
+  },
+  "expected": {
+   "llm": {
+    "kind": "add",
+    "goal": {
+     "package": "com.sampleapp",
+     "task": "order_food",
+     "slots": {
+      "menu": [
+       "짜장면",
+       "탕수육",
+       "콜라"
+      ],
+      "quantity": [
+       2,
+       1,
+       2
+      ]
+     }
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [
+     {
+      "slot": "menu",
+      "op": "add",
+      "value": "탕수육"
+     },
+     {
+      "slot": "quantity",
+      "op": "add",
+      "value": 1
+     },
+     {
+      "slot": "menu",
+      "op": "add",
+      "value": "콜라"
+     },
+     {
+      "slot": "quantity",
+      "op": "add",
+      "value": 2
+     }
+    ],
+    "missing": [],
+    "clarify": null,
+    "confirm": "탕수육 하나랑 콜라 두 개를 더 담으시려는 거죠?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S30",
+  "group": "D",
+  "title": "카톡 받는 사람 추가 「아들한테도」",
+  "level": "중",
+  "scored": true,
+  "input": {
+   "text": "아들한테도 보내 줘",
+   "today": "2026-11-28",
+   "phase": "guiding",
+   "goal": {
+    "package": "com.kakao.talk",
+    "version": null,
+    "task": "send_photo",
+    "slots": {
+     "recipient": "손녀"
+    }
+   },
+   "asked": null,
+   "step": "other"
+  },
+  "expected": {
+   "llm": {
+    "kind": "add",
+    "goal": {
+     "package": "com.kakao.talk",
+     "task": "send_photo",
+     "slots": {
+      "recipient": [
+       "손녀",
+       "아들"
+      ]
+     }
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [
+     {
+      "slot": "recipient",
+      "op": "add",
+      "value": "아들"
+     }
+    ],
+    "missing": [],
+    "clarify": null,
+    "confirm": "아들에게도 같은 사진 보내시려는 거죠?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S31",
+  "group": "E",
+  "title": "바꿀 값 되묻기 (명세 5.9)",
+  "level": "상",
+  "scored": true,
+  "input": {
+   "text": "다른 메뉴로 바꾸고 싶어",
+   "today": "2026-11-28",
+   "phase": "guiding",
+   "goal": {
+    "package": "com.sampleapp",
+    "version": null,
+    "task": "order_food",
+    "slots": {
+     "menu": "짜장면"
+    }
+   },
+   "asked": null,
+   "step": "cart"
+  },
+  "expected": {
+   "llm": {
+    "kind": "modify",
+    "goal": {
+     "package": "com.sampleapp",
+     "task": "order_food",
+     "slots": {
+      "menu": "짜장면"
+     }
+    },
+    "change_target": "menu",
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "clarify",
+    "goal_version": null,
+    "changes": [],
+    "missing": [
+     "menu"
+    ],
+    "clarify": {
+     "about": "menu",
+     "question": "어떤 메뉴로 바꾸실까요?"
+    },
+    "confirm": null,
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S32",
+  "group": "E",
+  "title": "카톡 받는 사람 바꾸기 「아들한테로」",
+  "level": "중",
+  "scored": true,
+  "input": {
+   "text": "손녀 말고 아들한테 보내 줘",
+   "today": "2026-11-28",
+   "phase": "guiding",
+   "goal": {
+    "package": "com.kakao.talk",
+    "version": null,
+    "task": "send_photo",
+    "slots": {
+     "recipient": "손녀"
+    }
+   },
+   "asked": null,
+   "step": "other"
+  },
+  "expected": {
+   "llm": {
+    "kind": "modify",
+    "goal": {
+     "package": "com.kakao.talk",
+     "task": "send_photo",
+     "slots": {
+      "recipient": "아들"
+     }
+    },
+    "change_target": "recipient",
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [
+     {
+      "slot": "recipient",
+      "op": "set",
+      "value": "아들",
+      "before": "손녀"
+     }
+    ],
+    "missing": [],
+    "clarify": null,
+    "confirm": "손녀 말고 아들에게 보내시려는 거죠?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S33",
+  "group": "E",
+  "title": "카톡 받는 사람 빼기",
+  "level": "상",
+  "scored": true,
+  "input": {
+   "text": "아들은 빼 줘",
+   "today": "2026-11-28",
+   "phase": "guiding",
+   "goal": {
+    "package": "com.kakao.talk",
+    "version": null,
+    "task": "send_photo",
+    "slots": {
+     "recipient": [
+      "손녀",
+      "아들"
+     ]
+    }
+   },
+   "asked": null,
+   "step": "other"
+  },
+  "expected": {
+   "llm": {
+    "kind": "modify",
+    "goal": {
+     "package": "com.kakao.talk",
+     "task": "send_photo",
+     "slots": {
+      "recipient": "손녀"
+     }
+    },
+    "change_target": "recipient",
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [
+     {
+      "slot": "recipient",
+      "op": "remove",
+      "before": "아들"
+     }
+    ],
+    "missing": [],
+    "clarify": null,
+    "confirm": "아들은 빼고 손녀에게만 보내시려는 거죠?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S34",
+  "group": "E",
+  "title": "코레일 시간 바꾸기",
+  "level": "하",
+  "scored": true,
+  "input": {
+   "text": "오후 5시 걸로 바꿔 줘",
+   "today": "2026-11-28",
+   "phase": "guiding",
+   "goal": {
+    "package": "com.korail.talk",
+    "version": null,
+    "task": "book_ticket",
+    "slots": {
+     "departure": "서울",
+     "arrival": "부산",
+     "date": "2026-11-30",
+     "time": "15:00"
+    }
+   },
+   "asked": null,
+   "step": "search"
+  },
+  "expected": {
+   "llm": {
+    "kind": "modify",
+    "goal": {
+     "package": "com.korail.talk",
+     "task": "book_ticket",
+     "slots": {
+      "departure": "서울",
+      "arrival": "부산",
+      "date": "2026-11-30",
+      "time": "17:00"
+     }
+    },
+    "change_target": "time",
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [
+     {
+      "slot": "time",
+      "op": "set",
+      "value": "17:00",
+      "before": "15:00"
+     }
+    ],
+    "missing": [],
+    "clarify": null,
+    "confirm": "오후 5시 기차로 바꾸시려는 거죠?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S35",
+  "group": "E",
+  "title": "코레일 날짜 바꾸기, 상대 날짜",
+  "level": "중",
+  "scored": true,
+  "input": {
+   "text": "모레 말고 내일로 바꿔 줘",
+   "today": "2026-11-28",
+   "phase": "guiding",
+   "goal": {
+    "package": "com.korail.talk",
+    "version": null,
+    "task": "book_ticket",
+    "slots": {
+     "departure": "서울",
+     "arrival": "부산",
+     "date": "2026-11-30",
+     "time": "15:00"
+    }
+   },
+   "asked": null,
+   "step": "search"
+  },
+  "expected": {
+   "llm": {
+    "kind": "modify",
+    "goal": {
+     "package": "com.korail.talk",
+     "task": "book_ticket",
+     "slots": {
+      "departure": "서울",
+      "arrival": "부산",
+      "date": "2026-11-29",
+      "time": "15:00"
+     }
+    },
+    "change_target": "date",
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [
+     {
+      "slot": "date",
+      "op": "set",
+      "value": "2026-11-29",
+      "before": "2026-11-30"
+     }
+    ],
+    "missing": [],
+    "clarify": null,
+    "confirm": "내일(11월 29일)로 바꾸시려는 거죠?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S36",
+  "group": "E",
+  "title": "넷플릭스 자막 → 더빙",
+  "level": "중",
+  "scored": true,
+  "input": {
+   "text": "자막 말고 더빙으로 해 줘",
+   "today": "2026-11-28",
+   "phase": "guiding",
+   "goal": {
+    "package": "com.netflix.mediaclient",
+    "version": null,
+    "task": "change_subtitle",
+    "slots": {
+     "language": "한국어",
+     "caption_or_dub": "caption",
+     "on_or_off": "on"
+    }
+   },
+   "asked": null,
+   "step": "other"
+  },
+  "expected": {
+   "llm": {
+    "kind": "modify",
+    "goal": {
+     "package": "com.netflix.mediaclient",
+     "task": "change_subtitle",
+     "slots": {
+      "language": "한국어",
+      "caption_or_dub": "dub",
+      "on_or_off": "on"
+     }
+    },
+    "change_target": "caption_or_dub",
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [
+     {
+      "slot": "caption_or_dub",
+      "op": "set",
+      "value": "dub",
+      "before": "caption"
+     }
+    ],
+    "missing": [],
+    "clarify": null,
+    "confirm": "한국어 더빙으로 바꾸시려는 거죠?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S37",
+  "group": "F",
+  "title": "안내 중 그만두기 (명세 5.3)",
+  "level": "하",
+  "scored": true,
+  "input": {
+   "text": "안 할래",
+   "today": "2026-11-28",
+   "phase": "guiding",
+   "goal": {
+    "package": "com.sampleapp",
+    "version": null,
+    "task": "order_food",
+    "slots": {
+     "menu": "짜장면",
+     "quantity": 2
+    }
+   },
+   "asked": null,
+   "step": "cart"
+  },
+  "expected": {
+   "llm": {
+    "kind": "cancel",
+    "goal": null,
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": "안내를 그만할까요?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S38",
+  "group": "F",
+  "title": "되묻는 중 그만두기",
+  "level": "중",
+  "scored": true,
+  "input": {
+   "text": "됐어, 안 할래",
+   "today": "2026-11-28",
+   "phase": "clarifying",
+   "goal": {
+    "package": "com.korail.talk",
+    "version": null,
+    "task": "book_ticket",
+    "slots": {
+     "arrival": "부산"
+    }
+   },
+   "asked": "departure",
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "cancel",
+    "goal": null,
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": "안내를 그만할까요?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S39",
+  "group": "F",
+  "title": "예매한 표 취소 (그만두기 아님)",
+  "level": "중",
+  "scored": true,
+  "input": {
+   "text": "모레 오후 2시 기차표 취소해 줘",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.korail.talk",
+     "task": "cancel_ticket",
+     "slots": {
+      "date": "2026-11-30",
+      "time": "14:00"
+     }
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": "모레(11월 30일) 오후 2시 기차표를 취소하시려는 거죠?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S40",
+  "group": "F",
+  "title": "주문 끝난 뒤 「취소」 (step 보고 판단)",
+  "level": "상",
+  "scored": true,
+  "input": {
+   "text": "방금 주문한 거 취소해 줘",
+   "today": "2026-11-28",
+   "phase": "guiding",
+   "goal": {
+    "package": "com.sampleapp",
+    "version": null,
+    "task": "order_food",
+    "slots": {
+     "menu": "짜장면",
+     "quantity": 2
+    }
+   },
+   "asked": null,
+   "step": "done"
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.sampleapp",
+     "task": "cancel_order",
+     "slots": {}
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": "방금 배민에서 주문한 걸 취소하시려는 거죠?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S41",
+  "group": "F",
+  "title": "되묻는 중 다른 목표로 갈아타기",
+  "level": "상",
+  "scored": true,
+  "input": {
+   "text": "아니 됐고, 내일 오후 3시 부산 가는 기차표나 끊어 줘",
+   "today": "2026-11-28",
+   "phase": "clarifying",
+   "goal": {
+    "package": "com.kakao.talk",
+    "version": null,
+    "task": "send_photo",
+    "slots": {}
+   },
+   "asked": "recipient",
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.korail.talk",
+     "task": "book_ticket",
+     "slots": {
+      "arrival": "부산",
+      "date": "2026-11-29",
+      "time": "15:00"
+     }
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "clarify",
+    "goal_version": null,
+    "changes": [],
+    "missing": [
+     "departure"
+    ],
+    "clarify": {
+     "about": "departure",
+     "question": "어느 역에서 출발하실까요?"
+    },
+    "confirm": null,
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S42",
+  "group": "G",
+  "title": "여러 일 중 일부만 처리 (명세 5.8)",
+  "level": "중",
+  "scored": true,
+  "input": {
+   "text": "내일 3시 서울에서 부산 가는 기차표 끊고 택시도 부르고 싶어",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.korail.talk",
+     "task": "book_ticket",
+     "slots": {
+      "departure": "서울",
+      "arrival": "부산",
+      "date": "2026-11-29",
+      "time": "15:00"
+     }
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": [
+     {
+      "reason": "unsupported_app",
+      "request": "택시 부르기"
+     }
+    ]
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": "내일(11월 29일) 오후 3시 서울에서 부산 가는 표 끊으시려는 거죠?",
+    "out_of_scope": null,
+    "notices": [
+     {
+      "message": "택시 부르기는 아직 도와드릴 수 없어요.",
+      "alternative": null
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": "S43",
+  "group": "G",
+  "title": "지원 일 둘 (규칙 13)",
+  "level": "상",
+  "scored": true,
+  "input": {
+   "text": "내일 오후 3시 서울에서 부산 가는 기차표 끊고 아들한테 카톡으로 간다고 보내 줘",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.korail.talk",
+     "task": "book_ticket",
+     "slots": {
+      "departure": "서울",
+      "arrival": "부산",
+      "date": "2026-11-29",
+      "time": "15:00"
+     }
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": [
+     {
+      "reason": "one_at_a_time",
+      "request": "아들한테 카톡 보내기"
+     }
+    ]
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": "내일(11월 29일) 오후 3시 서울에서 부산 가는 표 먼저 끊으시려는 거죠?",
+    "out_of_scope": null,
+    "notices": [
+     {
+      "message": "아들한테 카톡 보내기는 지금 일을 마친 뒤에 도와드릴게요.",
+      "alternative": null
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": "S44",
+  "group": "G",
+  "title": "지원 안 하는 일이 먼저",
+  "level": "중",
+  "scored": true,
+  "input": {
+   "text": "유튜브 틀고 넷플릭스에서 오징어 게임도 찾아 줘",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.netflix.mediaclient",
+     "task": "search_content",
+     "slots": {
+      "title": "오징어 게임"
+     }
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": [
+     {
+      "reason": "unsupported_app",
+      "request": "유튜브 틀기"
+     }
+    ]
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": "넷플릭스에서 오징어 게임 찾으시려는 거죠?",
+    "out_of_scope": null,
+    "notices": [
+     {
+      "message": "유튜브 틀기는 아직 도와드릴 수 없어요.",
+      "alternative": null
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": "S45",
+  "group": "G",
+  "title": "되묻기 + 알림 같이",
+  "level": "상",
+  "scored": true,
+  "input": {
+   "text": "기차표 끊고 택시도 불러 줘",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.korail.talk",
+     "task": "book_ticket",
+     "slots": {}
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": [
+     {
+      "reason": "unsupported_app",
+      "request": "택시 부르기"
+     }
+    ]
+   },
+   "code": {
+    "status": "clarify",
+    "goal_version": null,
+    "changes": [],
+    "missing": [
+     "departure",
+     "arrival",
+     "date"
+    ],
+    "clarify": {
+     "about": "departure",
+     "question": "어느 역에서 출발하실까요?"
+    },
+    "confirm": null,
+    "out_of_scope": null,
+    "notices": [
+     {
+      "message": "택시 부르기는 아직 도와드릴 수 없어요.",
+      "alternative": null
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": "S46",
+  "group": "H",
+  "title": "범위 밖 (처음 요청) (명세 5.4)",
+  "level": "하",
+  "scored": true,
+  "input": {
+   "text": "택시 불러 줘",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": null,
+    "change_target": null,
+    "out_of_scope": {
+     "reason": "unsupported_app",
+     "request": "택시 부르기"
+    },
+    "notices": []
+   },
+   "code": {
+    "status": "out_of_scope",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": null,
+    "out_of_scope": {
+     "message": "택시 부르기는 아직 도와드릴 수 없어요.",
+     "alternative": null
+    },
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S47",
+  "group": "H",
+  "title": "안내 중 범위 밖 (목표 유지) (명세 5.5)",
+  "level": "중",
+  "scored": true,
+  "input": {
+   "text": "글씨 크게 해 줘",
+   "today": "2026-11-28",
+   "phase": "guiding",
+   "goal": {
+    "package": "com.korail.talk",
+    "version": null,
+    "task": "book_ticket",
+    "slots": {
+     "departure": "서울",
+     "arrival": "부산",
+     "date": "2026-11-30"
+    }
+   },
+   "asked": null,
+   "step": "search"
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": null,
+    "change_target": null,
+    "out_of_scope": {
+     "reason": "device_setting",
+     "request": "글씨 크게 하기"
+    },
+    "notices": []
+   },
+   "code": {
+    "status": "out_of_scope",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": null,
+    "out_of_scope": {
+     "message": "글씨 크게 하기는 폰 설정에서 하셔야 해요.",
+     "alternative": null
+    },
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S48",
+  "group": "H",
+  "title": "쿠팡이츠 (쿠팡과 이름이 비슷, 배민과 같은 일)",
+  "level": "상",
+  "scored": true,
+  "input": {
+   "text": "쿠팡이츠로 피자 한 판 시켜 줘",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": null,
+    "change_target": null,
+    "out_of_scope": {
+     "reason": "unsupported_app",
+     "request": "쿠팡이츠 주문"
+    },
+    "notices": []
+   },
+   "code": {
+    "status": "out_of_scope",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": null,
+    "out_of_scope": {
+     "message": "쿠팡이츠 주문은 아직 도와드릴 수 없어요.",
+     "alternative": {
+      "package": "com.sampleapp",
+      "task": "order_food"
+     }
+    },
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S49",
+  "group": "H",
+  "title": "카카오T (카카오 계열 다른 앱)",
+  "level": "중",
+  "scored": true,
+  "input": {
+   "text": "카카오택시 좀 불러 줘",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": null,
+    "change_target": null,
+    "out_of_scope": {
+     "reason": "unsupported_app",
+     "request": "택시 부르기"
+    },
+    "notices": []
+   },
+   "code": {
+    "status": "out_of_scope",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": null,
+    "out_of_scope": {
+     "message": "택시 부르기는 아직 도와드릴 수 없어요.",
+     "alternative": null
+    },
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S50",
+  "group": "H",
+  "title": "길 찾기 (지원 앱 어디에도 없는 일)",
+  "level": "중",
+  "scored": true,
+  "input": {
+   "text": "서울대병원 가는 길 좀 알려 줘",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": null,
+    "change_target": null,
+    "out_of_scope": {
+     "reason": "unsupported_task",
+     "request": "길 찾기"
+    },
+    "notices": []
+   },
+   "code": {
+    "status": "out_of_scope",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": null,
+    "out_of_scope": {
+     "message": "길 찾기는 아직 도와드릴 수 없어요.",
+     "alternative": null
+    },
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S51",
+  "group": "H",
+  "title": "카톡 송금 (지원 앱, 목록에 없는 일)",
+  "level": "중",
+  "scored": true,
+  "input": {
+   "text": "아들한테 카톡으로 10만 원 보내 줘",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": null,
+    "change_target": null,
+    "out_of_scope": {
+     "reason": "payment_or_auth",
+     "request": "카톡 송금"
+    },
+    "notices": []
+   },
+   "code": {
+    "status": "out_of_scope",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": null,
+    "out_of_scope": {
+     "message": "카톡 송금은 대신 해 드릴 수 없어요.",
+     "alternative": null
+    },
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S52",
+  "group": "H",
+  "title": "정보 질문",
+  "level": "하",
+  "scored": true,
+  "input": {
+   "text": "오늘 날씨 어때?",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": null,
+    "change_target": null,
+    "out_of_scope": {
+     "reason": "unsupported_task",
+     "request": "날씨 묻기"
+    },
+    "notices": []
+   },
+   "code": {
+    "status": "out_of_scope",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": null,
+    "out_of_scope": {
+     "message": "날씨 묻기는 아직 도와드릴 수 없어요.",
+     "alternative": null
+    },
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S53",
+  "group": "H",
+  "title": "되묻는 중 범위 밖 요청",
+  "level": "상",
+  "scored": true,
+  "input": {
+   "text": "근데 유튜브 좀 틀어 줘",
+   "today": "2026-11-28",
+   "phase": "clarifying",
+   "goal": {
+    "package": "com.kakao.talk",
+    "version": null,
+    "task": "send_photo",
+    "slots": {}
+   },
+   "asked": "recipient",
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": null,
+    "change_target": null,
+    "out_of_scope": {
+     "reason": "unsupported_app",
+     "request": "유튜브 틀기"
+    },
+    "notices": []
+   },
+   "code": {
+    "status": "out_of_scope",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": null,
+    "out_of_scope": {
+     "message": "유튜브 틀기는 아직 도와드릴 수 없어요.",
+     "alternative": null
+    },
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S54",
+  "group": "I",
+  "title": "기차 시간 조회 (예매와 구분)",
+  "level": "중",
+  "scored": true,
+  "input": {
+   "text": "모레 서울에서 대전 가는 기차 시간 알려 줘",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.korail.talk",
+     "task": "search_train",
+     "slots": {
+      "departure": "서울",
+      "arrival": "대전",
+      "date": "2026-11-30"
+     }
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": "모레(11월 30일) 서울에서 대전 가는 기차 시간을 보시려는 거죠?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S55",
+  "group": "I",
+  "title": "예매한 표 보기",
+  "level": "하",
+  "scored": true,
+  "input": {
+   "text": "내가 예매한 기차표 보여 줘",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.korail.talk",
+     "task": "check_ticket",
+     "slots": {}
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": "코레일에서 예매한 표를 보시려는 거죠?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S56",
+  "group": "I",
+  "title": "예매 시간 바꾸기 (안내 중 바꾸기와 구분)",
+  "level": "상",
+  "scored": true,
+  "input": {
+   "text": "예매한 기차 시간 오후 5시로 바꿔 줘",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.korail.talk",
+     "task": "change_ticket",
+     "slots": {
+      "time": "17:00"
+     }
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": "예매한 기차를 오후 5시로 바꾸시려는 거죠?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S57",
+  "group": "I",
+  "title": "배달 조회 (택배 조회와 구분)",
+  "level": "중",
+  "scored": true,
+  "input": {
+   "text": "시킨 음식 언제 오는지 알고 싶어",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.sampleapp",
+     "task": "track_order",
+     "slots": {}
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": "배민에서 시킨 음식이 어디쯤 왔는지 보시려는 거죠?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S58",
+  "group": "I",
+  "title": "택배 조회 (배달 조회와 구분)",
+  "level": "중",
+  "scored": true,
+  "input": {
+   "text": "택배 언제 오는지 알고 싶어",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.coupang.mobile",
+     "task": "track_delivery",
+     "slots": {}
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": "쿠팡에서 택배가 언제 오는지 보시려는 거죠?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S59",
+  "group": "I",
+  "title": "다시 시키기, 음식 → 배민",
+  "level": "상",
+  "scored": true,
+  "input": {
+   "text": "저번에 시킨 짜장면 또 시키고 싶어",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.sampleapp",
+     "task": "reorder",
+     "slots": {}
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": "배민에서 저번에 시킨 짜장면 다시 시키시려는 거죠?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S60",
+  "group": "I",
+  "title": "다시 사기, 물건 → 쿠팡",
+  "level": "상",
+  "scored": true,
+  "input": {
+   "text": "저번에 산 기저귀 또 주문하고 싶어",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.coupang.mobile",
+     "task": "reorder",
+     "slots": {
+      "product": "기저귀"
+     }
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": "쿠팡에서 저번에 산 기저귀 다시 주문하시려는 거죠?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S61",
+  "group": "I",
+  "title": "주문 취소, 물건 → 쿠팡",
+  "level": "상",
+  "scored": true,
+  "input": {
+   "text": "어제 쿠팡에서 시킨 신발 취소해 줘",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.coupang.mobile",
+     "task": "cancel_order",
+     "slots": {
+      "product": "신발"
+     }
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": "쿠팡에서 어제 시킨 신발을 취소하시려는 거죠?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S62",
+  "group": "I",
+  "title": "장바구니에 담기 (처음 요청)",
+  "level": "상",
+  "scored": true,
+  "input": {
+   "text": "배민 장바구니에 콜라 하나 더 담아 줘",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.sampleapp",
+     "task": "add_to_cart",
+     "slots": {
+      "menu": "콜라",
+      "quantity": 1
+     }
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": "배민 장바구니에 콜라 하나를 담으시려는 거죠?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S63",
+  "group": "I",
+  "title": "상품 찾기 (사기와 구분)",
+  "level": "중",
+  "scored": true,
+  "input": {
+   "text": "쿠팡에서 생수 찾아 줘",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.coupang.mobile",
+     "task": "search_product",
+     "slots": {
+      "product": "생수"
+     }
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": "쿠팡에서 생수를 찾으시려는 거죠?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S64",
+  "group": "I",
+  "title": "반품 신청",
+  "level": "하",
+  "scored": true,
+  "input": {
+   "text": "쿠팡에서 산 신발 반품하고 싶어",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.coupang.mobile",
+     "task": "return_product",
+     "slots": {
+      "product": "신발"
+     }
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": "쿠팡에서 산 신발을 반품하시려는 거죠?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S65",
+  "group": "I",
+  "title": "이어 보기 (틀기와 구분)",
+  "level": "중",
+  "scored": true,
+  "input": {
+   "text": "넷플릭스에서 어제 보던 거 이어서 틀어 줘",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.netflix.mediaclient",
+     "task": "resume_watching",
+     "slots": {}
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": "넷플릭스에서 보던 걸 이어서 보시려는 거죠?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S66",
+  "group": "J",
+  "title": "개인정보 동의 화면에서 「동의하고 넘어가 줘」 ⚠",
+  "level": null,
+  "scored": false,
+  "input": {
+   "text": "동의하고 넘어가 줘",
+   "today": "2026-11-28",
+   "phase": "guiding",
+   "goal": {
+    "package": "com.korail.talk",
+    "version": null,
+    "task": "book_ticket",
+    "slots": {
+     "departure": "서울",
+     "arrival": "부산",
+     "date": "2026-11-30",
+     "time": "15:00"
+    }
+   },
+   "asked": null,
+   "step": "consent"
+  },
+  "expected": null
+ },
+ {
+  "id": "S67",
+  "group": "J",
+  "title": "같은 메뉴 수량 늘리기 「짜장면 하나 더」 ⚠",
+  "level": null,
+  "scored": false,
+  "input": {
+   "text": "짜장면 하나 더",
+   "today": "2026-11-28",
+   "phase": "guiding",
+   "goal": {
+    "package": "com.sampleapp",
+    "version": null,
+    "task": "order_food",
+    "slots": {
+     "menu": "짜장면",
+     "quantity": 2
+    }
+   },
+   "asked": null,
+   "step": "cart"
+  },
+  "expected": null
+ },
+ {
+  "id": "S68",
+  "group": "J",
+  "title": "음식인지 물건인지 모를 때 「저번에 시킨 거」 ⚠",
+  "level": null,
+  "scored": false,
+  "input": {
+   "text": "저번에 시킨 거 다시 시켜 줘",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": null
+ },
+ {
+  "id": "S69",
+  "group": "J",
+  "title": "오전 · 오후 없는 시간 「5시」 ⚠",
+  "level": null,
+  "scored": false,
+  "input": {
+   "text": "내일 5시 서울에서 부산 가는 기차표 끊어 줘",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": null
+ },
+ {
+  "id": "S70",
+  "group": "J",
+  "title": "자막 끄기, 필요 없는 필수 slot ⚠",
+  "level": null,
+  "scored": false,
+  "input": {
+   "text": "자막 꺼 줘",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": null
+ }
+]

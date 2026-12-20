@@ -24,6 +24,7 @@ HEADERS = {"Content-Type": "application/json", "X-Trace-Id": "pick-eval", "X-Att
 def evaluate(cases, live):
     stats = Counter()
     times = []
+    processing = []
     bands = {"high": [], "medium": [], "low": []}
     for case in cases:
         body, name = case["body"], case["name"]
@@ -49,6 +50,9 @@ def evaluate(cases, live):
         times.append(round((time.monotonic() - start) * 1000))
         hit = (out["action"] == case["action"] and out["pick"] == case["pick"]
                and (out.get("blocked") or {}).get("reason") == case.get("blocked"))
+        meta = out["meta"]
+        if meta.get("llm_latency_ms") is not None:
+            processing.append(meta["latency_ms"] - meta["llm_latency_ms"])
         tap = out["action"] == "TAP"
         conf = out["confidence"]
         band = "high" if conf >= ai04.SETTINGS["high"] else "medium" if conf >= ai04.SETTINGS["low"] else "low"
@@ -63,8 +67,13 @@ def evaluate(cases, live):
     print("cases", len(cases), "live" if live else "offline validation only")
     if live:
         print(dict(stats))
+        print("wrong TAP", stats["wrong_tap"], "/", len(cases),
+              "UNKNOWN", stats["unknown"], "/", len(times))
+        if processing:
+            print("AI processing without model ms p50", median(processing), "max", max(processing),
+                  "over 50ms", sum(t > 50 for t in processing), "/", len(processing))
         for band, hits in bands.items():
-            print(band, sum(hits), "/", len(hits))
+            print(band, "correct", sum(hits), "incorrect", len(hits)-sum(hits), "total", len(hits))
         if times:
             print("latency ms p50", median(times), "p90", sorted(times)[-1-len(times)//10])
         return int(stats["correct"] != len(cases) or stats["alt_pick"] or stats["low_tap"])
@@ -74,5 +83,7 @@ def evaluate(cases, live):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--live", action="store_true")
-    cases = json.loads(Path(__file__).with_name("pick_cases.json").read_text(encoding="utf-8"))
-    sys.exit(evaluate(cases, parser.parse_args().live))
+    parser.add_argument("--cases", type=Path, default=Path(__file__).with_name("pick_cases.json"))
+    args = parser.parse_args()
+    cases = json.loads(args.cases.read_text(encoding="utf-8"))
+    sys.exit(evaluate(cases, args.live))

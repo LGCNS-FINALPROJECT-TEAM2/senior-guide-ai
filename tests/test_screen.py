@@ -86,7 +86,7 @@ class Screen(unittest.TestCase):
     def test_safety(self):
         for conf in [0, .59, .6, .899, .9, 1]:
             self.out.update(confidence=conf)
-            self.assertEqual(self.run_case()["action"], "TAP" if conf >= .6 else "UNKNOWN")
+            self.assertEqual(self.run_case()["action"], "TAP" if conf >= .9 else "UNKNOWN")  # 0.6 ~ 0.9 TAP도 UNKNOWN
         self.body["history"] = [{"picked":"출발"}]*2
         self.assertIsNone(self.run_case()["pick"])
         self.body["history"] = []
@@ -147,11 +147,28 @@ class Screen(unittest.TestCase):
 
     def test_low_confidence_any_action(self):
         for change in [dict(action="PICK_BY_USER", pick=None), dict(action="SCROLL", pick=None),
-                       dict(action="UNKNOWN", pick=None, blocked={"reason": "closed"})]:
-            with self.subTest(change=change), patch.dict(self.out, change, confidence=.59):
+                       dict(action="WAIT", pick=None)]:
+            for conf, action in [(.59, "UNKNOWN"), (.6, change["action"]), (.89, change["action"])]:
+                with self.subTest(change=change, conf=conf), patch.dict(self.out, change, confidence=conf):
+                    self.assertEqual(self.run_case()["action"], action)
+
+    def test_blocked_ignores_confidence(self):
+        for conf in [.1, .59, .95]:
+            with self.subTest(conf=conf), patch.dict(self.out, action="UNKNOWN", pick=None, confidence=conf,
+                                                     blocked={"reason": "closed"}):
                 out = self.run_case()
-                self.assertEqual(out["action"], "UNKNOWN")
-                self.assertIsNone(out.get("blocked"))
+                self.assertEqual((out["action"], out["blocked"]["reason"]), ("UNKNOWN", "closed"))
+
+    def test_object_particle(self):
+        obj = main.ai04.obj
+        for word, quote, text in [("출발", True, "'출발'을"), ("다음", True, "'다음'을"), ("메뉴", False, "메뉴를"),
+                                  ("1", True, "'1'을"), ("2", True, "'2'를"), ("3", True, "'3'을"),
+                                  ("10", True, "'10'을"), ("4", False, "4를"), ("OK", True, "'OK' 버튼을"),
+                                  ("다음 >", True, "'다음 >' 버튼을"), ("XL", False, "'XL' 항목을")]:
+            with self.subTest(word=word):
+                self.assertEqual(obj(word, quote), text)
+        self.body["candidates"][2].update(text="OK")
+        self.assertEqual(self.run_case()["say"], "'OK' 버튼을 눌러 주세요")
 
     def test_done_needs_high_confidence(self):
         self.out.update(action="DONE", pick=None, done=True, screen_type="done")

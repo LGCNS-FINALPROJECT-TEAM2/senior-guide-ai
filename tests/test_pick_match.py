@@ -23,10 +23,13 @@ class PickMatch(unittest.TestCase):
         self.assertEqual([x["idx"] for x in out], [3, 2, 1])
         self.assertEqual(out[2]["role"], "BUTTON")
         self.assertNotIn("display", a)  # 입력은 바꾸지 않는다
-        self.assertEqual(set(out[0]) - set(c), {"display", "forbidden", "matches", "popup", "position"})
+        self.assertEqual(set(out[0]) - set(c), {"display", "named", "forbidden", "matches", "popup", "position"})
 
     def test_display(self):
-        self.assertEqual(one(cand(1, "  출발 ", "설명", label="라벨"))["display"], "라벨")
+        self.assertEqual(one(cand(1, "  출발 ", "설명", label="항목"))["display"], "출발")  # text > desc > label
+        self.assertEqual(one(cand(1, None, "설명", label="항목"))["display"], "설명")
+        self.assertEqual(one(cand(1, label="장바구니 아이콘"))["display"], "장바구니 아이콘")
+        self.assertEqual([one(c)["named"] for c in (cand(1, label="담기"), cand(1, "담기", label="담기"))], [True, False])
         self.assertEqual(one(cand(1, "출발", "설명"))["display"], "출발")
         self.assertEqual(one(cand(1, " ", "뒤로 가기"))["display"], "뒤로 가기")
         self.assertEqual(one(cand(1, rid="com.korail.talk:id/btn"))["display"], "")

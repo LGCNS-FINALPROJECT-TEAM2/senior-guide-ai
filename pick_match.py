@@ -13,9 +13,14 @@ TIME = re.compile(r"(오전|오후)?\s*(\d{1,2})\s*(?::\s*(\d{2})|시(?:\s*(\d{1
 QTY = re.compile(r"(?:어른|성인|일반)?\s*(\d+)\s*(?:명|매|개|장|잔|인|인분)?")
 
 
+def _first(c: dict, keys) -> str:
+    return next((v.strip() for v in map(c.get, keys) if isinstance(v, str) and v.strip()), "")
+
+
 def display(c: dict) -> str:
-    """사람이 보는 글자. label > text > desc 순서. resource id만 있으면 빈 글자"""
-    return next((v.strip() for v in (c.get("label"), c.get("text"), c.get("desc")) if isinstance(v, str) and v.strip()), "")
+    """사람이 보는 글자. text > desc > label(/analyze 이름) 순서. label을 먼저 쓰면 내용 칸 이름 「항목」이 메뉴 글자를 가린다.
+    resource id만 있으면 빈 글자"""
+    return _first(c, ("text", "desc", "label"))
 
 
 def forbidden(c: dict, shown: str) -> bool:
@@ -101,7 +106,8 @@ def prepare(body: dict) -> list[dict]:
     out = []
     for c in sorted(cands, key=order):
         shown = display(c)
-        out.append({**c, "display": shown, "forbidden": forbidden(c, shown),
+        out.append({**c, "display": shown, "named": bool(shown) and not _first(c, ("text", "desc")),
+                    "forbidden": forbidden(c, shown),
                     "matches": [k for k, v in slots.items() if _match(v, shown)],
                     "popup": popup(shown), "position": position(c, width, height)})
     return out

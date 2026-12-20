@@ -17,8 +17,8 @@ class Screen(unittest.TestCase):
     def setUp(self):
         self.cases = json.loads((ROOT / "eval/pick_cases.json").read_text(encoding="utf-8"))
         self.body = self.cases[0]["body"]
-        self.out = dict(action="TAP", pick=3, scroll=None, say="출발을 눌러 주세요", confidence=.93,
-                        expect_next=None, blocked=None)
+        self.out = dict(screen_type="form", action="TAP", pick=3, second=None, choose_what=None, input_what=None,
+                        blocked=None, done=False, confidence=.93, expect_next=None)
         client = patch.object(main, "claude").start()
         patch.object(main, "DEBUG_DELAY_MS", 0).start()
         self.addCleanup(patch.stopall)
@@ -38,8 +38,7 @@ class Screen(unittest.TestCase):
             with self.subTest(name=case["name"]):
                 self.body = case["body"]
                 self.out.update(action=case["action"], pick=case["pick"],
-                                scroll={"dir": "NEXT"} if case["action"] == "SCROLL" else None,
-                                blocked={"reason": "sold_out", "message": "매진이에요"} if case.get("blocked") else None)
+                                blocked={"reason": "sold_out"} if case.get("blocked") else None)
                 out = self.run_case()
                 self.assertEqual((out["action"], out["pick"]), (case["action"], case["pick"]))
                 self.assertIsNone(out["alt_pick"])
@@ -73,7 +72,9 @@ class Screen(unittest.TestCase):
 
     def test_invalid_model(self):
         for change in [dict(pick=99), dict(pick=None), dict(action="WAIT"), dict(confidence=2),
-                       dict(say="a"*81), dict(alt_pick=5)]:
+                       dict(expect_next="a"*81), dict(alt_pick=5), dict(say="눌러 주세요"), dict(done=True),
+                       dict(blocked={"reason": "sold_out"}), dict(blocked={"reason": "sold_out", "message": "매진"}),
+                       dict(screen_type="baemin")]:
             with patch.dict(self.out, change):
                 self.assertEqual(self.run_case(502)["error"]["code"], "SCHEMA_INVALID")
         self.body["candidates"][2]["enabled"] = False
@@ -85,7 +86,7 @@ class Screen(unittest.TestCase):
     def test_safety(self):
         for conf in [0, .59, .6, .899, .9, 1]:
             self.out.update(confidence=conf)
-            self.assertEqual(self.run_case()["action"], "TAP" if conf >= .9 else "UNKNOWN")
+            self.assertEqual(self.run_case()["action"], "TAP" if conf >= .6 else "UNKNOWN")
         self.body["history"] = [{"picked":"출발"}]*2
         self.assertIsNone(self.run_case()["pick"])
         self.body["history"] = []
@@ -102,6 +103,58 @@ class Screen(unittest.TestCase):
         self.assertEqual(self.create.call_count, 2)
 
     def test_repeated_scroll(self):
-        self.out.update(action="SCROLL", pick=None, scroll={"dir":"NEXT"})
+        self.out.update(action="SCROLL", pick=None)
         self.body["history"] = [{"picked":"SCROLL"}] * 2
         self.assertEqual(self.run_case()["action"], "UNKNOWN")
+
+    def test_say_is_template(self):
+        """say와 blocked.message는 코드 템플릿. 모델 출력에는 문장 칸이 없다"""
+        self.assertNotIn("say", main.ai04.SCHEMA["properties"])
+        self.assertEqual(self.run_case()["say"], "'출발'을 눌러 주세요")
+        cases = [(dict(action="SCROLL", pick=None), "화면을 위로 밀어 보세요"),
+                 (dict(action="WAIT", pick=None), "잠시만 기다려 주세요"),
+                 (dict(action="PICK_BY_USER", pick=None, choose_what="좌석"), "원하시는 좌석을 골라 주세요"),
+                 (dict(action="PICK_BY_USER", pick=None, choose_what="메뉴"), "원하시는 메뉴를 골라 주세요"),
+                 (dict(action="PICK_BY_USER", pick=None, choose_what="결제 수단"), None),  # 금지 말이면 그 칸만 null
+                 (dict(action="UNKNOWN", pick=None), None)]
+        for change, text in cases:
+            with self.subTest(change=change), patch.dict(self.out, change):
+                out = self.run_case()
+                self.assertEqual((out["action"], out["say"]), (change["action"], text))
+        scroll = dict(self.out, action="SCROLL", pick=None)
+        self.assertEqual(self.run_case(raw=json.dumps(scroll))["scroll"], {"dir": "NEXT"})
+
+    def test_say_for_input_and_analyze_label(self):
+        self.body["candidates"][2].update(editable=True)
+        self.out.update(input_what="역 이름")
+        self.assertEqual(self.run_case()["say"], "여기에 역 이름을 입력해 주세요")
+        self.body["candidates"][2].update(text=None, desc=None, label="출발역 고르기", editable=False)
+        self.assertEqual(self.run_case()["say"], "표시한 곳을 눌러 주세요")
+
+    def test_blocked_message_template(self):
+        self.out.update(action="UNKNOWN", pick=None, screen_type="blocked")
+        for reason, message in main.ai04.BLOCKED.items():
+            with self.subTest(reason=reason):
+                self.out["blocked"] = {"reason": reason}
+                out = self.run_case()
+                self.assertEqual(out["blocked"], {"reason": reason, "message": message})
+                self.assertLessEqual(len(message), 30)
+
+    def test_second_is_never_shown(self):
+        self.out.update(second=4)
+        out = self.run_case()
+        self.assertEqual((out["action"], out["pick"], out["alt_pick"]), ("UNKNOWN", None, None))
+
+    def test_low_confidence_any_action(self):
+        for change in [dict(action="PICK_BY_USER", pick=None), dict(action="SCROLL", pick=None),
+                       dict(action="UNKNOWN", pick=None, blocked={"reason": "closed"})]:
+            with self.subTest(change=change), patch.dict(self.out, change, confidence=.59):
+                out = self.run_case()
+                self.assertEqual(out["action"], "UNKNOWN")
+                self.assertIsNone(out.get("blocked"))
+
+    def test_done_needs_high_confidence(self):
+        self.out.update(action="DONE", pick=None, done=True, screen_type="done")
+        for conf, action in [(.95, "DONE"), (.89, "UNKNOWN"), (.6, "UNKNOWN")]:
+            self.out["confidence"] = conf
+            self.assertEqual(self.run_case()["action"], action)

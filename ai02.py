@@ -323,21 +323,6 @@ def options_for(about, goal, candidates):
     return names if len(names) == 2 else None
 
 
-def start_nearest(goal, candidates):
-    """SFR-016 물은 뒤 시작: 한 번 물은 뒤에도 일 · 앱이 비면 다시 묻지 않고 LLM 후보 중 가장 가까운 것으로 채운다.
-    후보가 없으면 그대로 두고, 서버 CLARIFY_LIMIT 뒤 앱이 다시 받는다(APP-03-06 ⑤ · 12-18 결정)"""
-    goal = {**goal}
-    if goal["package"] is None:
-        goal["package"] = next((p for p in candidates if p in APP_TASKS
-                                and (goal["task"] is None or goal["task"] in APP_TASKS[p])), None)
-    if goal["task"] is None and goal["package"] is not None:
-        goal["task"] = next((t for t in candidates if t in APP_TASKS[goal["package"]]), None)
-    if goal["package"] is not None and goal["task"] is not None:
-        names = task_slots(goal["package"], goal["task"])[0]  # 고른 일에 없는 slot은 버린다
-        goal["slots"] = {k: v for k, v in goal["slots"].items() if k in names}
-    return goal
-
-
 def assemble(inp, llm):
     """LLM 출력 + 요청 입력 + 설정 → 코드 필드"""
     kind, oos, ct = llm["kind"], llm["out_of_scope"], llm["change_target"]
@@ -345,8 +330,6 @@ def assemble(inp, llm):
     if oos:
         # 앱을 되묻는 중(package=null)이어도 입력 goal을 그대로 돌려준다(C2 0.6.0 예외 · 예시 ok07)
         goal = inp["goal"] if inp["phase"] != "idle" else None
-    if goal and not oos and kind == "new" and inp["phase"] == "clarifying":
-        goal = start_nearest(goal, llm["candidates"])
     if goal and not oos and goal["package"] is not None and goal["task"] is not None:
         # 받지 않은 slot은 빼지 않고 null로 둔다(C2 0.6.0: 값이 없으면 칸을 빼거나 null)
         goal = {**goal, "slots": {**{n: None for n in task_slots(goal["package"], goal["task"])[0]}, **goal["slots"]}}

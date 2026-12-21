@@ -143,18 +143,13 @@ class ClarifyTest(unittest.TestCase):
         self.assertEqual(ask(unknown, ["com.kakao.talk", "com.korail.talk"])["options"], ["카카오톡", "코레일톡"])
         self.assertNotIn("options", ask(unknown, []))  # 앱 5개 전부를 보기로 주지 않는다
 
-    def test_starts_nearest_after_one_ask(self):
-        # SFR-016 물은 뒤 시작: 물은 뒤에도 안 정해지면 다시 묻지 않고 가장 가까운 후보로 시작한다
+    def test_asks_again_after_one_ask(self):
+        # SFR-016: 한 번 물은 뒤에도 일이 안 정해지면 다시 묻는다(12-21 결정)
         asking = {**INPUTS["clarifying"], "asked": "task", "goal": {"package": "com.kakao.talk", "version": None, "task": None, "slots": {}}}
         kakao = {"package": "com.kakao.talk", "task": None, "slots": [{"name": "recipient", "value": "누나"}]}
         code = ai02.assemble(asking, finish({**BASE, "goal": kakao, "candidates": ["voice_call", "send_message"]}, "clarifying"))
-        self.assertEqual((code["status"], code["goal"]["task"], code["goal"]["slots"]), ("ready", "voice_call", {"recipient": "누나"}))
-        # 후보가 없으면 그대로 묻는다(서버 CLARIFY_LIMIT 뒤 앱이 다시 받음)
-        code = ai02.assemble(asking, finish({**BASE, "goal": kakao}, "clarifying"))
-        self.assertEqual(code["status"], "clarify")
-        # idle에서는 후보가 있어도 채우지 않고 묻는다
-        code = ai02.assemble(INPUTS["idle"], finish({**BASE, "goal": kakao, "candidates": ["voice_call", "send_message"]}, "idle"))
-        self.assertEqual(code["status"], "clarify")
+        self.assertEqual((code["status"], code["goal"]["task"], code["clarify"]["about"]), ("clarify", None, "task"))
+        self.assertEqual(code["clarify"]["options"], ["카카오톡 전화 걸기", "카카오톡 메시지 보내기"])
 
     def test_unreceived_slots_are_null(self):
         ticket = {**BASE, "goal": {"package": "com.korail.talk", "task": "book_ticket", "slots": [{"name": "arrival", "value": "부산"}]}}

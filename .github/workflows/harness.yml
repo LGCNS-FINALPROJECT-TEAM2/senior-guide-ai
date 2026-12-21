@@ -47,11 +47,18 @@ jobs:
         run: |
           fail=0
           case "$BRANCH" in dependabot/*) echo "의존성 자동 PR은 형식 검사 제외"; exit 0;; esac
-          if ! printf '%s' "$BRANCH" | grep -Eq '^(feat|fix|refactor|docs|test|chore)/[0-9]+(\.[0-9]+){1,2}-[a-z0-9][a-z0-9-]*$'; then
-            echo "::error::브랜치 이름 형식: 종류/WBS번호-영문-설명 (예: feat/2.3.1-refund-api). 지금: $BRANCH"; fail=1
+          # 기존 2~3단계의 형식은 유지한다. 4단계 작업에는 하위 번호를 한 번 붙일 수 있다.
+          legacy='[0-9]+([.][0-9]+){1,2}(-[1-9][0-9]*)?'
+          task='[0-9]+([.][0-9]+){3}(-[1-9][0-9]*)?'
+          branch_re="^(feat|fix|refactor|docs|test|chore)/(${legacy}-[a-z0-9][a-z0-9-]*|${task}-[0-9]*[a-z][a-z0-9-]*)$"
+          title_re="^\[(${legacy}\] .+|${task}\] [^[:space:]].*)$"
+          if ! printf '%s' "$BRANCH" | grep -Eq "$branch_re"; then
+            echo "::error::브랜치에 종류, WBS 번호, 영문 설명을 적어 주세요. 예) feat/5.1.1.1-guide-api"
+            fail=1
           fi
-          if ! printf '%s' "$TITLE" | grep -Eq '^\[[0-9]+(\.[0-9]+){1,2}\] .+'; then
-            echo "::error::PR 제목 형식: [WBS번호] 한 줄 설명 (예: [2.3.1] 환불 API 구현). 지금: $TITLE"; fail=1
+          if ! printf '%s' "$TITLE" | grep -Eq "$title_re"; then
+            echo "::error::PR 제목에 WBS 번호와 설명을 적어 주세요. 예) [5.1.1.1] 안내 API 구현"
+            fail=1
           fi
           if ! printf '%s' "$BODY" | grep -Eiq '(close[sd]?|fix(e[sd])?|resolve[sd]?) #[0-9]+'; then
             echo "::warning::PR 본문에 Closes #이슈번호가 없습니다"

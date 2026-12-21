@@ -13,28 +13,41 @@ HEADERS = {
     "X-Attempt": "1",
     "X-Timeout-Ms": "15000",
 }
+C2_KEYS = {"kind", "status", "goal", "changes", "unresolved", "missing", "clarify", "confirm", "out_of_scope", "notices", "meta"}
 
 
 def post(endpoint, body, headers=HEADERS):
     return urlopen(
         Request(f"http://127.0.0.1:8000/ai/v1/{endpoint}", body, headers),
-        timeout=5,
+        timeout=20,  # intent는 모델을 부른다(v3.4 시험 p95 2.5초)
     )
 
 
 class ExampleReplayTest(unittest.TestCase):
-    def test_matches_c2_examples(self):
-        for endpoint, example in (
-            ("intent", "ok01-intent-new"),
-            ("pick", "ok02-pick-tap"),
-        ):
-            with self.subTest(endpoint=endpoint):
-                body = (EXAMPLES / f"{example}.request.json").read_bytes()
-                expected = (EXAMPLES / f"{example}.response.json").read_bytes()
-                with post(endpoint, body) as response:
-                    self.assertEqual(response.status, 200)
-                    self.assertEqual(response.headers.get_content_type(), "application/json")
-                    self.assertEqual(response.read(), expected)
+    def test_pick_matches_c2_example(self):
+        body = (EXAMPLES / "ok02-pick-tap.request.json").read_bytes()
+        expected = (EXAMPLES / "ok02-pick-tap.response.json").read_bytes()
+        with post("pick", body) as response:
+            self.assertEqual(response.status, 200)
+            self.assertEqual(response.headers.get_content_type(), "application/json")
+            self.assertEqual(response.read(), expected)
+
+    def test_intent_returns_c2_output(self):
+        # 실제 모델을 한 번 부른다(.env의 ANTHROPIC_API_KEY 필요)
+        body = (EXAMPLES / "ok01-intent-new.request.json").read_bytes()
+        with post("intent", body) as response:
+            self.assertEqual(response.status, 200)
+            result = json.load(response)
+        self.assertEqual(set(result), C2_KEYS)
+        self.assertEqual(result["meta"]["model"], "claude-haiku-5-5")
+        # latency_ms = AI 서비스 전체, llm_latency_ms = 외부 LLM 호출만
+        self.assertGreaterEqual(result["meta"]["latency_ms"], result["meta"]["llm_latency_ms"])
+        self.assertEqual(result["goal"]["package"], "com.korail.talk")
+
+    def test_rejects_phase_mismatch(self):
+        body = json.loads((EXAMPLES / "ok01-intent-new.request.json").read_bytes())
+        body["phase"] = "guiding"  # guiding인데 goal · step이 없다
+        self.check_bad_request("intent", json.dumps(body).encode(), HEADERS)
 
     def test_rejects_a_different_screen(self):
         body = json.loads((EXAMPLES / "ok02-pick-tap.request.json").read_bytes())

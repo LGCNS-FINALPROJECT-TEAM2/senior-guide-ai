@@ -1,2 +1,5 @@
 fastapi==0.165.1
 uvicorn==0.55.0
+anthropic==2.14.0
+jsonschema==4.23.0
+python-dotenv==1.1.0

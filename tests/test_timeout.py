@@ -1,0 +1,58 @@
+"""모델 호출 시간 초과의 C2 오류 코드. 모델 API 대신 가짜 전송을 쓴다: python -m unittest tests.test_timeout"""
+import json
+import os
+import time
+import unittest
+from unittest import mock
+
+import anthropic
+import httpx2
+
+os.environ.setdefault("ANTHROPIC_API_KEY", "test-key")  # main은 키가 없으면 import에서 멈춘다
+import main  # noqa: E402
+from tests.test_ai02 import SCENARIOS, to_wire  # noqa: E402
+
+SC = next(s for s in SCENARIOS if s["scored"] and s["input"]["phase"] == "idle")
+HEADERS = main.C2Headers(x_trace_id="t", x_job_id="j", x_request_id="r", x_attempt=1, x_timeout_ms=100)
+
+
+def call(handler):
+    client = anthropic.Anthropic(api_key="test-key", max_retries=0,
+                                 http_client=httpx2.Client(transport=httpx2.MockTransport(handler)))
+    with mock.patch.object(main, "claude", client):
+        r = main.answer(main.IntentInput(**SC["input"]), HEADERS)
+    return r.status_code, json.loads(r.body)
+
+
+def model_reply(_request):
+    return httpx2.Response(200, json={
+        "id": "msg_test", "type": "message", "role": "assistant", "model": "claude-haiku-5-5",
+        "content": [{"type": "text", "text": to_wire(SC["expected"]["llm"])}],
+        "stop_reason": "end_turn", "stop_sequence": None, "usage": {"input_tokens": 10, "output_tokens": 5}})
+
+
+class TimeoutTest(unittest.TestCase):
+    def test_answer_in_time_is_200(self):
+        self.assertEqual(call(model_reply)[0], 200)
+
+    def test_late_answer_is_model_timeout(self):
+        # 단계마다는 한도 안이라 SDK가 끊지 않았지만 합계가 X-Timeout-Ms(100)를 넘은 경우
+        def slow(request):
+            time.sleep(0.3)
+            return model_reply(request)
+        status, body = call(slow)
+        self.assertEqual(status, 504)  # 고치기 전에는 200 ready였다
+        self.assertEqual((status, body["error"]["code"], body["error"]["retryable"]), (504, "MODEL_TIMEOUT", False))
+        self.assertGreater(body["meta"]["llm_latency_ms"], HEADERS.x_timeout_ms)
+
+    def test_connect_timeout_is_upstream_connection(self):
+        def no_connect(request):
+            raise httpx2.ConnectTimeout("connect timed out", request=request)
+        status, body = call(no_connect)
+        self.assertEqual((status, body["error"]["code"], body["error"]["retryable"]), (502, "UPSTREAM_CONNECTION", True))
+
+    def test_read_timeout_is_model_timeout(self):
+        def no_answer(request):
+            raise httpx2.ReadTimeout("read timed out", request=request)
+        status, body = call(no_answer)
+        self.assertEqual((status, body["error"]["code"], body["error"]["retryable"]), (504, "MODEL_TIMEOUT", False))

@@ -35,12 +35,13 @@ class HealthTest(unittest.TestCase):
 # so that three requests are in flight at the same time.
 @unittest.skipUnless(os.environ.get("AI_DEBUG_DELAY_MS"), "set AI_DEBUG_DELAY_MS to test AI_BUSY")
 class BusyTest(unittest.TestCase):
+    # 모델을 부르지 않는 /pick으로 한도를 시험한다(intent와 같은 run_limited를 쓴다)
     def test_third_concurrent_request_is_busy(self):
-        body = (EXAMPLES / "ok01-intent-new.request.json").read_bytes()
+        body = (EXAMPLES / "ok02-pick-tap.request.json").read_bytes()
 
         def call(_):
             try:
-                with urlopen(Request(f"{BASE}/ai/v1/intent", body, HEADERS), timeout=10) as r:
+                with urlopen(Request(f"{BASE}/ai/v1/pick", body, HEADERS), timeout=10) as r:
                     return r.status, None
             except HTTPError as e:
                 with e:
@@ -56,13 +57,13 @@ class BusyTest(unittest.TestCase):
         self.assertTrue(busy["retryable"])
 
     def test_malformed_request_is_400_when_limit_is_full(self):
-        good = (EXAMPLES / "ok01-intent-new.request.json").read_bytes()
+        good = (EXAMPLES / "ok02-pick-tap.request.json").read_bytes()
         bad = json.loads(good)
-        bad["text"] = "다른 문장"
+        bad["candidates"] = []
 
         def call(body):
             try:
-                with urlopen(Request(f"{BASE}/ai/v1/intent", body, HEADERS), timeout=10) as r:
+                with urlopen(Request(f"{BASE}/ai/v1/pick", body, HEADERS), timeout=10) as r:
                     return r.status
             except HTTPError as e:
                 with e:

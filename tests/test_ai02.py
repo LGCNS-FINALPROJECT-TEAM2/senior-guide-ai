@@ -1,0 +1,192 @@
+"""ai02 보정 · 조립 검사. 모델 · 서버 없이 돈다: python -m unittest tests.test_ai02"""
+import json
+import unittest
+from pathlib import Path
+
+from jsonschema import ValidationError
+
+import ai02
+
+SCENARIOS = json.loads(Path(__file__).with_name("AI-02_시나리오_v0.5.json").read_text(encoding="utf-8"))
+INPUTS = {p: next(s["input"] for s in SCENARIOS if s["input"]["phase"] == p) for p in ("idle", "clarifying", "guiding")}
+C2_KEYS = {"kind", "status", "goal", "changes", "unresolved", "missing", "clarify", "confirm", "out_of_scope", "notices", "meta"}
+META = {"latency_ms": 0, "input_tokens": 0, "output_tokens": 0}
+PHOTO = {"package": "com.kakao.talk", "task": "send_photo", "slots": [{"name": "recipient", "value": "아들"}]}
+BASE = {"kind": "new", "goal": PHOTO, "change_target": None, "out_of_scope": None, "notices": []}
+
+
+def to_wire(llm):
+    """정답 LLM 출력을 모델 응답 형식(slots는 name · value 배열, 값은 문자열)으로 바꾼다"""
+    g = llm["goal"]
+    wire_goal = None if g is None else {**g, "slots": [
+        {"name": k, "value": v if isinstance(v, str) else json.dumps(v, ensure_ascii=False)} for k, v in g["slots"].items()]}
+    return json.dumps({**llm, "goal": wire_goal}, ensure_ascii=False)
+
+
+def finish(llm, phase):
+    return ai02.finish(json.dumps(llm, ensure_ascii=False), INPUTS[phase])
+
+
+def canon_changes(cs):
+    return sorted(json.dumps([c["slot"], c["op"], ai02.norm(c.get("value")), ai02.norm(c.get("before"))], ensure_ascii=False)
+                  for c in cs)
+
+
+class ScenarioTest(unittest.TestCase):
+    def test_expected_llm_output_assembles_to_expected_code(self):
+        scored = [s for s in SCENARIOS if s["scored"]]
+        self.assertEqual(len(scored), 65)
+        for sc in scored:
+            with self.subTest(sc["id"]):
+                inp, e = sc["input"], sc["expected"]["code"]
+                llm = ai02.finish(to_wire(sc["expected"]["llm"]), inp)
+                self.assertEqual(llm["fixes"], [])
+                code = ai02.assemble(inp, llm)
+                # 시나리오 v0.5 정답은 필수 slot도 되물었다. SFR-016부터는 일 · 앱 · change_target만 남는다
+                want = [m for m in e["missing"] if m in ("task", "package", llm["change_target"])]
+                self.assertEqual(sorted(code["missing"]), sorted(want))
+                self.assertEqual(code["status"], "out_of_scope" if llm["out_of_scope"] else "clarify" if want else "ready")
+                self.assertEqual(code["clarify"] is None, not want)
+                if want:
+                    self.assertIn(code["clarify"]["about"], want)
+                if code["status"] == "ready":
+                    self.assertNotIn("{", code["confirm"])
+                    self.assertIn("?", code["confirm"])  # SFR-019: new도 확인 질문
+                    self.assertNotRegex(code["confirm"], r"\d{4}-\d{2}-\d{2}|^에서|  ")
+                self.assertEqual(canon_changes(code["changes"]), canon_changes(e["changes"]))
+                self.assertEqual(code["goal_version"], e["goal_version"])
+                self.assertEqual(code["out_of_scope"], e["out_of_scope"])
+                self.assertEqual(code["notices"], e["notices"])
+                self.assertEqual(set(ai02.respond(inp, llm, META)), C2_KEYS)
+
+
+class FinishTest(unittest.TestCase):
+    def test_rejects_invalid_output(self):
+        for bad, phase in (
+            ({**BASE, "kind": "cancel"}, "guiding"),  # 취소인데 goal이 있음
+            ({**BASE, "kind": "add"}, "idle"),
+            ({**BASE, "kind": "modify"}, "idle"),
+            ({**BASE, "out_of_scope": {"reason": "unsupported_app", "request": "택시 부르기"}}, "idle"),  # 범위 밖인데 goal이 있음
+            ({**BASE, "unresolved": []}, "idle"),  # 스키마에 없는 필드
+            ({**BASE, "kind": "modify", "goal": {**PHOTO, "package": None}}, "guiding"),  # 정한 앱을 지움(C2 S9)
+        ):
+            with self.subTest(bad=bad), self.assertRaises((ValueError, ValidationError)):
+                finish(bad, phase)
+        with self.assertRaises(ValueError):
+            ai02.finish('{"kind": "new"', INPUTS["idle"])  # max_tokens 등으로 잘린 JSON
+
+    def test_fixes(self):
+        two = {**BASE, "goal": {**PHOTO, "slots": [{"name": "recipient", "value": "손녀"}, {"name": "recipient", "value": "아들"}]}}
+        self.assertEqual(finish(two, "idle")["goal"]["slots"]["recipient"], ["손녀", "아들"])
+        self.assertEqual(finish({**BASE, "kind": "add"}, "clarifying")["kind"], "new")
+        self.assertIsNone(finish({**BASE, "change_target": "recipient"}, "idle")["change_target"])
+        extra = {**BASE, "goal": {**PHOTO, "slots": PHOTO["slots"] + [{"name": "menu", "value": "짜장면"}]}}
+        self.assertEqual(finish(extra, "idle")["goal"]["slots"], {"recipient": "아들"})
+        oos = {**BASE, "kind": "cancel", "goal": None, "out_of_scope": {"reason": "device_setting", "request": "글씨 크게 하기"}}
+        o = finish(oos, "guiding")
+        self.assertEqual(o["kind"], "new")
+        self.assertEqual(ai02.assemble(INPUTS["guiding"], o)["goal"], INPUTS["guiding"]["goal"])
+
+    def test_josa(self):
+        self.assertEqual(ai02.with_josa("{request}는 x", "카톡 송금"), "카톡 송금은 x")
+        self.assertEqual(ai02.with_josa("{request}는 x", "길 찾기"), "길 찾기는 x")
+
+
+class ClarifyTest(unittest.TestCase):
+    def test_does_not_ask_slot_values(self):
+        # SFR-016: 앱 · 할 일이 정해지면 받는 사람 같은 값은 묻지 않고 그 화면에서 고르게 한다
+        # 실제 호출에서 모델이 말하지 않은 받는 사람을 빈 문자열로 낸 적이 있다(12/16)
+        llm = finish({**BASE, "goal": {**PHOTO, "slots": [{"name": "recipient", "value": ""}]}}, "idle")
+        self.assertEqual((llm["goal"]["slots"], llm["fixes"]), ({}, ["slot_placeholder_dropped"]))
+        code = ai02.assemble(INPUTS["idle"], llm)
+        self.assertEqual((code["status"], code["missing"], code["clarify"]), ("ready", [], None))
+        self.assertEqual(code["confirm"], "카카오톡 사진 보내기, 맞으세요?")  # SFR-019: new도 확인 질문, 빈 값은 뺀다
+
+    def test_confirm_question_with_heard_values(self):
+        # SFR-019: 질문과 들은 값을 나누고 빈 값은 빼며 날짜는 읽히게 쓴다
+        goal = {"package": "com.korail.talk", "task": "book_ticket",
+                "slots": {"departure": None, "arrival": "부산", "date": "2026-12-30", "time": "17:30", "passengers": None}}
+        self.assertEqual(ai02.confirm_text(goal, "new"), "코레일 기차표 예매, 맞으세요? 부산 · 12월 30일 · 17시 30분")
+        # add · modify도 빈 값이 있으면 「에서 부산 가는 표」 대신 같은 질문 꼴을 쓴다
+        self.assertEqual(ai02.confirm_text(goal, "modify"), "코레일 기차표 예매, 맞으세요? 부산 · 12월 30일 · 17시 30분")
+        full = {**goal, "slots": {**goal["slots"], "departure": "서울", "time": "09:00"}}
+        self.assertEqual(ai02.confirm_text(full, "modify"), "12월 30일 9시 서울에서 부산 가는 표 끊으시려는 거죠?")
+
+    def test_asks_app_when_package_is_null(self):
+        llm = finish({**BASE, "goal": {"package": None, "task": "cancel_order", "slots": [
+            {"name": "product", "value": "우유"}, {"name": "recipient", "value": "아들"}]}}, "idle")
+        self.assertEqual(llm["goal"]["slots"], {"product": "우유"})  # cancel_order가 있는 앱의 slot만 남긴다
+        out = ai02.respond(INPUTS["idle"], llm, META)
+        self.assertEqual((out["status"], out["missing"]), ("clarify", ["package"]))
+        self.assertEqual(out["clarify"], {"about": "package", "question": "어느 앱으로 하실까요?", "options": ["배달의민족", "쿠팡"]})
+        self.assertIsNone(out["goal"]["package"])
+
+    def test_asks_app_before_task(self):
+        # C2 0.6.0 S9: 다음 요청이 package=null이면 asked=package여야 하므로 앱부터 묻는다
+        code = ai02.assemble(INPUTS["idle"], finish({**BASE, "goal": {"package": None, "task": None, "slots": []}}, "idle"))
+        self.assertEqual((code["missing"], code["clarify"]["about"]), (["package", "task"], "package"))
+        # task를 되묻던 중(asked=task)이어도 package가 비면 앱부터 묻는다
+        asking = {**INPUTS["clarifying"], "asked": "task", "goal": {"package": "com.kakao.talk", "version": None, "task": None, "slots": {}}}
+        code = ai02.assemble(asking, finish({**BASE, "goal": {"package": None, "task": None, "slots": []}}, "clarifying"))
+        self.assertEqual(code["clarify"]["about"], "package")
+
+    def test_unreceived_slots_are_null(self):
+        ticket = {**BASE, "goal": {"package": "com.korail.talk", "task": "book_ticket", "slots": [{"name": "arrival", "value": "부산"}]}}
+        out = ai02.respond(INPUTS["idle"], finish(ticket, "idle"), META)
+        self.assertEqual(out["goal"]["slots"], {"departure": None, "arrival": "부산", "date": None, "time": None, "passengers": None})
+
+    def test_book_ticket_values(self):
+        def ticket(*slots):
+            return {**BASE, "goal": {"package": "com.korail.talk", "task": "book_ticket",
+                                     "slots": [{"name": n, "value": v} for n, v in slots]}}
+        self.assertEqual(finish(ticket(), "idle")["goal"]["slots"], {})  # 말하지 않은 값은 비워도 된다
+        finish(ticket(("date", "2026-03-01"), ("time", "09:30"), ("passengers", "2"), ("arrival", "부산")), "idle")
+        for bad in (("passengers", "0"),), (("date", "2026-02-30"),), (("arrival", "부산"), ("arrival", "대구")):
+            with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "^S6 "):
+                finish(ticket(*bad), "idle")
+
+
+class ContractRuleTest(unittest.TestCase):
+    def test_ready_add_without_change_is_schema_invalid(self):
+        guiding = INPUTS["guiding"]
+        same = {"kind": "add", "goal": {"package": guiding["goal"]["package"], "task": guiding["goal"]["task"], "slots": [
+            {"name": k, "value": v if isinstance(v, str) else json.dumps(v)} for k, v in guiding["goal"]["slots"].items()]},
+                "change_target": None, "out_of_scope": None, "notices": []}
+        with self.assertRaises(ValueError):
+            ai02.respond(guiding, finish(same, "guiding"), META)
+
+    def test_out_of_scope_while_asking_app_keeps_goal(self):
+        asking = {**INPUTS["clarifying"], "asked": "package",
+                  "goal": {"package": None, "version": None, "task": "cancel_order", "slots": {}}}
+        llm = finish({**BASE, "goal": None, "out_of_scope": {"reason": "device_setting", "request": "글씨 크게 하기"}},
+                     "clarifying")
+        out = ai02.respond(asking, llm, META)
+        self.assertEqual(out["status"], "out_of_scope")
+        self.assertEqual(out["goal"], asking["goal"])  # C2 0.6.0 예외 · 예시 ok07
+
+
+class RespondTest(unittest.TestCase):
+    def test_merges_llm_reason_into_code_fields(self):
+        guiding = INPUTS["guiding"]
+        llm = {"kind": "new", "goal": None, "change_target": None,
+               "out_of_scope": {"reason": "device_setting", "request": "화면 밝기 바꾸기"},
+               "notices": [{"reason": "one_at_a_time", "request": "아들한테 카톡 보내기"}]}
+        out = ai02.respond(guiding, finish(llm, "guiding"), META)
+        self.assertEqual(out["status"], "out_of_scope")
+        self.assertEqual(out["goal"], guiding["goal"])  # 진행 중 범위 밖이면 입력 goal을 되살린다
+        self.assertEqual(out["out_of_scope"], {
+            "reason": "device_setting", "message": "화면 밝기 바꾸기는 폰 설정에서 하셔야 해요.", "alternative": None})
+        self.assertEqual(out["notices"], [{
+            "reason": "one_at_a_time", "message": "아들한테 카톡 보내기는 지금 일을 마친 뒤에 도와드릴게요.", "alternative": None}])
+        self.assertEqual(out["unresolved"], [])
+        self.assertIs(out["meta"], META)
+
+    def test_goal_carries_input_version(self):
+        inp = {**INPUTS["guiding"], "goal": {**INPUTS["guiding"]["goal"], "version": "6.1.0"}}
+        llm = finish({**BASE, "goal": {**PHOTO, "package": inp["goal"]["package"], "task": inp["goal"]["task"], "slots": []}},
+                     "guiding")
+        self.assertEqual(ai02.respond(inp, llm, META)["goal"]["version"], "6.1.0")
+
+
+if __name__ == "__main__":
+    unittest.main()

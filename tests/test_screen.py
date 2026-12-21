@@ -159,6 +159,57 @@ class Screen(unittest.TestCase):
                 out = self.run_case()
                 self.assertEqual((out["action"], out["blocked"]["reason"]), ("UNKNOWN", "closed"))
 
+    def screen(self, texts, **slots):
+        self.body["candidates"] = [dict(idx=i, role="BUTTON", text=t, src="A11Y", rid=None, cls=None, enabled=True,
+                                        selected=False, editable=False, scrollable=False, parent_idx=None, desc=None)
+                                   for i, t in enumerate(texts)]
+        self.body["goal"] = dict(self.body["goal"], slots=slots)
+
+    def test_said_menu_tap_only_when_one(self):
+        """결정 4: 말한 메뉴와 같음인 후보가 하나뿐이고 0.9 이상일 때만 TAP. 여럿이면 PICK_BY_USER"""
+        self.body["goal"] = dict(self.body["goal"], task="order_food")
+        self.screen(["인기 짜장면 7,000원", "짬뽕 8,000원", "장바구니 담기"], menu="짜장면")
+        self.out.update(pick=0)
+        self.assertEqual(self.run_case()["action"], "TAP")
+        with patch.dict(self.out, confidence=.85):
+            self.assertEqual(self.run_case()["action"], "UNKNOWN")  # 결정 1
+        self.screen(["인기 짜장면 7,000원", "짬뽕 8,000원", "짜장면"], menu=["짜장면", "짬뽕"])
+        self.assertEqual(self.run_case()["action"], "PICK_BY_USER")
+        self.out.update(pick=1)
+        self.assertEqual(self.run_case()["action"], "TAP")  # 짬뽕은 하나뿐
+
+    def test_schedule_items_picked_by_user(self):
+        """결정 4: 버스 · 항공편 · 상영 시간 후보가 여럿이면 말했더라도 PICK_BY_USER"""
+        screens = [["14:30", "16:50", "19:10"],
+                   ["오후 2시 2관", "오후 5시 3관"],
+                   ["KE1234 김포 → 제주", "OZ 8901 김포 → 제주", "7C1101 김포 → 제주"],
+                   ["1002번", "6-1번", "9401번"]]
+        for texts in screens:
+            with self.subTest(texts=texts):
+                self.screen(texts + ["다음"], date="2026-12-29")
+                self.out.update(pick=0)
+                self.assertEqual(self.run_case()["action"], "PICK_BY_USER")
+                self.out.update(pick=len(texts))
+                self.assertEqual(self.run_case()["action"], "TAP")  # 일반 버튼은 그대로
+
+    def test_schedule_net_keeps_ordinary_buttons(self):
+        """시간표 안전망이 일반 버튼을 잡지 않는다"""
+        for texts in [["12월 29일", "12월 30일", "다음"], ["1명", "2명", "다음"], ["첫번째 메뉴", "2번째", "확인"],
+                      ["영업시간 11:00", "리뷰 3,200", "가게 보기"]]:
+            with self.subTest(texts=texts):
+                self.screen(texts, date="2026-12-29")
+                self.out.update(pick=len(texts) - 1)
+                self.assertEqual(self.run_case()["action"], "TAP")
+        self.screen(["11시", "12시", "13시"], time="12:00")  # 말한 시각과 같은 시각 고르기 칸
+        self.out.update(pick=1)
+        self.assertEqual(self.run_case()["action"], "TAP")
+
+    def test_blocked_before_second(self):
+        """판단 순서: 막힘이 second보다 먼저"""
+        self.out.update(action="UNKNOWN", pick=None, second=4, blocked={"reason": "sold_out"}, confidence=.5)
+        out = self.run_case()
+        self.assertEqual((out["action"], out["blocked"]["reason"]), ("UNKNOWN", "sold_out"))
+
     def test_object_particle(self):
         obj = main.ai04.obj
         for word, quote, text in [("출발", True, "'출발'을"), ("다음", True, "'다음'을"), ("메뉴", False, "메뉴를"),

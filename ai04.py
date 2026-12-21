@@ -6,7 +6,7 @@ import re
 from jsonschema import Draft202012Validator
 
 from ai02 import PROMPTS
-from pick_match import prepare
+from pick_match import _match, _time, prepare
 
 PROMPT_VERSION = "ai04-v0.1"
 ROOT = PROMPTS / "pick"
@@ -18,6 +18,9 @@ SCHEMA = json.loads((ROOT / "output.json").read_text(encoding="utf-8"))
 VALIDATOR = Draft202012Validator(SCHEMA)
 UNSAFE = re.compile(r"무조건|반드시|절대|100%|실패하면|큰일|비밀번호|인증번호|송금|결제|로그인")
 TEXT = {"label", "text", "desc", "rid", "cls", "does", "display"}
+# 시간표 항목(열차 · 버스 · 항공편 · 상영 시간) 표시: 시각, 항공 편명(KE1234 · OZ 8901 · 7C1101), 버스 노선 번호(1002번 · 6-1번)
+SCHEDULE = re.compile(r"\d{1,2}:\d{2}|(?:오전|오후)\s*\d{1,2}\s*시|(?<![A-Za-z0-9])(?:[A-Z]{2}|[A-Z]\d|\d[A-Z])\s?\d{2,4}(?!\d)"
+                      r"|(?<!\d)\d{1,4}(?:-\d{1,2})?번(?!째)")
 
 
 def unknown(confidence=0):
@@ -96,20 +99,33 @@ def finish(raw, candidates, body):
         if (re.search(r"\d{1,2}:\d{2}.*\d{1,2}:\d{2}", c["display"])
                 or re.search(r"일반실|특실|자유석|좌석 선택", c["display"])):
             return dict(unknown(), action="PICK_BY_USER", say=say("PICK_BY_USER"))
-        if any(k in c["matches"] for k in ("menu", "quantity", "recipient", "passengers", "option")):
+        # 결정 4(12/20): 버스 · 항공편 · 상영 시간은 말했더라도 사용자가 고른다. 시간표 같은 후보가 둘 이상이면 PICK_BY_USER
+        # shortcut: 글자가 시각뿐이고 말한 시각과 같은 칸(시각 고르기 칸, 설계 v0.1 6절)은 TAP으로 둔다. 시각만 적힌 상영 시간 버튼도 여기서는 못 가린다
+        if (SCHEDULE.search(c["display"]) and sum(bool(SCHEDULE.search(o["display"])) for o in candidates) > 1
+                and not ("time" in c["matches"] and _time(c["display"]))):
             return dict(unknown(), action="PICK_BY_USER", say=say("PICK_BY_USER"))
+        if any(k in c["matches"] for k in ("quantity", "recipient", "passengers", "option")):
+            return dict(unknown(), action="PICK_BY_USER", say=say("PICK_BY_USER"))
+        # 결정 4(12/20) 말한 메뉴 강조: 말한 메뉴와 같음(가격 · 배지를 뗀 글자, pick_match._plain)인 후보가 하나뿐일 때만 TAP.
+        # 여럿이면 PICK_BY_USER(12/19 통합안 2절 ①, 설계 v0.1 6절 규칙 6). 0.9 미만이면 아래 신뢰도 검사에서 UNKNOWN(결정 1)
+        if "menu" in c["matches"]:
+            menu = body["goal"]["slots"]["menu"]
+            value = next(v for v in (menu if isinstance(menu, list) else [menu]) if _match(v, c["display"]))
+            if sum(_match(value, o["display"]) for o in candidates) > 1:
+                return dict(unknown(), action="PICK_BY_USER", say=say("PICK_BY_USER"))
         if sum(other["display"] == c["display"] for other in candidates) > 1:
             return unknown()
     if action == "PICK_BY_USER" and len(candidates) > 1 and len({c["display"] for c in candidates}) == 1:
         return unknown(confidence)
     if action == "SCROLL" and [h["picked"] for h in body.get("history", [])][-2:] == ["SCROLL"] * 2:
         return unknown()
+    # 판단 순서(결정 4, 12/20 · 설계 v0.1 8절): 금지 · 반복 · 시간표 · 메뉴 등 강조할 수 있는 칸인지 → 막힘 → second → 신뢰도 → 끝
+    # 막힘은 신뢰도 · second와 상관없이 낸다. 뒤에 두면 막힌 화면이 막힘 안내 없이 「모르겠어요」로 끝난다
+    if blocked:
+        return dict(unknown(confidence), blocked={"reason": blocked["reason"], "message": BLOCKED[blocked["reason"]]})
     # second가 있으면 둘로 좁혀도 후보를 알리지 않는다(SFR-034)
     if out["second"] is not None:
         return unknown(confidence)
-    # 막힘은 신뢰도와 상관없이 낸다. 신뢰도 검사 뒤에 두면 확신이 낮은 막힌 화면이 막힘 안내 없이 끝난다(설계 8절)
-    if blocked:
-        return dict(unknown(confidence), blocked={"reason": blocked["reason"], "message": BLOCKED[blocked["reason"]]})
     # 팀장 확정 12/20: TAP은 0.9 이상만 강조. SCROLL · WAIT · PICK_BY_USER는 0.6 미만이면 UNKNOWN
     # 12/30 배민 채점에서 0.6 ~ 0.9 구간 정답률이 90% 이상이면 TAP 기준을 0.6으로 내리는 것을 검토
     if action != "UNKNOWN" and confidence < SETTINGS["high" if action == "TAP" else "low"]:

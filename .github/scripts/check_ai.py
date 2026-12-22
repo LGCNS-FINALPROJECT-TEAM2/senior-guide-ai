@@ -22,7 +22,7 @@ def run_suite(module, minimum):
 
 
 def check(group):
-    # Run both modules even when the first reports a failure.
+    # Run all modules even when the first reports a failure.
     results = [run_suite(module, minimum) for module, minimum in group]
     if not all(results):
         raise SystemExit("시험 실패, 누락 또는 건너뜀")
@@ -69,6 +69,7 @@ if __name__ == "__main__":
     os.chdir(ROOT)
     os.environ.update(PYTHON_DOTENV_DISABLED="1", ANTHROPIC_API_KEY="offline-test-only")
     if args.group == "unit":
-        check([("test_ai02", 14), ("test_timeout", 4)])
+        check([("test_ai02", 17), ("test_timeout", 4),
+               ("test_pick_match", 11), ("test_screen", 20)])
     else:
         check_http()

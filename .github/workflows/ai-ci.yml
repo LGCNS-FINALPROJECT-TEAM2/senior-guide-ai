@@ -23,7 +23,7 @@ jobs:
         continue-on-error: true
         timeout-minutes: 5
         run: docker build --tag dotori-ai:ci .
-      - name: 의도 해석과 시간 초과 단위 시험
+      - name: 의도 해석, 시간 초과, 버튼 후보와 화면 판단 시험
         id: unit
         if: steps.build.outcome == 'success'
         continue-on-error: true

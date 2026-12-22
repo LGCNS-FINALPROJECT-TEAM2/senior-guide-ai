@@ -1,0 +1,12 @@
+# 프로젝트 설정은 저장소를 신뢰한 경우에만 적용됩니다.
+sandbox_mode = "workspace-write"
+approval_policy = "on-request"
+
+# Codex에서 /hooks로 명령과 대상 파일을 검토한 다음 승인하세요.
+[[hooks.PreToolUse]]
+matcher = "^(Bash|apply_patch)$"
+
+[[hooks.PreToolUse.hooks]]
+type = "command"
+command = 'node "$(git rev-parse --show-toplevel)/.claude/hooks/guard.mjs"'
+timeout = 10

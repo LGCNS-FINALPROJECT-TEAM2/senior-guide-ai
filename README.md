@@ -75,7 +75,7 @@ docker run --rm -p 8000:8000 --env-file .env senior-guide-ai:local
 | `AI_MAX_CONCURRENCY` | `2` | 컨테이너 하나가 동시에 처리하는 요청 수. 넘으면 모델을 부르기 전에 503 `AI_BUSY`. 1 미만이면 시작하지 않음 |
 | `AI_DEBUG_DELAY_MS` | `0` | 시험용. 요청마다 이만큼 기다려 동시 처리 한도를 확인할 때만 씀 |
 
-HTTP 테스트(`tests/`)는 서버를 먼저 띄워 둔 상태에서만 돌아가고, CI에서는 실행하지 않습니다.
+HTTP 테스트를 직접 실행할 때는 대상 서버를 먼저 띄웁니다. 실제 모델을 호출하는 시험에는 비용이 발생합니다. CI와 같은 시험은 아래 모의 시험 명령을 사용합니다.
 
 동시 처리 한도 시험(`tests/test_ops.py`)은 모델을 부르지 않는 `/ai/v1/pick`으로, 서버와 테스트에 같은 지연을 주고 돌립니다. 요청 3개가 지연 시간 안에 동시에 들어가야 통과하므로, 느린 환경에서 결과가 흔들리면 `AI_DEBUG_DELAY_MS`를 늘려(예: `3000`) 다시 돌립니다.
 
@@ -84,4 +84,25 @@ docker run --rm -p 8000:8000 --env-file .env -e AI_DEBUG_DELAY_MS=1000 senior-gu
 AI_DEBUG_DELAY_MS=1000 python -m unittest tests.test_ops
 ```
 
-이미지에는 `tests/`를 넣지 않습니다. 컨테이너 확인은 `/readyai`와 C2 예시 호출로 하고, HTTP 테스트는 소스 체크아웃에서 컨테이너를 대상으로 실행합니다.
+이미지에는 `tests/`를 넣지 않습니다. CI에서는 시험과 실행 스크립트를 읽기 전용으로 연결합니다.
+
+## 모델을 부르지 않는 CI
+
+저장소 루트에서 Docker와 Bash로 실행합니다. 이미지 빌드 때 의존성을 내려받습니다. 시험은 외부 네트워크가 차단된 컨테이너에서 실행합니다. 실제 키나 환경 파일은 필요 없습니다.
+
+```bash
+docker build --tag dotori-ai:ci .
+bash .github/scripts/run_ci.sh unit
+bash .github/scripts/run_ci.sh http
+```
+
+Python 환경에 `requirements.txt`가 설치돼 있으면 아래 두 명령으로 같은 시험을 실행합니다. HTTP 시험은 비어 있는 로컬 8000번 포트에서 모의 서버를 열고 종료합니다.
+
+```bash
+python -B .github/scripts/check_ai.py unit
+python -B .github/scripts/check_ai.py http
+```
+
+- 단위 시험은 의도 해석 14건과 시간 초과 4건을 확인합니다. 시간 초과 시험은 가짜 전송을 사용합니다.
+- HTTP 시험은 SDK 응답을 고정하고 `/readyai`가 준비된 뒤 C2 예시 6건과 운영 시험 4건을 실행합니다. 서버와 시험 양쪽에 1초 지연과 동시 처리 한도 2개를 적용합니다.
+- 로컬 명령은 실패, 건너뜀, 모듈별 최소 건수 미달 시 오류로 종료합니다. PR의 `ai-checks`는 해당 단계를 경고로 기록합니다. 모델 품질과 전체 C2 스키마 대조는 별도 검증 대상입니다.

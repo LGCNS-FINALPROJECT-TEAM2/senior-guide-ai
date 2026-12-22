@@ -7,7 +7,7 @@ from jsonschema import ValidationError
 
 import ai02
 
-SCENARIOS = json.loads(Path(__file__).with_name("AI-02_시나리오_v0.5.json").read_text(encoding="utf-8"))
+SCENARIOS = json.loads(Path(__file__).with_name("AI-02_시나리오_v0.6.json").read_text(encoding="utf-8"))
 INPUTS = {p: next(s["input"] for s in SCENARIOS if s["input"]["phase"] == p) for p in ("idle", "clarifying", "guiding")}
 C2_KEYS = {"kind", "status", "goal", "changes", "unresolved", "missing", "clarify", "confirm", "out_of_scope", "notices", "meta"}
 META = {"latency_ms": 0, "input_tokens": 0, "output_tokens": 0}
@@ -42,8 +42,7 @@ class ScenarioTest(unittest.TestCase):
                 llm = ai02.finish(to_wire(sc["expected"]["llm"]), inp)
                 self.assertEqual(llm["fixes"], [])
                 code = ai02.assemble(inp, llm)
-                # 시나리오 v0.5 정답은 필수 slot도 되물었다. SFR-016부터는 일 · 앱 · change_target만 남는다
-                want = [m for m in e["missing"] if m in ("task", "package", llm["change_target"])]
+                want = e["missing"]
                 self.assertEqual(sorted(code["missing"]), sorted(want))
                 self.assertEqual(code["status"], "out_of_scope" if llm["out_of_scope"] else "clarify" if want else "ready")
                 self.assertEqual(code["clarify"] is None, not want)
@@ -101,6 +100,15 @@ class ClarifyTest(unittest.TestCase):
         code = ai02.assemble(INPUTS["idle"], llm)
         self.assertEqual((code["status"], code["missing"], code["clarify"]), ("ready", [], None))
         self.assertEqual(code["confirm"], "카카오톡 사진 보내기, 맞으세요?")  # SFR-019: new도 확인 질문, 빈 값은 뺀다
+
+    def test_all_slots_optional(self):
+        # 설정 v3.3: 필수 slot이 없고, 값을 하나도 말하지 않아도 되묻지 않는다
+        for package, tasks in ai02.APP_TASKS.items():
+            for task in tasks:
+                with self.subTest(package=package, task=task):
+                    self.assertEqual(ai02.task_slots(package, task)[1], [])
+                    code = ai02.assemble(INPUTS["idle"], finish({**BASE, "goal": {"package": package, "task": task, "slots": []}}, "idle"))
+                    self.assertEqual((code["status"], code["missing"], code["clarify"]), ("ready", [], None))
 
     def test_confirm_question_with_heard_values(self):
         # SFR-019: 질문과 들은 값을 나누고 빈 값은 빼며 날짜는 읽히게 쓴다

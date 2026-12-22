@@ -102,6 +102,15 @@ class ClarifyTest(unittest.TestCase):
         self.assertEqual((code["status"], code["missing"], code["clarify"]), ("ready", [], None))
         self.assertEqual(code["confirm"], "카카오톡 사진 보내기, 맞으세요?")  # SFR-019: new도 확인 질문, 빈 값은 뺀다
 
+    def test_all_slots_optional(self):
+        # 설정 v3.3: 필수 slot이 없고, 값을 하나도 말하지 않아도 되묻지 않는다
+        for package, tasks in ai02.APP_TASKS.items():
+            for task in tasks:
+                with self.subTest(package=package, task=task):
+                    self.assertEqual(ai02.task_slots(package, task)[1], [])
+                    code = ai02.assemble(INPUTS["idle"], finish({**BASE, "goal": {"package": package, "task": task, "slots": []}}, "idle"))
+                    self.assertEqual((code["status"], code["missing"], code["clarify"]), ("ready", [], None))
+
     def test_confirm_question_with_heard_values(self):
         # SFR-019: 질문과 들은 값을 나누고 빈 값은 빼며 날짜는 읽히게 쓴다
         goal = {"package": "com.korail.talk", "task": "book_ticket",

@@ -6,6 +6,7 @@ v3.5 = v3.4 + 워크스페이스 기능 명세 AI-02 · AI-03(SFR-016): 앱을 �
 되묻기는 task · package · change_target만 한다(slot 값은 그 화면에서 사용자가 고른다).
 v3.6 = v3.5 + SFR-020: 정책상 하지 않는 일은 unsupported_task, 지원하는 일에 붙은 결제 · 인증 확정은 거절하지 않고 notices.
 v3.7 = v3.6과 프롬프트 본문이 같다. 버전 표기만 올렸다.
+설정 v3.3 = 모든 slot이 선택이다. 말하지 않은 slot 값은 되묻지 않는다.
 """
 import datetime
 import json
@@ -19,7 +20,7 @@ MODEL = "claude-haiku-5-5"
 PROMPT_VERSION = "ai02-v3.7"
 
 # 모듈을 처음 불러올 때 한 번만 읽는다
-SETTINGS = json.loads((PROMPTS / "AI-02_설정_v3.1.json").read_text(encoding="utf-8"))
+SETTINGS = json.loads((PROMPTS / "AI-02_설정_v3.3.json").read_text(encoding="utf-8"))
 APP_TASKS = SETTINGS["app_tasks"]
 PACKAGES = list(APP_TASKS)
 TASKS = sorted({t for ts in APP_TASKS.values() for t in ts})

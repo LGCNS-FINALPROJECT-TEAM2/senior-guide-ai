@@ -1,31 +1,31 @@
 {
- "_설명": "PLT-12 설정 가안 v3.1 = v3.0 + clarify_questions.package(SFR-016 앱 되묻기) + task_names(SFR-019 확인 질문 「{할 일}, 맞으세요? {들은 값}」에 쓰는 할 일 이름. confirm은 값이 다 찬 add · modify 확인 질문). app_tasks · app_names · slot_values는 v2.1과 같다. 나머지는 코드가 C2 응답을 조립할 때 쓰는 템플릿이며 채점하지 않는다",
+ "_설명": "PLT-12 설정 가안 v3.3 = v3.2 + 남은 필수 slot 20개도 선택으로 변경(v3.1 기준 25개 모두 선택, 말하지 않은 slot 값은 되묻지 않는다). 나머지는 v3.2와 같다. 이전 설명: PLT-12 설정 가안 v3.2 = v3.1 + 필수 slot을 선택으로 변경(send_message.message, book_ticket.departure, search_train.departure, cancel_ticket.date · time). 나머지는 v3.1과 같다. 이전 설명: PLT-12 설정 가안 v3.1 = v3.0 + clarify_questions.package(SFR-016 앱 되묻기) + task_names(SFR-019 확인 질문 「{할 일}, 맞으세요? {들은 값}」에 쓰는 할 일 이름. confirm은 값이 다 찬 add · modify 확인 질문). app_tasks · app_names · slot_values는 v2.1과 같다. 나머지는 코드가 C2 응답을 조립할 때 쓰는 템플릿이며 채점하지 않는다",
  "app_tasks": {
   "com.kakao.talk": {
    "send_message": [
-    "recipient",
-    "message"
+    "recipient?",
+    "message?"
    ],
    "send_photo": [
-    "recipient"
+    "recipient?"
    ],
    "voice_call": [
-    "recipient"
+    "recipient?"
    ],
    "video_call": [
-    "recipient"
+    "recipient?"
    ],
    "read_messages": [
     "sender?"
    ],
    "send_gift": [
-    "recipient",
+    "recipient?",
     "item?"
    ]
   },
   "com.sampleapp": {
    "order_food": [
-    "menu",
+    "menu?",
     "store?",
     "quantity?"
    ],
@@ -33,7 +33,7 @@
     "store?"
    ],
    "add_to_cart": [
-    "menu",
+    "menu?",
     "quantity?"
    ],
    "track_order": [],
@@ -46,21 +46,21 @@
   },
   "com.korail.talk": {
    "book_ticket": [
-    "departure",
-    "arrival",
-    "date",
+    "departure?",
+    "arrival?",
+    "date?",
     "time?",
     "passengers?"
    ],
    "search_train": [
-    "departure",
-    "arrival",
-    "date"
+    "departure?",
+    "arrival?",
+    "date?"
    ],
    "check_ticket": [],
    "cancel_ticket": [
-    "date",
-    "time"
+    "date?",
+    "time?"
    ],
    "change_ticket": [
     "date?",
@@ -69,10 +69,10 @@
   },
   "com.coupang.mobile": {
    "search_product": [
-    "product"
+    "product?"
    ],
    "buy_product": [
-    "product",
+    "product?",
     "quantity?"
    ],
    "reorder": [
@@ -90,25 +90,25 @@
   },
   "com.netflix.mediaclient": {
    "search_content": [
-    "title"
+    "title?"
    ],
    "play_content": [
-    "title",
+    "title?",
     "episode?"
    ],
    "resume_watching": [
     "title?"
    ],
    "add_to_list": [
-    "title"
+    "title?"
    ],
    "change_subtitle": [
-    "language",
-    "caption_or_dub",
-    "on_or_off"
+    "language?",
+    "caption_or_dub?",
+    "on_or_off?"
    ],
    "switch_profile": [
-    "profile"
+    "profile?"
    ]
   }
  },

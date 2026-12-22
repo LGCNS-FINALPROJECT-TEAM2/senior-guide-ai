@@ -115,7 +115,7 @@ def finish(raw: str, body: dict) -> dict:
     by_idx = {c["idx"]: c for c in body["candidates"]}
     unsure = [{"idx": u["idx"], "why": _cut(u["why"], "why")} for u in out["unsure"]
               if u["idx"] is None or u["idx"] in by_idx]
-    uncertain = {u["idx"] for u in unsure}
+    uncertain = {u["idx"] for u in unsure if u["idx"] is not None}
     elements, seen = [], set()
     for e in out["elements"]:
         if e["idx"] is not None:

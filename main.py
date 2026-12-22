@@ -260,7 +260,7 @@ def screen_request(body, headers, kind):
         if not vision and any(type(c[k]) is not bool for c in candidates for k in ("danger", "unsure") if k in c):
             return bad_request()
         if vision:
-            if body.get("external_ai", True) is not True or body.keys() - C2["AnalyzeInput"]["properties"].keys() - {"external_ai"}:
+            if body.get("external_ai", True) is not True:
                 return bad_request()
             ai05.check(body)
     except (ValidationError, ValueError):
@@ -290,7 +290,7 @@ def screen_request(body, headers, kind):
         t0 = time.perf_counter()
         remaining = headers.x_timeout_ms / 1000 - (t0 - start) - 0.05
         if remaining <= 0:
-            return error(504, "MODEL_TIMEOUT", "Deadline exceeded.", True, stamp())
+            return timeout(stamp())
         try:
             result = claude.with_options(timeout=remaining).messages.create(model=model, **kwargs)
         except anthropic.APIError as exc:
@@ -299,6 +299,8 @@ def screen_request(body, headers, kind):
         u = result.usage
         meta.update(input_tokens=u.input_tokens + (u.cache_read_input_tokens or 0) + (u.cache_creation_input_tokens or 0),
                     output_tokens=u.output_tokens, llm_latency_ms=round((time.perf_counter()-t0)*1000))
+        if (time.perf_counter() - start) * 1000 > headers.x_timeout_ms:
+            return timeout(stamp())
         if result.stop_reason == "refusal":
             return error(502, "MODEL_REFUSED", "Model refused the request.", False, stamp())
         try:

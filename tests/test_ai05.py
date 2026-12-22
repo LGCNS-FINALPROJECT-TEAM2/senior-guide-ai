@@ -102,6 +102,14 @@ class Finish(unittest.TestCase):
         self.assertEqual(len(out["elements"][0]["label"]), 80)
         self.assertEqual(out["unsure"], [{"idx": None, "why": "y" * 120}])
 
+    def test_unsure_null_keeps_photo_element(self):
+        photo = dict(el(None, "닫기", [500, 0, 540, 40], frame=True), does="닫기")
+        out = ai05.finish(llm([el(1), photo], unsure=[{"idx": None, "why": "화면 일부 가림"}]), body())
+        self.assertEqual(out["elements"][1]["label"], "닫기")
+        self.assertEqual(out["elements"][1]["does"], "닫기")
+        self.assertTrue(out["elements"][1]["frame"])
+        self.assertEqual(out["unsure"], [{"idx": None, "why": "화면 일부 가림"}])
+
     def test_bad_output(self):
         for raw in ("not json", "{}", llm().replace('"search"', '"pay"')):
             with self.assertRaises(ValueError):

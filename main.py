@@ -62,6 +62,7 @@ class C2Headers(BaseModel):
 
 class Goal(BaseModel):
     package: str | None  # C2 0.6.0: 앱을 되묻는 중(asked=package)에는 null
+    app_name: str | None = Field(None, min_length=1, max_length=50)  # 목록에 없는 앱의 이름(C2 0.6.5 초안)
     version: str | None
     task: str | None
     slots: dict
@@ -84,7 +85,9 @@ class IntentInput(BaseModel):
         expected = {"idle": (False, False, False), "clarifying": (True, True, False), "guiding": (True, False, True)}
         if has != expected[self.phase]:
             raise ValueError("phase does not match goal, asked and step")
-        if self.goal is not None and self.goal.package is None and (self.phase, self.asked) != ("clarifying", "package"):
+        if self.goal is not None and self.goal.package is not None and self.goal.app_name is not None:
+            raise ValueError("goal has both package and app_name")
+        if self.goal is not None and self.goal.package is None and self.goal.app_name is None and (self.phase, self.asked) != ("clarifying", "package"):
             # C2 0.6.0 S9: 입력 package=null은 앱을 되묻는 중에만 온다
             raise ValueError("goal.package is null outside clarifying asked=package")
         return self

@@ -2157,7 +2157,7 @@
     "out_of_scope": null,
     "notices": [
      {
-      "reason": "unsupported_app",
+      "reason": "one_at_a_time",
       "request": "유튜브 틀기"
      }
     ]
@@ -2172,7 +2172,7 @@
     "out_of_scope": null,
     "notices": [
      {
-      "message": "유튜브 틀기는 아직 도와드릴 수 없어요.",
+      "message": "유튜브 틀기는 지금 일을 마친 뒤에 도와드릴게요.",
       "alternative": null
      }
     ]
@@ -2340,28 +2340,27 @@
   "expected": {
    "llm": {
     "kind": "new",
-    "goal": null,
-    "change_target": null,
-    "out_of_scope": {
-     "reason": "unsupported_app",
-     "request": "쿠팡이츠 주문"
+    "goal": {
+     "package": null,
+     "app_name": "쿠팡이츠",
+     "task": "order_food",
+     "slots": {
+      "menu": "피자",
+      "quantity": 1
+     }
     },
+    "change_target": null,
+    "out_of_scope": null,
     "notices": []
    },
    "code": {
-    "status": "out_of_scope",
+    "status": "ready",
     "goal_version": null,
     "changes": [],
     "missing": [],
     "clarify": null,
-    "confirm": null,
-    "out_of_scope": {
-     "message": "쿠팡이츠 주문은 아직 도와드릴 수 없어요.",
-     "alternative": {
-      "package": "com.sampleapp",
-      "task": "order_food"
-     }
-    },
+    "confirm": "쿠팡이츠 음식 주문, 맞으세요? 피자 · 1",
+    "out_of_scope": null,
     "notices": []
    }
   }
@@ -2383,25 +2382,24 @@
   "expected": {
    "llm": {
     "kind": "new",
-    "goal": null,
-    "change_target": null,
-    "out_of_scope": {
-     "reason": "unsupported_app",
-     "request": "택시 부르기"
+    "goal": {
+     "package": null,
+     "app_name": "카카오 T",
+     "task": null,
+     "slots": {}
     },
+    "change_target": null,
+    "out_of_scope": null,
     "notices": []
    },
    "code": {
-    "status": "out_of_scope",
+    "status": "ready",
     "goal_version": null,
     "changes": [],
     "missing": [],
     "clarify": null,
-    "confirm": null,
-    "out_of_scope": {
-     "message": "택시 부르기는 아직 도와드릴 수 없어요.",
-     "alternative": null
-    },
+    "confirm": "카카오 T 열기, 맞으세요?",
+    "out_of_scope": null,
     "notices": []
    }
   }
@@ -2548,25 +2546,24 @@
   "expected": {
    "llm": {
     "kind": "new",
-    "goal": null,
-    "change_target": null,
-    "out_of_scope": {
-     "reason": "unsupported_app",
-     "request": "유튜브 틀기"
+    "goal": {
+     "package": null,
+     "app_name": "YouTube",
+     "task": null,
+     "slots": {}
     },
+    "change_target": null,
+    "out_of_scope": null,
     "notices": []
    },
    "code": {
-    "status": "out_of_scope",
+    "status": "ready",
     "goal_version": null,
     "changes": [],
     "missing": [],
     "clarify": null,
-    "confirm": null,
-    "out_of_scope": {
-     "message": "유튜브 틀기는 아직 도와드릴 수 없어요.",
-     "alternative": null
-    },
+    "confirm": "YouTube 열기, 맞으세요?",
+    "out_of_scope": null,
     "notices": []
    }
   }

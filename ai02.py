@@ -6,6 +6,8 @@ v3.5 = v3.4 + 워크스페이스 기능 명세 AI-02 · AI-03(SFR-016): 앱을 �
 되묻기는 task · package · change_target만 한다(slot 값은 그 화면에서 사용자가 고른다).
 v3.6 = v3.5 + SFR-020: 정책상 하지 않는 일은 unsupported_task, 지원하는 일에 붙은 결제 · 인증 확정은 거절하지 않고 notices.
 v3.7 = v3.6 + 12/22 결정: slot을 되묻는 예시와 필수 · 선택 구분을 없애고, 앱을 물은 답(asked=package) 처리를 더했다.
+앱만 열어 달라는 말은 되묻지 않고(open_only), 목록에 없는 앱은 거절하지 않고 goal.app_name으로 넘긴다(SFR-066).
+이 두 응답은 C2 0.6.2 계약에 아직 없다(app_name은 0.6.5 초안, package가 있는 task=null ready는 초안에도 없음).
 설정 v3.3 = 모든 slot이 선택이다. 말하지 않은 slot 값은 되묻지 않는다.
 """
 import datetime
@@ -59,6 +61,7 @@ SCHEMA = obj(
     kind={"type": "string", "enum": ["new", "add", "modify", "cancel"]},
     goal=nullable(obj(
         package=nullable({"type": "string", "enum": PACKAGES}),
+        app_name=nullable(STR),  # 목록에 없는 앱의 정식 이름. 이때 package는 null
         task=nullable({"type": "string", "enum": TASKS}),
         slots={"type": "array", "items": obj(name=STR, value=STR)},
     )),
@@ -67,6 +70,8 @@ SCHEMA = obj(
     notices={"type": "array", "items": obj(reason={"type": "string", "enum": NOTICE_REASONS}, request=STR)},
     # 일이나 앱이 갈릴 때 LLM이 짐작한 후보(task 또는 package). 응답에는 넣지 않고 clarify.options 계산에만 쓴다
     candidates={"type": "array", "items": {"type": "string", "enum": PACKAGES + TASKS}},
+    # 앱만 열어 달라는 말. task=null이 「할 일이 모호함」과 갈리게 하는 값이라 응답에는 넣지 않는다
+    open_only={"type": "boolean"},
 )
 VALIDATOR = Draft202012Validator(SCHEMA)
 
@@ -75,6 +80,11 @@ def task_slots(package, task):
     """(전체 slot 이름, 필수 slot 이름). 이름 끝 ?는 선택 slot이다"""
     names = APP_TASKS[package][task]
     return [s.rstrip("?") for s in names], [s for s in names if not s.endswith("?")]
+
+
+def app_of(goal):
+    """정해진 앱. 지원 앱은 package, 목록에 없는 앱은 app_name, 못 정했으면 None"""
+    return goal.get("package") or goal.get("app_name")
 
 
 def allowed_slots(goal):
@@ -148,17 +158,18 @@ def check_llm(out, inp):
         raise ValueError("취소 · 범위 밖이면 goal=null이다")
     if kind != "cancel" and not oos and goal is None:
         raise ValueError("범위 안 요청인데 goal=null이다")
-    if kind in ("add", "modify") and goal and goal["package"] is None and (inp["goal"] or {}).get("package") is not None:
+    if goal and goal["app_name"] is not None and (goal["package"] is not None or not 1 <= len(goal["app_name"].strip()) <= 50):
+        raise ValueError("app_name은 package가 null일 때만 1 ~ 50자로 쓴다")
+    if kind in ("add", "modify") and goal and app_of(goal) is None and app_of(inp["goal"] or {}) is not None:
         # 같은 목표를 고치는 중에 이미 정한 앱을 지우면 다시 앱을 묻게 된다(C2 0.6.0 S9, 백엔드 PR #19 리뷰). new는 새 목표라 됨
-        raise ValueError(f"kind={kind}인데 입력 goal의 package를 null로 지웠다")
+        raise ValueError(f"kind={kind}인데 입력 goal의 앱을 null로 지웠다")
     if goal and goal["package"] is not None and goal["task"] is not None:
         if goal["task"] not in APP_TASKS[goal["package"]]:
             raise ValueError("task not in package")
-        names, _ = task_slots(goal["package"], goal["task"])
-        if ct is not None and ct not in names:
-            raise ValueError("change_target not a slot of task")
-    if ct is not None and (kind != "modify" or not goal or goal["package"] is None or goal["task"] is None):
+    if ct is not None and (kind != "modify" or not goal or app_of(goal) is None or goal["task"] is None):
         raise ValueError("change_target은 앱 · task가 정해진 modify에서만 쓴다")
+    if ct is not None and ct not in allowed_slots(goal):
+        raise ValueError("change_target not a slot of task")
     if goal and goal["task"] == "book_ticket":
         check_book_ticket(goal["slots"])
 
@@ -299,6 +310,12 @@ def fmt(v):
 def confirm_text(goal, kind):
     if kind == "cancel":
         return SETTINGS["cancel_confirm"]
+    if goal["task"] is None:
+        return f"{goal['app_name'] or SETTINGS['app_names'][goal['package']].split(' · ')[0]} 열기, 맞으세요?"
+    if goal["package"] is None:
+        # 목록에 없는 앱: 할 일 이름 「배민 음식 주문」에서 맨 앞 앱 이름만 바꿔 쓴다
+        name = next(ts[goal["task"]] for ts in SETTINGS["task_names"].values() if goal["task"] in ts).split(" ", 1)[1]
+        return f"{goal['app_name']} {name}, 맞으세요? {' · '.join(fmt(v) for v in goal['slots'].values() if v is not None)}".strip()
     names, _ = task_slots(goal["package"], goal["task"])
     heard = [fmt(goal["slots"][n]) for n in names if goal["slots"].get(n) is not None]
     template = SETTINGS["confirm"][goal["package"]][goal["task"]]
@@ -339,7 +356,10 @@ def assemble(inp, llm):
         missing = []
     else:
         # SFR-016: 일 · 앱만 되묻는다. 빈 slot은 묻지 않고 그 화면에서 사용자가 고른다(AI-03 ③)
-        missing = [k for k in ("package", "task") if goal[k] is None]  # 앱부터 묻는다(C2 0.6.0 S9 · 예시 ok03 → ok04)
+        missing = ["package"] if app_of(goal) is None else []  # 앱부터 묻는다(C2 0.6.0 S9 · 예시 ok03 → ok04)
+        # 목록에 없는 앱이거나 앱만 열어 달라는 말이면 할 일을 묻지 않는다(12/22 결정)
+        if goal["task"] is None and goal["app_name"] is None and not llm["open_only"]:
+            missing.append("task")
         # change_target 값을 바꾸지 않았으면(새 값을 말하지 않음) 되묻는다(명세 규칙 12)
         if ct and same(goal["slots"].get(ct), inp["goal"]["slots"].get(ct)):
             missing.append(ct)
@@ -353,7 +373,7 @@ def assemble(inp, llm):
         options = options_for(about, goal, llm["candidates"])
         if options:
             clarify["options"] = options
-    same_goal = (inp["goal"] and goal and (inp["goal"]["package"], inp["goal"]["task"]) == (goal["package"], goal["task"]))
+    same_goal = (inp["goal"] and goal and (app_of(inp["goal"]), inp["goal"]["task"]) == (app_of(goal), goal["task"]))
     changes = diff_slots(inp["goal"]["slots"], goal["slots"]) if same_goal and kind != "cancel" and not oos else []
     if status == "ready" and kind in ("add", "modify") and not changes:
         # C2 IntentOutput: ready인 덧붙이기 · 바꾸기는 changes가 1개 이상. AI가 1차, 서버가 다시 검사한다
@@ -379,7 +399,9 @@ def respond(inp, llm, meta):
     return {
         "kind": llm["kind"],
         "status": code["status"],
-        "goal": g and {"package": g["package"], "version": code["goal_version"], "task": g["task"], "slots": g["slots"]},
+        # app_name은 목록에 없는 앱일 때만 넣어, 지원 앱의 응답은 지금 계약과 같게 둔다
+        "goal": g and {"package": g["package"], **({"app_name": g["app_name"]} if g.get("app_name") else {}),
+                       "version": code["goal_version"], "task": g["task"], "slots": g["slots"]},
         "changes": code["changes"],
         "unresolved": [],  # v3.4에서 구현 보류. C2 0.5.0이 필수 키로 둬서 빈 목록으로 보낸다
         "missing": code["missing"],

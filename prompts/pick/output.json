@@ -1,0 +1,25 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["screen_type", "action", "pick", "second", "choose_what", "input_what", "blocked", "done", "confidence", "expect_next"],
+  "properties": {
+    "screen_type": {"type": "string", "enum": ["popup", "loading", "list", "search", "detail", "option", "cart", "form", "confirm", "sensitive", "blocked", "done", "other"]},
+    "action": {"type": "string", "enum": ["TAP", "SCROLL", "WAIT", "PICK_BY_USER", "UNKNOWN", "DONE"]},
+    "pick": {"type": ["integer", "null"]},
+    "second": {"type": ["integer", "null"]},
+    "choose_what": {"type": ["string", "null"]},
+    "input_what": {"type": ["string", "null"]},
+    "blocked": {
+      "anyOf": [
+        {"type": "object", "additionalProperties": false, "required": ["reason"],
+         "properties": {
+           "reason": {"type": "string", "enum": ["sold_out", "closed", "condition_unmet", "out_of_area", "payment_failed", "unknown"]}
+         }},
+        {"type": "null"}
+      ]
+    },
+    "done": {"type": "boolean"},
+    "confidence": {"type": "number"},
+    "expect_next": {"type": ["string", "null"]}
+  }
+}

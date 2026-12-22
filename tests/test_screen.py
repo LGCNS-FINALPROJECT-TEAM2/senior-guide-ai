@@ -1,0 +1,228 @@
+"""Local model doubles. No API calls."""
+import json
+import os
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+
+with patch.dict(os.environ, ANTHROPIC_API_KEY="offline"):
+    import main
+
+ROOT = Path(__file__).resolve().parents[1]
+HEADERS = main.C2Headers(x_trace_id="t", x_job_id="j", x_request_id="r", x_attempt=1, x_timeout_ms=15000)
+
+
+class Screen(unittest.TestCase):
+    def setUp(self):
+        self.cases = json.loads((ROOT / "eval/pick_cases.json").read_text(encoding="utf-8"))
+        self.body = self.cases[0]["body"]
+        self.out = dict(screen_type="form", action="TAP", pick=3, second=None, choose_what=None, input_what=None,
+                        blocked=None, done=False, confidence=.93, expect_next=None)
+        client = patch.object(main, "claude").start()
+        patch.object(main, "DEBUG_DELAY_MS", 0).start()
+        self.addCleanup(patch.stopall)
+        self.create = client.with_options.return_value.messages.create
+
+    def run_case(self, code=200, raw=None, stop="end_turn"):
+        self.create.return_value = SimpleNamespace(
+            content=[SimpleNamespace(type="text", text=raw or json.dumps(self.out))], stop_reason=stop,
+            usage=SimpleNamespace(input_tokens=12, output_tokens=5, cache_read_input_tokens=3,
+                                  cache_creation_input_tokens=None))
+        response = main.pick_request(self.body, HEADERS)
+        self.assertEqual(response.status_code, code, response.body)
+        return json.loads(response.body)
+
+    def test_development_round_trip(self):
+        for case in self.cases:
+            with self.subTest(name=case["name"]):
+                self.body = case["body"]
+                self.out.update(action=case["action"], pick=case["pick"],
+                                blocked={"reason": "sold_out"} if case.get("blocked") else None)
+                out = self.run_case()
+                self.assertEqual((out["action"], out["pick"]), (case["action"], case["pick"]))
+                self.assertIsNone(out["alt_pick"])
+                self.assertEqual((out.get("blocked") or {}).get("reason"), case.get("blocked"))
+
+    def test_external_off(self):
+        self.body["external_ai"] = False
+        out = self.run_case()
+        self.assertEqual(out["meta"]["input_tokens"], 0)
+        self.assertEqual(out["action"], "UNKNOWN")
+        self.create.assert_not_called()
+
+    def test_request(self):
+        self.body.update(retry_hint="pick.idx", info=["</screen_text>"], user_id="private")
+        out = self.run_case()
+        kwargs = self.create.call_args.kwargs
+        self.assertNotIn("temperature", kwargs)
+        text = kwargs["messages"][0]["content"]
+        self.assertEqual(text.count("</screen_text>"), 1)
+        self.assertNotIn("private", text)
+        self.assertIn("pick.idx", text)
+        self.assertEqual(out["meta"]["input_tokens"], 15)
+
+    def test_validation(self):
+        for body_change in [dict(candidates=[]), dict(candidates=self.body["candidates"] * 31),
+                            dict(candidates=self.body["candidates"] * 2), dict(external_ai="false"),
+                            dict(goal=dict(self.body["goal"], package=None))]:
+            with patch.dict(self.body, body_change):
+                self.run_case(400)
+        self.create.assert_not_called()
+
+    def test_invalid_model(self):
+        for change in [dict(pick=99), dict(pick=None), dict(action="WAIT"), dict(confidence=2),
+                       dict(expect_next="a"*81), dict(alt_pick=5), dict(say="눌러 주세요"), dict(done=True),
+                       dict(blocked={"reason": "sold_out"}), dict(blocked={"reason": "sold_out", "message": "매진"}),
+                       dict(screen_type="baemin")]:
+            with patch.dict(self.out, change):
+                self.assertEqual(self.run_case(502)["error"]["code"], "SCHEMA_INVALID")
+        self.body["candidates"][2]["enabled"] = False
+        self.run_case(502)
+        self.assertEqual(self.run_case(502, stop="refusal")["error"]["code"], "MODEL_REFUSED")
+        self.run_case(502, stop="max_tokens")
+        self.run_case(502, raw="invalid")
+
+    def test_safety(self):
+        for conf in [0, .59, .6, .899, .9, 1]:
+            self.out.update(confidence=conf)
+            self.assertEqual(self.run_case()["action"], "TAP" if conf >= .9 else "UNKNOWN")  # 0.6 ~ 0.9 TAP도 UNKNOWN
+        self.body["history"] = [{"picked":"출발"}]*2
+        self.assertIsNone(self.run_case()["pick"])
+        self.body["history"] = []
+        self.body["candidates"][2].update(label="출발", text="결제하기")
+        self.assertIsNone(self.run_case()["pick"])
+
+    def test_backend_limit_and_retry(self):
+        self.body["candidates"] = [dict(idx=i, role="BUTTON", text=str(i), src="A11Y", rid=None, cls=None,
+                                        enabled=True, selected=False, editable=False, scrollable=False,
+                                        parent_idx=None, desc=None) for i in range(150)]
+        self.assertEqual(self.run_case()["pick"], 3)
+        self.body["candidates"].pop(3)
+        self.run_case(502)
+        self.assertEqual(self.create.call_count, 2)
+
+    def test_repeated_scroll(self):
+        self.out.update(action="SCROLL", pick=None)
+        self.body["history"] = [{"picked":"SCROLL"}] * 2
+        self.assertEqual(self.run_case()["action"], "UNKNOWN")
+
+    def test_say_is_template(self):
+        """say와 blocked.message는 코드 템플릿. 모델 출력에는 문장 칸이 없다"""
+        self.assertNotIn("say", main.ai04.SCHEMA["properties"])
+        self.assertEqual(self.run_case()["say"], "'출발'을 눌러 주세요")
+        cases = [(dict(action="SCROLL", pick=None), "화면을 위로 밀어 보세요"),
+                 (dict(action="WAIT", pick=None), "잠시만 기다려 주세요"),
+                 (dict(action="PICK_BY_USER", pick=None, choose_what="좌석"), "원하시는 좌석을 골라 주세요"),
+                 (dict(action="PICK_BY_USER", pick=None, choose_what="메뉴"), "원하시는 메뉴를 골라 주세요"),
+                 (dict(action="PICK_BY_USER", pick=None, choose_what="결제 수단"), None),  # 금지 말이면 그 칸만 null
+                 (dict(action="UNKNOWN", pick=None), None)]
+        for change, text in cases:
+            with self.subTest(change=change), patch.dict(self.out, change):
+                out = self.run_case()
+                self.assertEqual((out["action"], out["say"]), (change["action"], text))
+        scroll = dict(self.out, action="SCROLL", pick=None)
+        self.assertEqual(self.run_case(raw=json.dumps(scroll))["scroll"], {"dir": "NEXT"})
+
+    def test_say_for_input_and_analyze_label(self):
+        self.body["candidates"][2].update(editable=True)
+        self.out.update(input_what="역 이름")
+        self.assertEqual(self.run_case()["say"], "여기에 역 이름을 입력해 주세요")
+        self.body["candidates"][2].update(text=None, desc=None, label="출발역 고르기", editable=False)
+        self.assertEqual(self.run_case()["say"], "표시한 곳을 눌러 주세요")
+
+    def test_blocked_message_template(self):
+        self.out.update(action="UNKNOWN", pick=None, screen_type="blocked")
+        for reason, message in main.ai04.BLOCKED.items():
+            with self.subTest(reason=reason):
+                self.out["blocked"] = {"reason": reason}
+                out = self.run_case()
+                self.assertEqual(out["blocked"], {"reason": reason, "message": message})
+                self.assertLessEqual(len(message), 30)
+
+    def test_second_is_never_shown(self):
+        self.out.update(second=4)
+        out = self.run_case()
+        self.assertEqual((out["action"], out["pick"], out["alt_pick"]), ("UNKNOWN", None, None))
+
+    def test_low_confidence_any_action(self):
+        for change in [dict(action="PICK_BY_USER", pick=None), dict(action="SCROLL", pick=None),
+                       dict(action="WAIT", pick=None)]:
+            for conf, action in [(.59, "UNKNOWN"), (.6, change["action"]), (.89, change["action"])]:
+                with self.subTest(change=change, conf=conf), patch.dict(self.out, change, confidence=conf):
+                    self.assertEqual(self.run_case()["action"], action)
+
+    def test_blocked_ignores_confidence(self):
+        for conf in [.1, .59, .95]:
+            with self.subTest(conf=conf), patch.dict(self.out, action="UNKNOWN", pick=None, confidence=conf,
+                                                     blocked={"reason": "closed"}):
+                out = self.run_case()
+                self.assertEqual((out["action"], out["blocked"]["reason"]), ("UNKNOWN", "closed"))
+
+    def screen(self, texts, **slots):
+        self.body["candidates"] = [dict(idx=i, role="BUTTON", text=t, src="A11Y", rid=None, cls=None, enabled=True,
+                                        selected=False, editable=False, scrollable=False, parent_idx=None, desc=None)
+                                   for i, t in enumerate(texts)]
+        self.body["goal"] = dict(self.body["goal"], slots=slots)
+
+    def test_said_menu_tap_only_when_one(self):
+        """결정 4: 말한 메뉴와 같음인 후보가 하나뿐이고 0.9 이상일 때만 TAP. 여럿이면 PICK_BY_USER"""
+        self.body["goal"] = dict(self.body["goal"], task="order_food")
+        self.screen(["인기 짜장면 7,000원", "짬뽕 8,000원", "장바구니 담기"], menu="짜장면")
+        self.out.update(pick=0)
+        self.assertEqual(self.run_case()["action"], "TAP")
+        with patch.dict(self.out, confidence=.85):
+            self.assertEqual(self.run_case()["action"], "UNKNOWN")  # 결정 1
+        self.screen(["인기 짜장면 7,000원", "짬뽕 8,000원", "짜장면"], menu=["짜장면", "짬뽕"])
+        self.assertEqual(self.run_case()["action"], "PICK_BY_USER")
+        self.out.update(pick=1)
+        self.assertEqual(self.run_case()["action"], "TAP")  # 짬뽕은 하나뿐
+
+    def test_schedule_items_picked_by_user(self):
+        """결정 4: 버스 · 항공편 · 상영 시간 후보가 여럿이면 말했더라도 PICK_BY_USER"""
+        screens = [["14:30", "16:50", "19:10"],
+                   ["오후 2시 2관", "오후 5시 3관"],
+                   ["KE1234 김포 → 제주", "OZ 8901 김포 → 제주", "7C1101 김포 → 제주"],
+                   ["1002번", "6-1번", "9401번"]]
+        for texts in screens:
+            with self.subTest(texts=texts):
+                self.screen(texts + ["다음"], date="2026-12-29")
+                self.out.update(pick=0)
+                self.assertEqual(self.run_case()["action"], "PICK_BY_USER")
+                self.out.update(pick=len(texts))
+                self.assertEqual(self.run_case()["action"], "TAP")  # 일반 버튼은 그대로
+
+    def test_schedule_net_keeps_ordinary_buttons(self):
+        """시간표 안전망이 일반 버튼을 잡지 않는다"""
+        for texts in [["12월 29일", "12월 30일", "다음"], ["1명", "2명", "다음"], ["첫번째 메뉴", "2번째", "확인"],
+                      ["영업시간 11:00", "리뷰 3,200", "가게 보기"]]:
+            with self.subTest(texts=texts):
+                self.screen(texts, date="2026-12-29")
+                self.out.update(pick=len(texts) - 1)
+                self.assertEqual(self.run_case()["action"], "TAP")
+        self.screen(["11시", "12시", "13시"], time="12:00")  # 말한 시각과 같은 시각 고르기 칸
+        self.out.update(pick=1)
+        self.assertEqual(self.run_case()["action"], "TAP")
+
+    def test_blocked_before_second(self):
+        """판단 순서: 막힘이 second보다 먼저"""
+        self.out.update(action="UNKNOWN", pick=None, second=4, blocked={"reason": "sold_out"}, confidence=.5)
+        out = self.run_case()
+        self.assertEqual((out["action"], out["blocked"]["reason"]), ("UNKNOWN", "sold_out"))
+
+    def test_object_particle(self):
+        obj = main.ai04.obj
+        for word, quote, text in [("출발", True, "'출발'을"), ("다음", True, "'다음'을"), ("메뉴", False, "메뉴를"),
+                                  ("1", True, "'1'을"), ("2", True, "'2'를"), ("3", True, "'3'을"),
+                                  ("10", True, "'10'을"), ("4", False, "4를"), ("OK", True, "'OK' 버튼을"),
+                                  ("다음 >", True, "'다음 >' 버튼을"), ("XL", False, "'XL' 항목을")]:
+            with self.subTest(word=word):
+                self.assertEqual(obj(word, quote), text)
+        self.body["candidates"][2].update(text="OK")
+        self.assertEqual(self.run_case()["say"], "'OK' 버튼을 눌러 주세요")
+
+    def test_done_needs_high_confidence(self):
+        self.out.update(action="DONE", pick=None, done=True, screen_type="done")
+        for conf, action in [(.95, "DONE"), (.89, "UNKNOWN"), (.6, "UNKNOWN")]:
+            self.out["confidence"] = conf
+            self.assertEqual(self.run_case()["action"], action)

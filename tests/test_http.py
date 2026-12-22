@@ -24,13 +24,13 @@ def post(endpoint, body, headers=HEADERS):
 
 
 class ExampleReplayTest(unittest.TestCase):
-    def test_pick_matches_c2_example(self):
+    def test_pick_without_external_ai(self):
         body = (EXAMPLES / "ok02-pick-tap.request.json").read_bytes()
-        expected = (EXAMPLES / "ok02-pick-tap.response.json").read_bytes()
+        body = json.dumps(dict(json.loads(body), step=None, external_ai=False)).encode()
         with post("pick", body) as response:
             self.assertEqual(response.status, 200)
             self.assertEqual(response.headers.get_content_type(), "application/json")
-            self.assertEqual(response.read(), expected)
+            self.assertEqual(json.load(response)["action"], "UNKNOWN")
 
     def test_intent_returns_c2_output(self):
         # 실제 모델을 한 번 부른다(.env의 ANTHROPIC_API_KEY 필요)

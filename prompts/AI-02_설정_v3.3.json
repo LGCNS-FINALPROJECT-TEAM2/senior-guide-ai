@@ -1,5 +1,5 @@
 {
- "_설명": "PLT-12 설정 가안 v3.3 = v3.2 + 남은 필수 slot 20개도 선택으로 변경(v3.1 기준 25개 모두 선택, 말하지 않은 slot 값은 되묻지 않는다). 나머지는 v3.2와 같다. 이전 설명: PLT-12 설정 가안 v3.2 = v3.1 + 필수 slot을 선택으로 변경(send_message.message, book_ticket.departure, search_train.departure, cancel_ticket.date · time). 나머지는 v3.1과 같다. 이전 설명: PLT-12 설정 가안 v3.1 = v3.0 + clarify_questions.package(SFR-016 앱 되묻기) + task_names(SFR-019 확인 질문 「{할 일}, 맞으세요? {들은 값}」에 쓰는 할 일 이름. confirm은 값이 다 찬 add · modify 확인 질문). app_tasks · app_names · slot_values는 v2.1과 같다. 나머지는 코드가 C2 응답을 조립할 때 쓰는 템플릿이며 채점하지 않는다",
+ "_설명": "PLT-12 설정 가안 v3.3 = v3.1 기준으로 slot 25개를 모두 선택으로 바꿈(말하지 않은 slot 값은 되묻지 않는다). app_names의 코레일톡에 코레일+ · 코레일 플러스를 더함. 나머지는 v3.1과 같다. 이전 설명: PLT-12 설정 가안 v3.1 = v3.0 + clarify_questions.package(SFR-016 앱 되묻기) + task_names(SFR-019 확인 질문 「{할 일}, 맞으세요? {들은 값}」에 쓰는 할 일 이름. confirm은 값이 다 찬 add · modify 확인 질문). app_tasks · app_names · slot_values는 v2.1과 같다. 나머지는 코드가 C2 응답을 조립할 때 쓰는 템플릿이며 채점하지 않는다",
  "app_tasks": {
   "com.kakao.talk": {
    "send_message": [
@@ -115,7 +115,7 @@
  "app_names": {
   "com.kakao.talk": "카카오톡 · 카톡 · 노란 거",
   "com.sampleapp": "배달의민족 · 배민",
-  "com.korail.talk": "코레일톡 · 코레일",
+  "com.korail.talk": "코레일톡 · 코레일 · 코레일+ · 코레일 플러스",
   "com.coupang.mobile": "쿠팡",
   "com.netflix.mediaclient": "넷플릭스"
  },

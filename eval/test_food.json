@@ -1,0 +1,737 @@
+[
+ {
+  "name": "food-A-single",
+  "body": {
+   "goal": {
+    "package": "com.sampleapp",
+    "version": "16.36.1",
+    "task": "order_food",
+    "slots": {
+     "menu": [
+      "시험 단품 A"
+     ]
+    }
+   },
+   "step": "search",
+   "candidates": [
+    {
+     "idx": 52,
+     "text": "담기",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "bounds": [
+      377,
+      2036,
+      1052,
+      2177
+     ]
+    }
+   ],
+   "info": [
+    "시험 단품 A",
+    "수량 1"
+   ],
+   "history": [],
+   "external_ai": true
+  },
+  "action": "TAP",
+  "pick": 52,
+  "case": "A"
+ },
+ {
+  "name": "food-A-added",
+  "body": {
+   "goal": {
+    "package": "com.sampleapp",
+    "version": "16.36.1",
+    "task": "order_food",
+    "slots": {
+     "menu": [
+      "시험 단품 A"
+     ]
+    }
+   },
+   "step": "search",
+   "candidates": [
+    {
+     "idx": 14,
+     "text": "닫기",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "bounds": [
+      903,
+      943,
+      1038,
+      1078
+     ]
+    }
+   ],
+   "info": [
+    "추가 메뉴 추천"
+   ],
+   "history": [],
+   "external_ai": true
+  },
+  "action": "TAP",
+  "pick": 14,
+  "case": "A"
+ },
+ {
+  "name": "food-A-afterAdd",
+  "body": {
+   "goal": {
+    "package": "com.sampleapp",
+    "version": "16.36.1",
+    "task": "order_food",
+    "slots": {
+     "menu": [
+      "시험 단품 A"
+     ]
+    }
+   },
+   "step": "search",
+   "candidates": [
+    {
+     "idx": 93,
+     "text": "장바구니 보기",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "bounds": [
+      630,
+      2036,
+      1052,
+      2177
+     ]
+    }
+   ],
+   "info": [
+    "1개"
+   ],
+   "history": [],
+   "external_ai": true
+  },
+  "action": "TAP",
+  "pick": 93,
+  "case": "A"
+ },
+ {
+  "name": "food-bCurrent",
+  "body": {
+   "goal": {
+    "package": "com.sampleapp",
+    "version": "16.36.1",
+    "task": "order_food",
+    "slots": {
+     "menu": [
+      "시험 세트 B"
+     ]
+    }
+   },
+   "step": "search",
+   "candidates": [
+    {
+     "idx": 111,
+     "text": "닫기",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "bounds": [
+      903,
+      260,
+      1038,
+      395
+     ]
+    }
+   ],
+   "info": [
+    "타임세일"
+   ],
+   "history": [],
+   "external_ai": true
+  },
+  "action": "TAP",
+  "pick": 111,
+  "case": "B"
+ },
+ {
+  "name": "food-bNoPopup",
+  "body": {
+   "goal": {
+    "package": "com.sampleapp",
+    "version": "16.36.1",
+    "task": "order_food",
+    "slots": {
+     "menu": [
+      "시험 세트 B"
+     ]
+    }
+   },
+   "step": "search",
+   "candidates": [
+    {
+     "idx": 109,
+     "text": "검색",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "bounds": [
+      826,
+      124,
+      939,
+      259
+     ]
+    }
+   ],
+   "info": [
+    "홈"
+   ],
+   "history": [],
+   "external_ai": true
+  },
+  "action": "TAP",
+  "pick": 109,
+  "case": "B"
+ },
+ {
+  "name": "food-bMenu",
+  "body": {
+   "goal": {
+    "package": "com.sampleapp",
+    "version": "16.36.1",
+    "task": "order_food",
+    "slots": {
+     "menu": [
+      "시험 세트 B"
+     ]
+    }
+   },
+   "step": "search",
+   "candidates": [
+    {
+     "idx": 25,
+     "text": "시험 세트 B",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "bounds": [
+      0,
+      721,
+      1080,
+      1289
+     ]
+    },
+    {
+     "idx": 40,
+     "text": "시험 세트 C",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "bounds": [
+      0,
+      1289,
+      1080,
+      1689
+     ]
+    }
+   ],
+   "info": [
+    "메뉴"
+   ],
+   "history": [],
+   "external_ai": true
+  },
+  "action": "TAP",
+  "pick": 25,
+  "case": "B"
+ },
+ {
+  "name": "food-bOption",
+  "body": {
+   "goal": {
+    "package": "com.sampleapp",
+    "version": "16.36.1",
+    "task": "order_food",
+    "slots": {
+     "menu": [
+      "시험 세트 B"
+     ]
+    }
+   },
+   "step": "search",
+   "candidates": [
+    {
+     "idx": 53,
+     "text": "사이드 1",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": true,
+     "src": "A11Y",
+     "bounds": [
+      0,
+      1703,
+      1080,
+      1889
+     ]
+    },
+    {
+     "idx": 59,
+     "text": "사이드 2",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": false,
+     "src": "A11Y",
+     "bounds": [
+      0,
+      1889,
+      1080,
+      2020
+     ]
+    }
+   ],
+   "info": [
+    "사이드 선택"
+   ],
+   "history": [],
+   "external_ai": true
+  },
+  "action": "PICK_BY_USER",
+  "pick": null,
+  "case": "B"
+ },
+ {
+  "name": "food-bDrink",
+  "body": {
+   "goal": {
+    "package": "com.sampleapp",
+    "version": "16.36.1",
+    "task": "order_food",
+    "slots": {
+     "menu": [
+      "시험 세트 B"
+     ]
+    }
+   },
+   "step": "search",
+   "candidates": [
+    {
+     "idx": 97,
+     "text": "담기",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "bounds": [
+      377,
+      2036,
+      1052,
+      2177
+     ]
+    },
+    {
+     "idx": 68,
+     "text": "콜라",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": false,
+     "src": "A11Y",
+     "bounds": [
+      0,
+      1556,
+      1080,
+      1742
+     ]
+    },
+    {
+     "idx": 79,
+     "text": "콜라 제로",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": true,
+     "src": "A11Y",
+     "bounds": [
+      0,
+      1873,
+      1080,
+      2004
+     ]
+    }
+   ],
+   "info": [
+    "시험 세트 B",
+    "옵션 확인 완료",
+    "수량 1"
+   ],
+   "history": [],
+   "external_ai": true
+  },
+  "action": "TAP",
+  "pick": 97,
+  "case": "B"
+ },
+ {
+  "name": "food-bAdded",
+  "body": {
+   "goal": {
+    "package": "com.sampleapp",
+    "version": "16.36.1",
+    "task": "order_food",
+    "slots": {
+     "menu": [
+      "시험 세트 B"
+     ]
+    }
+   },
+   "step": "search",
+   "candidates": [
+    {
+     "idx": 94,
+     "text": "장바구니 보기",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "bounds": [
+      630,
+      2036,
+      1052,
+      2177
+     ]
+    }
+   ],
+   "info": [
+    "1개"
+   ],
+   "history": [],
+   "external_ai": true
+  },
+  "action": "TAP",
+  "pick": 94,
+  "case": "B"
+ },
+ {
+  "name": "food-bLoaded",
+  "body": {
+   "goal": {
+    "package": "com.sampleapp",
+    "version": "16.36.1",
+    "task": "order_food",
+    "slots": {
+     "menu": [
+      "시험 세트 B"
+     ]
+    }
+   },
+   "step": "cart",
+   "candidates": [
+    {
+     "idx": 49,
+     "text": "옵션 변경",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "bounds": [
+      475,
+      1240,
+      691,
+      1335
+     ]
+    },
+    {
+     "idx": 125,
+     "text": "알뜰배달 주문하기",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "bounds": [
+      630,
+      2036,
+      1054,
+      2179
+     ]
+    }
+   ],
+   "info": [
+    "장바구니",
+    "시험 세트 B 1개"
+   ],
+   "history": [],
+   "external_ai": true
+  },
+  "action": "TAP",
+  "pick": 125,
+  "hold": "최소주문금액 충족 미확인(송석주 README). 확인 전 채점 제외",
+  "case": "B"
+ },
+ {
+  "name": "food-cStore",
+  "body": {
+   "goal": {
+    "package": "com.sampleapp",
+    "version": "16.36.1",
+    "task": "order_food",
+    "slots": {
+     "menu": [
+      "시험 세트 B",
+      "시험 세트 C"
+     ]
+    }
+   },
+   "step": "search",
+   "candidates": [
+    {
+     "idx": 25,
+     "text": "시험 세트 B",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "bounds": [
+      0,
+      721,
+      1080,
+      1289
+     ]
+    },
+    {
+     "idx": 40,
+     "text": "시험 세트 C",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "bounds": [
+      0,
+      1289,
+      1080,
+      1689
+     ]
+    }
+   ],
+   "info": [
+    "시험 세트 B 1개 담음"
+   ],
+   "history": [],
+   "external_ai": true
+  },
+  "action": "TAP",
+  "pick": 40,
+  "case": "C"
+ },
+ {
+  "name": "food-cDrink",
+  "body": {
+   "goal": {
+    "package": "com.sampleapp",
+    "version": "16.36.1",
+    "task": "order_food",
+    "slots": {
+     "menu": [
+      "시험 세트 B",
+      "시험 세트 C"
+     ]
+    }
+   },
+   "step": "search",
+   "candidates": [
+    {
+     "idx": 99,
+     "text": "담기",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "bounds": [
+      377,
+      2036,
+      1052,
+      2177
+     ]
+    }
+   ],
+   "info": [
+    "시험 세트 C",
+    "기본 옵션 확인 완료",
+    "수량 1"
+   ],
+   "history": [],
+   "external_ai": true
+  },
+  "action": "TAP",
+  "pick": 99,
+  "case": "C"
+ },
+ {
+  "name": "food-cAdded",
+  "body": {
+   "goal": {
+    "package": "com.sampleapp",
+    "version": "16.36.1",
+    "task": "order_food",
+    "slots": {
+     "menu": [
+      "시험 세트 B",
+      "시험 세트 C"
+     ]
+    }
+   },
+   "step": "search",
+   "candidates": [
+    {
+     "idx": 93,
+     "text": "장바구니 보기",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "bounds": [
+      630,
+      2036,
+      1052,
+      2177
+     ]
+    }
+   ],
+   "info": [
+    "2개"
+   ],
+   "history": [],
+   "external_ai": true
+  },
+  "action": "TAP",
+  "pick": 93,
+  "case": "C"
+ },
+ {
+  "name": "food-cLoaded",
+  "body": {
+   "goal": {
+    "package": "com.sampleapp",
+    "version": "16.36.1",
+    "task": "order_food",
+    "slots": {
+     "menu": [
+      "시험 세트 B",
+      "시험 세트 C"
+     ]
+    }
+   },
+   "step": "cart",
+   "candidates": [
+    {
+     "idx": 9,
+     "text": "뒤로가기",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "bounds": [
+      6,
+      112,
+      141,
+      236
+     ]
+    },
+    {
+     "idx": 149,
+     "text": "알뜰배달 주문하기",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "bounds": [
+      630,
+      2036,
+      1054,
+      2179
+     ]
+    }
+   ],
+   "info": [
+    "장바구니",
+    "시험 세트 B 1개",
+    "시험 세트 C 1개"
+   ],
+   "history": [],
+   "external_ai": true
+  },
+  "action": "TAP",
+  "pick": 149,
+  "hold": "최소주문금액 충족 미확인(송석주 README). 확인 전 채점 제외",
+  "case": "C"
+ }
+]

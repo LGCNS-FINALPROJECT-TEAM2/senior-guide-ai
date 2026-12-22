@@ -38,6 +38,54 @@ function isProtectedPath(path) {
   );
 }
 
+// Only literal README commands qualify. Inspect text, never resolve or open files.
+function isEnvName(name) {
+  return /^(?:\.\/)?\.env(?:\.[a-zA-Z0-9_-]+)*$/.test(name) &&
+    !/\.(?:pem|key|p12|pfx|jks|keystore)$/i.test(name);
+}
+
+const composeActions = new Set(["up", "down", "start", "stop", "restart", "ps", "logs", "build", "pull"]);
+
+function isEnvCommand(command) {
+  const words = command.trim().split(/[ \t]+/);
+  if (words[0] === "cp") {
+    // PowerShell aliases cp to Copy-Item, where -n has different semantics.
+    return tool === "Bash" && words.length === 4 && words[1] === "-n" &&
+      isEnvName(words[3]) && words[2] === words[3] + ".example";
+  }
+
+  if (words[0] !== "docker" || words[1] !== "compose") return false;
+  let hasEnv = false;
+  let i = 2;
+  while (words[i]?.startsWith("-")) {
+    const flag = words[i++];
+    if (flag === "--env-file" || flag.startsWith("--env-file=")) {
+      const file = flag === "--env-file" ? words[i++] : flag.slice("--env-file=".length);
+      if (hasEnv || !isEnvName(file)) return false;
+      hasEnv = true;
+    } else if (flag === "-f" || flag === "--file") {
+      const file = words[i++];
+      if (!/^(?:\.\/)?[\w.-]+\.ya?ml$/.test(file) || isProtectedPath(file)) return false;
+    } else if (flag === "-p" || flag === "--project-name") {
+      const project = words[i++];
+      if (!/^[a-z0-9][a-z0-9_-]*$/.test(project ?? "") || isProtectedPath(project)) return false;
+    } else {
+      return false;
+    }
+  }
+  const action = words[i++];
+  if (!hasEnv || !composeActions.has(action)) return false;
+  return words.slice(i).every(word =>
+    (action === "up" && ["--build", "--wait", "-d", "--detach"].includes(word)) ||
+    (/^[a-zA-Z0-9_][\w.-]*$/.test(word) && !isProtectedPath(word))
+  );
+}
+
+function isEnvSequence(command) {
+  // Reject quoting, redirection, substitution and mixed shell statements.
+  return !/[^a-zA-Z0-9_./=& \t-]/.test(command) && command.split("&&").every(isEnvCommand);
+}
+
 const paths = [args.file_path, args.path, args.notebook_path];
 if (tool === "Grep") paths.push(args.glob);
 if (tool === "Glob") paths.push(args.pattern);
@@ -60,7 +108,8 @@ if (tool === "Bash" || tool === "PowerShell") {
 
   // Inspect command text only. The hook never executes this command or opens its files.
   const tokens = args.command.matchAll(/"([^"\r\n]*)"|'([^'\r\n]*)'|([^\s"'=;|&<>()]+)/g);
-  if (Array.from(tokens, (token) => token[1] ?? token[2] ?? token[3]).some(isProtectedPath)) {
+  const pathsInCommand = Array.from(tokens, token => token[1] ?? token[2] ?? token[3]);
+  if (pathsInCommand.some(isProtectedPath) && !isEnvSequence(args.command)) {
     block("명령에 비밀값 파일이나 폴더가 들어 있습니다");
   }
 

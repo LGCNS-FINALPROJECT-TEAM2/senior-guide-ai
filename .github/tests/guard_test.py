@@ -31,6 +31,53 @@ cases = [
     (0, "Grep", {"pattern": "KEY", "glob": "*.java"}),
 ]
 
+# 12/09 백엔드 README 명령을 실행하지 않고 훅 입력으로만 검사한다.
+copy_example = "cp -n .env.spring.example .env.spring"
+compose = "docker compose --env-file .env.spring -f compose.spring.yaml "
+up = compose + "up --build --wait"
+down = compose + "down"
+cases.extend([
+    (0, "Bash", {"command": copy_example}),
+    (0, "Bash", {"command": up}),
+    (0, "Bash", {"command": down}),
+    (0, "Bash", {"command": up + " && " + down}),
+    (2, "Bash", {"command": "cp -n .env.spring.example .env.local"}),
+    (2, "Bash", {"command": up + " && cat .env.spring"}),
+])
+cases.extend((2, "Bash", {"command": compose + action})
+             for action in ("config", "convert", "exec", "run", "cp"))
+
+cases.extend((0, "Bash", {"command": compose + action})
+             for action in ("start", "stop", "restart", "ps", "logs", "build", "pull"))
+cases.extend([
+    (0, "Bash", {"command": "cp -n .env.example .env"}),
+    (0, "Bash", {"command": "docker compose --env-file .env.ai ps"}),
+    (0, "Bash", {"command": "docker compose -p demo --env-file=.env.spring -f compose.yaml logs guide"}),
+    (0, "Bash", {"command": copy_example + " && " + up}),
+    (2, "Bash", {"command": "cp -n .env.spring .env.spring.example"}),
+    (2, "Bash", {"command": "cp -n secrets/.env.example secrets/.env"}),
+    (2, "Bash", {"command": "cp -n demo.key.example demo.key"}),
+    (2, "Bash", {"command": copy_example + " > .env"}),
+    (2, "Bash", {"command": "cat .env.spring && " + down}),
+    (2, "Bash", {"command": up + " | cat .env.spring"}),
+    (2, "Bash", {"command": down + "; cat .env.spring"}),
+    (2, "Bash", {"command": up + "\ncat .env.spring"}),
+    (2, "Bash", {"command": compose + "logs $(cat .env.spring)"}),
+    (2, "Bash", {"command": "docker compose --env-file secrets/.env up"}),
+    (2, "Bash", {"command": "docker compose --env-file .env.private.key up"}),
+    (2, "Bash", {"command": "docker compose --env-file .env -p id_rsa ps"}),
+    (2, "Bash", {"command": "docker compose --env-file .env -f .env.spring up"}),
+    (2, "Bash", {"command": "docker compose --env-file .env --env-file .env.dev ps"}),
+    (2, "Bash", {"command": compose + "config --quiet && " + down}),
+    (2, "Bash", {"command": compose + "run app ps"}),
+    (2, "Bash", {"command": compose + "logs .env.spring"}),
+    (2, "Bash", {"command": compose + "up --build id_rsa"}),
+    (2, "Bash", {"command": compose + "up --build private.key"}),
+    (2, "Bash", {"command": compose + "down --volumes"}),
+    (2, "PowerShell", {"command": copy_example}),
+    (0, "PowerShell", {"command": down}),
+])
+
 cases.extend([
     (0, "Bash", {"command": "git push origin test/3.7.1.3-android-check"}),
     (0, "Bash", {"command": "git push origin test/3.7.1.3-1-startup"}),

@@ -22,6 +22,10 @@ TEXT = {"label", "text", "desc", "rid", "cls", "does", "display"}
 SCHEDULE = re.compile(r"\d{1,2}:\d{2}|(?:오전|오후)\s*\d{1,2}\s*시|(?<![A-Za-z0-9])(?:[A-Z]{2}|[A-Z]\d|\d[A-Z])\s?\d{2,4}(?!\d)"
                       r"|(?<!\d)\d{1,4}(?:-\d{1,2})?번(?!째)")
 
+# 말한 메뉴가 화면에 있어도 TAP으로 두는 기능 버튼(소유자 결정 12/22). 닫기 등은 pick_match.POPUP으로 본다
+# shortcut: 글자로만 가려서 「라면 담기」처럼 다른 메뉴 이름이 붙은 버튼도 통과한다. 버튼 종류가 후보에 오면 그 값으로 바꾼다
+FUNCTION = re.compile(r"담기|장바구니|검색|뒤로|이전|다음|확인|더보기")
+
 
 def unknown(confidence=0):
     return dict(action="UNKNOWN", pick=None, scroll=None, say=None, confidence=confidence, alt_pick=None)
@@ -114,8 +118,8 @@ def finish(raw, candidates, body):
             value = next(v for v in menus if _match(v, c["display"]))
             if sum(_match(value, o["display"]) for o in candidates) > 1:
                 return dict(unknown(), action="PICK_BY_USER", say=say("PICK_BY_USER"))
-        # 말한 메뉴와 같음인 칸을 두고 다른 칸을 골랐거나, 고른 칸이 말한 메뉴를 포함만 하면(김밥 → 참치김밥) 사용자가 고른다
-        elif (any("menu" in o["matches"] for o in candidates)
+        # 말한 메뉴와 같음인 칸을 두고 기능 버튼이 아닌 다른 칸을 골랐거나, 고른 칸이 말한 메뉴를 포함만 하면(김밥 → 참치김밥) 사용자가 고른다
+        elif (not (c["popup"] or FUNCTION.search(c["display"])) and any("menu" in o["matches"] for o in candidates)
               or any(isinstance(v, str) and _plain(v) and _plain(v) in _plain(c["display"]) for v in menus)):
             return dict(unknown(), action="PICK_BY_USER", say=say("PICK_BY_USER"))
         if sum(other["display"] == c["display"] for other in candidates) > 1:

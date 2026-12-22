@@ -656,17 +656,12 @@
     "notices": []
    },
    "code": {
-    "status": "clarify",
+    "status": "ready",
     "goal_version": null,
     "changes": [],
-    "missing": [
-     "recipient"
-    ],
-    "clarify": {
-     "about": "recipient",
-     "question": "누구에게 보내실까요?"
-    },
-    "confirm": null,
+    "missing": [],
+    "clarify": null,
+    "confirm": "카카오톡 사진 보내기, 맞으세요?",
     "out_of_scope": null,
     "notices": []
    }
@@ -743,18 +738,12 @@
     "notices": []
    },
    "code": {
-    "status": "clarify",
+    "status": "ready",
     "goal_version": null,
     "changes": [],
-    "missing": [
-     "departure",
-     "date"
-    ],
-    "clarify": {
-     "about": "departure",
-     "question": "어느 역에서 출발하실까요?"
-    },
-    "confirm": null,
+    "missing": [],
+    "clarify": null,
+    "confirm": "코레일 기차표 예매, 맞으세요? 부산",
     "out_of_scope": null,
     "notices": []
    }
@@ -787,17 +776,12 @@
     "notices": []
    },
    "code": {
-    "status": "clarify",
+    "status": "ready",
     "goal_version": null,
     "changes": [],
-    "missing": [
-     "menu"
-    ],
-    "clarify": {
-     "about": "menu",
-     "question": "무엇을 시키실까요?"
-    },
-    "confirm": null,
+    "missing": [],
+    "clarify": null,
+    "confirm": "배민 음식 주문, 맞으세요?",
     "out_of_scope": null,
     "notices": []
    }
@@ -832,17 +816,12 @@
     "notices": []
    },
    "code": {
-    "status": "clarify",
+    "status": "ready",
     "goal_version": null,
     "changes": [],
-    "missing": [
-     "title"
-    ],
-    "clarify": {
-     "about": "title",
-     "question": "어떤 드라마를 트실까요?"
-    },
-    "confirm": null,
+    "missing": [],
+    "clarify": null,
+    "confirm": "넷플릭스 작품 틀기, 맞으세요? 3",
     "out_of_scope": null,
     "notices": []
    }
@@ -902,7 +881,7 @@
  {
   "id": "S22",
   "group": "C",
-  "title": "답했는데 아직 남음 (S18 이어서)",
+  "title": "출발역 답, 날짜는 말하지 않아 되묻지 않음 (S18 이어서)",
   "level": "하",
   "scored": true,
   "input": {
@@ -936,7 +915,7 @@
     "notices": []
    },
    "code": {
-    "status": "clarify",
+    "status": "ready",
     "goal_version": null,
     "changes": [
      {
@@ -945,14 +924,9 @@
       "value": "서울역"
      }
     ],
-    "missing": [
-     "date"
-    ],
-    "clarify": {
-     "about": "date",
-     "question": "언제 가실까요?"
-    },
-    "confirm": null,
+    "missing": [],
+    "clarify": null,
+    "confirm": "코레일 기차표 예매, 맞으세요? 서울역 · 부산",
     "out_of_scope": null,
     "notices": []
    }
@@ -1114,7 +1088,7 @@
     "notices": []
    },
    "code": {
-    "status": "clarify",
+    "status": "ready",
     "goal_version": null,
     "changes": [
      {
@@ -1128,14 +1102,9 @@
       "value": "15:00"
      }
     ],
-    "missing": [
-     "departure"
-    ],
-    "clarify": {
-     "about": "departure",
-     "question": "어느 역에서 출발하실까요?"
-    },
-    "confirm": null,
+    "missing": [],
+    "clarify": null,
+    "confirm": "코레일 기차표 예매, 맞으세요? 부산 · 11월 29일 · 15시",
     "out_of_scope": null,
     "notices": []
    }
@@ -2007,17 +1976,12 @@
     "notices": []
    },
    "code": {
-    "status": "clarify",
+    "status": "ready",
     "goal_version": null,
     "changes": [],
-    "missing": [
-     "departure"
-    ],
-    "clarify": {
-     "about": "departure",
-     "question": "어느 역에서 출발하실까요?"
-    },
-    "confirm": null,
+    "missing": [],
+    "clarify": null,
+    "confirm": "코레일 기차표 예매, 맞으세요? 부산 · 11월 29일 · 15시",
     "out_of_scope": null,
     "notices": []
    }
@@ -2157,7 +2121,7 @@
     "out_of_scope": null,
     "notices": [
      {
-      "reason": "one_at_a_time",
+      "reason": "unsupported_app",
       "request": "유튜브 틀기"
      }
     ]
@@ -2172,7 +2136,7 @@
     "out_of_scope": null,
     "notices": [
      {
-      "message": "유튜브 틀기는 지금 일을 마친 뒤에 도와드릴게요.",
+      "message": "유튜브 틀기는 아직 도와드릴 수 없어요.",
       "alternative": null
      }
     ]
@@ -2182,7 +2146,7 @@
  {
   "id": "S45",
   "group": "G",
-  "title": "되묻기 + 알림 같이",
+  "title": "말하지 않은 값 + 알림 같이",
   "level": "상",
   "scored": true,
   "input": {
@@ -2211,19 +2175,12 @@
     ]
    },
    "code": {
-    "status": "clarify",
+    "status": "ready",
     "goal_version": null,
     "changes": [],
-    "missing": [
-     "departure",
-     "arrival",
-     "date"
-    ],
-    "clarify": {
-     "about": "departure",
-     "question": "어느 역에서 출발하실까요?"
-    },
-    "confirm": null,
+    "missing": [],
+    "clarify": null,
+    "confirm": "코레일 기차표 예매, 맞으세요?",
     "out_of_scope": null,
     "notices": [
      {
@@ -2340,27 +2297,28 @@
   "expected": {
    "llm": {
     "kind": "new",
-    "goal": {
-     "package": null,
-     "app_name": "쿠팡이츠",
-     "task": "order_food",
-     "slots": {
-      "menu": "피자",
-      "quantity": 1
-     }
-    },
+    "goal": null,
     "change_target": null,
-    "out_of_scope": null,
+    "out_of_scope": {
+     "reason": "unsupported_app",
+     "request": "쿠팡이츠 주문"
+    },
     "notices": []
    },
    "code": {
-    "status": "ready",
+    "status": "out_of_scope",
     "goal_version": null,
     "changes": [],
     "missing": [],
     "clarify": null,
-    "confirm": "쿠팡이츠 음식 주문, 맞으세요? 피자 · 1",
-    "out_of_scope": null,
+    "confirm": null,
+    "out_of_scope": {
+     "message": "쿠팡이츠 주문은 아직 도와드릴 수 없어요.",
+     "alternative": {
+      "package": "com.sampleapp",
+      "task": "order_food"
+     }
+    },
     "notices": []
    }
   }
@@ -2382,24 +2340,25 @@
   "expected": {
    "llm": {
     "kind": "new",
-    "goal": {
-     "package": null,
-     "app_name": "카카오 T",
-     "task": null,
-     "slots": {}
-    },
+    "goal": null,
     "change_target": null,
-    "out_of_scope": null,
+    "out_of_scope": {
+     "reason": "unsupported_app",
+     "request": "택시 부르기"
+    },
     "notices": []
    },
    "code": {
-    "status": "ready",
+    "status": "out_of_scope",
     "goal_version": null,
     "changes": [],
     "missing": [],
     "clarify": null,
-    "confirm": "카카오 T 열기, 맞으세요?",
-    "out_of_scope": null,
+    "confirm": null,
+    "out_of_scope": {
+     "message": "택시 부르기는 아직 도와드릴 수 없어요.",
+     "alternative": null
+    },
     "notices": []
    }
   }
@@ -2546,24 +2505,25 @@
   "expected": {
    "llm": {
     "kind": "new",
-    "goal": {
-     "package": null,
-     "app_name": "YouTube",
-     "task": null,
-     "slots": {}
-    },
+    "goal": null,
     "change_target": null,
-    "out_of_scope": null,
+    "out_of_scope": {
+     "reason": "unsupported_app",
+     "request": "유튜브 틀기"
+    },
     "notices": []
    },
    "code": {
-    "status": "ready",
+    "status": "out_of_scope",
     "goal_version": null,
     "changes": [],
     "missing": [],
     "clarify": null,
-    "confirm": "YouTube 열기, 맞으세요?",
-    "out_of_scope": null,
+    "confirm": null,
+    "out_of_scope": {
+     "message": "유튜브 틀기는 아직 도와드릴 수 없어요.",
+     "alternative": null
+    },
     "notices": []
    }
   }

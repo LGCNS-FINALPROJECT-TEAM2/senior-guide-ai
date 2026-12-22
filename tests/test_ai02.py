@@ -7,7 +7,7 @@ from jsonschema import ValidationError
 
 import ai02
 
-SCENARIOS = json.loads(Path(__file__).with_name("AI-02_시나리오_v0.5.json").read_text(encoding="utf-8"))
+SCENARIOS = json.loads(Path(__file__).with_name("AI-02_시나리오_v0.6.json").read_text(encoding="utf-8"))
 INPUTS = {p: next(s["input"] for s in SCENARIOS if s["input"]["phase"] == p) for p in ("idle", "clarifying", "guiding")}
 C2_KEYS = {"kind", "status", "goal", "changes", "unresolved", "missing", "clarify", "confirm", "out_of_scope", "notices", "meta"}
 META = {"latency_ms": 0, "input_tokens": 0, "output_tokens": 0}
@@ -44,8 +44,7 @@ class ScenarioTest(unittest.TestCase):
                 llm = ai02.finish(to_wire(sc["expected"]["llm"]), inp)
                 self.assertEqual(llm["fixes"], [])
                 code = ai02.assemble(inp, llm)
-                # 시나리오 v0.5 정답은 필수 slot도 되물었다. SFR-016부터는 일 · 앱 · change_target만 남는다
-                want = [m for m in e["missing"] if m in ("task", "package", llm["change_target"])]
+                want = e["missing"]
                 self.assertEqual(sorted(code["missing"]), sorted(want))
                 self.assertEqual(code["status"], "out_of_scope" if llm["out_of_scope"] else "clarify" if want else "ready")
                 self.assertEqual(code["clarify"] is None, not want)

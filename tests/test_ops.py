@@ -37,7 +37,7 @@ class HealthTest(unittest.TestCase):
 class BusyTest(unittest.TestCase):
     # 모델을 부르지 않는 /pick으로 한도를 시험한다(intent와 같은 run_limited를 쓴다)
     def test_third_concurrent_request_is_busy(self):
-        body = (EXAMPLES / "ok02-pick-tap.request.json").read_bytes()
+        body = json.dumps(dict(json.loads((EXAMPLES / "ok02-pick-tap.request.json").read_bytes()), external_ai=False)).encode()
 
         def call(_):
             try:
@@ -57,7 +57,7 @@ class BusyTest(unittest.TestCase):
         self.assertTrue(busy["retryable"])
 
     def test_malformed_request_is_400_when_limit_is_full(self):
-        good = (EXAMPLES / "ok02-pick-tap.request.json").read_bytes()
+        good = json.dumps(dict(json.loads((EXAMPLES / "ok02-pick-tap.request.json").read_bytes()), external_ai=False)).encode()
         bad = json.loads(good)
         bad["candidates"] = []
 

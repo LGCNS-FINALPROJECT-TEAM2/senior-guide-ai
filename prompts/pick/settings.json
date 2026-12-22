@@ -1,0 +1,45 @@
+{
+  "low": 0.6,
+  "high": 0.9,
+  "endings": {
+    "담은 목록에 목표 상품이 있음": [
+      "add_to_cart",
+      "add_to_list"
+    ],
+    "결제 후 발권이나 주문이 완료됨": [
+      "book_ticket",
+      "buy_product",
+      "order_food",
+      "reorder"
+    ],
+    "보낸 목록에 방금 보낸 항목이 있음": [
+      "send_message",
+      "send_photo",
+      "send_gift"
+    ],
+    "목표에 맞는 검색 결과 또는 상세 화면": [
+      "search_train",
+      "search_product",
+      "search_content",
+      "check_ticket",
+      "track_order",
+      "track_delivery",
+      "read_messages"
+    ],
+    "취소, 변경, 반품 또는 등록이 완료됨": [
+      "cancel_ticket",
+      "change_ticket",
+      "cancel_order",
+      "return_product",
+      "change_subtitle",
+      "switch_profile",
+      "write_review"
+    ],
+    "통화 또는 재생 시작": [
+      "video_call",
+      "voice_call",
+      "play_content",
+      "resume_watching"
+    ]
+  }
+}

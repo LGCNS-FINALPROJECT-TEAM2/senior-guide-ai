@@ -5,7 +5,7 @@
 v3.5 = v3.4 + 워크스페이스 기능 명세 AI-02 · AI-03(SFR-016): 앱을 못 정하면 package=null,
 되묻기는 task · package · change_target만 한다(slot 값은 그 화면에서 사용자가 고른다).
 v3.6 = v3.5 + SFR-020: 정책상 하지 않는 일은 unsupported_task, 지원하는 일에 붙은 결제 · 인증 확정은 거절하지 않고 notices.
-v3.7 = v3.6과 프롬프트 본문이 같다. 버전 표기만 올렸다.
+v3.7 = v3.6 + 12/22 결정: slot을 되묻는 예시와 필수 · 선택 구분을 없애고, 앱을 물은 답(asked=package) 처리를 더했다.
 설정 v3.3 = 모든 slot이 선택이다. 말하지 않은 slot 값은 되묻지 않는다.
 """
 import datetime
@@ -31,7 +31,7 @@ PLACEHOLDERS = {"", "미정", "null", "None", "??", "?"}
 
 APP_TASKS_TEXT = "\n".join(
     f"- {p} ({SETTINGS['app_names'][p]})\n" + "\n".join(
-        f"  - {t}: {', '.join(sl) or 'slot 없음'}" + (f" {SETTINGS['slot_values'][t]}" if t in SETTINGS["slot_values"] else "")
+        f"  - {t}: {', '.join(s.rstrip('?') for s in sl) or 'slot 없음'}" + (f" {SETTINGS['slot_values'][t]}" if t in SETTINGS["slot_values"] else "")
         for t, sl in ts.items())
     for p, ts in APP_TASKS.items())
 

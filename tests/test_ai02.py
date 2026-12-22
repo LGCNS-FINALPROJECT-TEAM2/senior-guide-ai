@@ -12,7 +12,7 @@ INPUTS = {p: next(s["input"] for s in SCENARIOS if s["input"]["phase"] == p) for
 C2_KEYS = {"kind", "status", "goal", "changes", "unresolved", "missing", "clarify", "confirm", "out_of_scope", "notices", "meta"}
 META = {"latency_ms": 0, "input_tokens": 0, "output_tokens": 0}
 PHOTO = {"package": "com.kakao.talk", "task": "send_photo", "slots": [{"name": "recipient", "value": "아들"}]}
-BASE = {"kind": "new", "goal": PHOTO, "change_target": None, "out_of_scope": None, "notices": []}
+BASE = {"kind": "new", "goal": PHOTO, "change_target": None, "out_of_scope": None, "notices": [], "candidates": []}
 
 
 def to_wire(llm):
@@ -20,7 +20,7 @@ def to_wire(llm):
     g = llm["goal"]
     wire_goal = None if g is None else {**g, "slots": [
         {"name": k, "value": v if isinstance(v, str) else json.dumps(v, ensure_ascii=False)} for k, v in g["slots"].items()]}
-    return json.dumps({**llm, "goal": wire_goal}, ensure_ascii=False)
+    return json.dumps({"candidates": [], **llm, "goal": wire_goal}, ensure_ascii=False)
 
 
 def finish(llm, phase):
@@ -130,6 +130,27 @@ class ClarifyTest(unittest.TestCase):
         code = ai02.assemble(asking, finish({**BASE, "goal": {"package": None, "task": None, "slots": []}}, "clarifying"))
         self.assertEqual(code["clarify"]["about"], "package")
 
+    def test_options_only_when_two_candidates(self):
+        # APP-03-06 ⑤ · 12-18 결정: 후보가 딱 두 개면 보기, 셋 이상이거나 짐작 못 하면 질문만
+        def ask(goal, cands):
+            return ai02.assemble(INPUTS["idle"], finish({**BASE, "goal": goal, "candidates": cands}, "idle"))["clarify"]
+        kakao = {"package": "com.kakao.talk", "task": None, "slots": []}
+        self.assertEqual(ask(kakao, ["send_message", "voice_call"])["options"], ["카카오톡 메시지 보내기", "카카오톡 전화 걸기"])
+        self.assertNotIn("options", ask(kakao, []))
+        self.assertNotIn("options", ask(kakao, ["send_message", "voice_call", "video_call"]))
+        self.assertNotIn("options", ask(kakao, ["send_message", "book_ticket"]))  # 그 앱에 없는 일은 버리고 하나만 남음
+        unknown = {"package": None, "task": None, "slots": []}
+        self.assertEqual(ask(unknown, ["com.kakao.talk", "com.korail.talk"])["options"], ["카카오톡", "코레일톡"])
+        self.assertNotIn("options", ask(unknown, []))  # 앱 5개 전부를 보기로 주지 않는다
+
+    def test_asks_again_after_one_ask(self):
+        # SFR-016: 한 번 물은 뒤에도 일이 안 정해지면 다시 묻는다(12-21 결정)
+        asking = {**INPUTS["clarifying"], "asked": "task", "goal": {"package": "com.kakao.talk", "version": None, "task": None, "slots": {}}}
+        kakao = {"package": "com.kakao.talk", "task": None, "slots": [{"name": "recipient", "value": "누나"}]}
+        code = ai02.assemble(asking, finish({**BASE, "goal": kakao, "candidates": ["voice_call", "send_message"]}, "clarifying"))
+        self.assertEqual((code["status"], code["goal"]["task"], code["clarify"]["about"]), ("clarify", None, "task"))
+        self.assertEqual(code["clarify"]["options"], ["카카오톡 전화 걸기", "카카오톡 메시지 보내기"])
+
     def test_unreceived_slots_are_null(self):
         ticket = {**BASE, "goal": {"package": "com.korail.talk", "task": "book_ticket", "slots": [{"name": "arrival", "value": "부산"}]}}
         out = ai02.respond(INPUTS["idle"], finish(ticket, "idle"), META)
@@ -151,7 +172,7 @@ class ContractRuleTest(unittest.TestCase):
         guiding = INPUTS["guiding"]
         same = {"kind": "add", "goal": {"package": guiding["goal"]["package"], "task": guiding["goal"]["task"], "slots": [
             {"name": k, "value": v if isinstance(v, str) else json.dumps(v)} for k, v in guiding["goal"]["slots"].items()]},
-                "change_target": None, "out_of_scope": None, "notices": []}
+                "change_target": None, "out_of_scope": None, "notices": [], "candidates": []}
         with self.assertRaises(ValueError):
             ai02.respond(guiding, finish(same, "guiding"), META)
 
@@ -170,7 +191,7 @@ class RespondTest(unittest.TestCase):
         guiding = INPUTS["guiding"]
         llm = {"kind": "new", "goal": None, "change_target": None,
                "out_of_scope": {"reason": "device_setting", "request": "화면 밝기 바꾸기"},
-               "notices": [{"reason": "one_at_a_time", "request": "아들한테 카톡 보내기"}]}
+               "notices": [{"reason": "one_at_a_time", "request": "아들한테 카톡 보내기"}], "candidates": []}
         out = ai02.respond(guiding, finish(llm, "guiding"), META)
         self.assertEqual(out["status"], "out_of_scope")
         self.assertEqual(out["goal"], guiding["goal"])  # 진행 중 범위 밖이면 입력 goal을 되살린다
@@ -180,6 +201,19 @@ class RespondTest(unittest.TestCase):
             "reason": "one_at_a_time", "message": "아들한테 카톡 보내기는 지금 일을 마친 뒤에 도와드릴게요.", "alternative": None}])
         self.assertEqual(out["unresolved"], [])
         self.assertIs(out["meta"], META)
+
+    def test_prompt_examples_are_valid_outputs(self):
+        lines = ai02.SYSTEM_PROMPT.splitlines()
+        pairs = [(json.loads(a[4:]), b[4:]) for a, b in zip(lines, lines[1:]) if a.startswith("입력: ") and b.startswith("출력: ")]
+        self.assertEqual(len(pairs), 6)
+        for inp, raw in pairs:
+            with self.subTest(text=inp["text"]):
+                llm = ai02.finish(raw, inp)
+                self.assertEqual(llm["fixes"], [])
+                out = ai02.respond(inp, llm, META)
+        # 예시 6(SFR-020): 결제 확정이 붙은 주문은 거절하지 않고 안내를 시작하며, 결제는 직접 하라고 알린다
+        self.assertEqual((out["status"], out["out_of_scope"]), ("ready", None))
+        self.assertEqual(out["notices"], [{"reason": "payment_or_auth", "message": "결제는 대신 해 드릴 수 없어요.", "alternative": None}])
 
     def test_goal_carries_input_version(self):
         inp = {**INPUTS["guiding"], "goal": {**INPUTS["guiding"]["goal"], "version": "6.1.0"}}

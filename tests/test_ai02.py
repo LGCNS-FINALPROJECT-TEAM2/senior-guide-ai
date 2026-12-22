@@ -27,6 +27,10 @@ def finish(llm, phase):
     return ai02.finish(json.dumps(llm, ensure_ascii=False), INPUTS[phase])
 
 
+def with_apps(inp, installed):
+    return {**inp, "installed_apps": None if installed is None else [{"package": p, "name": "앱"} for p in installed]}
+
+
 def canon_changes(cs):
     return sorted(json.dumps([c["slot"], c["op"], ai02.norm(c.get("value")), ai02.norm(c.get("before"))], ensure_ascii=False)
                   for c in cs)
@@ -124,7 +128,7 @@ class ClarifyTest(unittest.TestCase):
     def test_app_options_use_installed_apps(self):
         # SFR-055: 깔린 앱만 보기로 준다. SFR-066: 직접 말한 앱은 막지 않는다
         def ask(installed, goal, cands=(), base=INPUTS["idle"]):
-            inp = {**base, "installed_apps": installed and [{"package": p, "name": "앱"} for p in installed]}
+            inp = with_apps(base, installed)
             llm = ai02.finish(json.dumps({**BASE, "goal": goal, "candidates": list(cands)}), inp)
             return ai02.respond(inp, llm, META)
         cancel = {"package": None, "task": "cancel_order", "slots": []}
@@ -135,16 +139,51 @@ class ClarifyTest(unittest.TestCase):
         out = ask([rail, baemin], {**cancel, "slots": [{"name": "product", "value": "우유"}]})
         self.assertEqual((out["status"], out["goal"]["package"], out["goal"]["slots"]), ("ready", baemin, {}))
         self.assertEqual(out["confirm"], "배민 주문 취소, 맞으세요?")
-        # 할 수 있는 깔린 앱이 없으면 깔리지 않은 앱을 보기로 내지 않는다
-        for installed in ([], [rail]):
-            out = ask(installed, cancel)
-            self.assertEqual((out["status"], "options" in out["clarify"]), ("clarify", False))
         # 할 일을 모르면 모델이 짐작한 후보 중 깔린 앱만
         unknown = {"package": None, "task": None, "slots": []}
         self.assertNotIn("options", ask([rail, baemin], unknown, [kakao, rail])["clarify"])
         self.assertEqual(ask([rail, baemin, kakao], unknown, [kakao, rail])["clarify"]["options"], ["카카오톡", "코레일톡"])
         out = ask([rail, baemin], {**cancel, "package": coupang})
         self.assertEqual((out["status"], out["goal"]["package"]), ("ready", coupang))
+
+    def test_no_installed_app_stops_instead_of_asking(self):
+        # SFR-055: 정보가 왔고 할 앱이 0개면 알리고 끝낸다. 되묻는 중 · 안내 중에는 입력 goal을 그대로 돌려준다(C2 S3)
+        rail, coupang = "com.korail.talk", "com.coupang.mobile"
+        asking = {**INPUTS["clarifying"], "asked": "package",
+                  "goal": {"package": None, "version": None, "task": "cancel_order", "slots": {}}}
+        cancel = {"package": None, "task": "cancel_order", "slots": []}
+
+        def run(inp, goal=cancel, **over):
+            llm = ai02.finish(json.dumps({**BASE, "goal": goal, **over}), inp)
+            return llm, ai02.respond(inp, llm, META)
+        for name, base in (("idle", INPUTS["idle"]), ("clarifying", asking), ("guiding", INPUTS["guiding"])):
+            for installed in ([], [rail]):
+                with self.subTest(name, installed=installed):
+                    llm, out = run(with_apps(base, installed))
+                    self.assertEqual((out["kind"], out["status"], out["missing"], out["changes"]), ("new", "out_of_scope", [], []))
+                    self.assertEqual((out["clarify"], out["confirm"]), (None, None))
+                    self.assertEqual(out["out_of_scope"], {
+                        "reason": "no_installed_app", "message": "지금 폰에 그 일을 할 앱이 없어 안내가 어려워요", "alternative": None})
+                    self.assertEqual(out["goal"], base["goal"] and {"version": None, **base["goal"]})
+                    self.assertEqual(llm["fixes"], ["no_installed_app"])
+            with self.subTest(name, installed="null · 없음"):
+                for inp in (with_apps(base, None), base):
+                    self.assertEqual(run(inp)[1]["clarify"]["about"], "package")
+            with self.subTest(name, installed="직접 말한 앱"):
+                out = run(with_apps(base, []), {**cancel, "package": coupang})[1]
+                self.assertEqual((out["status"], out["goal"]["package"]), ("ready", coupang))
+        # 할 일을 몰라도 깔린 앱이 있으면 묻고, 하나도 없으면 끝낸다
+        unknown = {"package": None, "task": None, "slots": []}
+        self.assertEqual(run(with_apps(INPUTS["idle"], [rail]), unknown)[1]["status"], "clarify")
+        self.assertEqual(run(with_apps(INPUTS["idle"], []), unknown)[1]["out_of_scope"]["reason"], "no_installed_app")
+        # 그만두기와 모델이 정한 범위 밖 이유는 바꾸지 않는다
+        self.assertEqual(run(with_apps(asking, []), None, kind="cancel")[1]["status"], "ready")
+        oos = {"reason": "device_setting", "request": "글씨 크게 하기"}
+        self.assertEqual(run(with_apps(INPUTS["idle"], []), None, out_of_scope=oos)[1]["out_of_scope"]["reason"], "device_setting")
+
+    def test_model_cannot_answer_no_installed_app(self):
+        # 모델은 깔린 앱을 모른다. 이 이유는 코드만 정한다
+        self.assertNotIn("no_installed_app", json.dumps(ai02.SCHEMA) + ai02.SYSTEM_PROMPT)
 
     def test_app_answer_keeps_asked_task(self):
         def answer(text, package, task, stored=None):

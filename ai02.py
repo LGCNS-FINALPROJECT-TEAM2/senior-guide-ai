@@ -25,6 +25,8 @@ TASKS = sorted({t for ts in APP_TASKS.values() for t in ts})
 ALL_SLOTS = sorted({s.rstrip("?") for ts in APP_TASKS.values() for sl in ts.values() for s in sl})
 OUT_OF_SCOPE_REASONS = ["unsupported_app", "unsupported_task", "payment_or_auth", "device_setting"]
 NOTICE_REASONS = OUT_OF_SCOPE_REASONS + ["one_at_a_time"]
+# 코드만 정하는 이유(C2 12-24 계약 예정). 모델은 깔린 앱을 모르므로 위 출력 스키마 목록에 넣지 않는다
+NO_INSTALLED_APP = "no_installed_app"
 PLACEHOLDERS = {"", "미정", "null", "None", "??", "?"}
 
 APP_TASKS_TEXT = "\n".join(
@@ -172,6 +174,17 @@ def fill_only_app(out, inp, fixes):
         fixes.append("package_only_installed")
 
 
+def stop_without_app(out, inp, fixes):
+    """깔린 앱 정보가 왔는데 그 일을 할 앱이 하나도 없으면 되묻지 않고 안내가 어렵다고 알린다(SFR-055)"""
+    goal = out["goal"]
+    if out["kind"] != "new" or out["out_of_scope"] or not goal or goal["package"] is not None or inp.get("installed_apps") is None:
+        return
+    if not apps_for(goal["task"], inp):
+        out["goal"] = None
+        out["out_of_scope"] = {"reason": NO_INSTALLED_APP, "request": ""}  # 문구에 request를 쓰지 않는다
+        fixes.append(NO_INSTALLED_APP)
+
+
 def check_llm(out, inp):
     """스키마 밖의 형식 조건. 어기면 ValueError(= SCHEMA_INVALID)"""
     kind, goal, oos, ct = out["kind"], out["goal"], out["out_of_scope"], out["change_target"]
@@ -229,6 +242,7 @@ def finish(raw, inp):
     fix_kind(out, inp, fixes)
     keep_asked_task(out, inp, fixes)
     fill_only_app(out, inp, fixes)
+    stop_without_app(out, inp, fixes)
     drop_unknown_slots(out, fixes)
     check_llm(out, inp)
     out["fixes"] = fixes

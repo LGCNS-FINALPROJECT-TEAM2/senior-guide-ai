@@ -46,16 +46,16 @@
   },
   "com.korail.talk": {
    "book_ticket": [
-    "departure",
-    "arrival",
-    "date",
+    "departure?",
+    "arrival?",
+    "date?",
     "time?",
     "passengers?"
    ],
    "search_train": [
-    "departure",
-    "arrival",
-    "date"
+    "departure?",
+    "arrival?",
+    "date?"
    ],
    "check_ticket": [],
    "cancel_ticket": [

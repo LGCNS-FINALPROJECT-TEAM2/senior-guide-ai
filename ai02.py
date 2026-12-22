@@ -5,6 +5,7 @@
 v3.5 = v3.4 + 워크스페이스 기능 명세 AI-02 · AI-03(SFR-016): 앱을 못 정하면 package=null,
 되묻기는 task · package · change_target만 한다(slot 값은 그 화면에서 사용자가 고른다).
 v3.6 = v3.5 + SFR-020: 정책상 하지 않는 일은 unsupported_task, 지원하는 일에 붙은 결제 · 인증 확정은 거절하지 않고 notices.
+v3.7 = v3.6 + 12/22 회의 2-01: 코레일톡 book_ticket · search_train의 출발역 · 도착역 · 날짜를 선택 값으로 둔다(말하지 않아도 되묻지 않음).
 """
 import datetime
 import json
@@ -15,7 +16,7 @@ from jsonschema import Draft202012Validator
 
 PROMPTS = Path(__file__).resolve().parent / "prompts"
 MODEL = "claude-haiku-5-5"
-PROMPT_VERSION = "ai02-v3.6"
+PROMPT_VERSION = "ai02-v3.7"
 
 # 모듈을 처음 불러올 때 한 번만 읽는다
 SETTINGS = json.loads((PROMPTS / "AI-02_설정_v3.1.json").read_text(encoding="utf-8"))
@@ -33,7 +34,7 @@ APP_TASKS_TEXT = "\n".join(
         for t, sl in ts.items())
     for p, ts in APP_TASKS.items())
 
-SYSTEM_PROMPT = ((PROMPTS / "AI-02_프롬프트_v3.6.md").read_text(encoding="utf-8")
+SYSTEM_PROMPT = ((PROMPTS / "AI-02_프롬프트_v3.7.md").read_text(encoding="utf-8")
                  .replace("{{APP_TASKS}}", APP_TASKS_TEXT)
                  .replace("{{STEPS}}", ", ".join(SETTINGS["steps"])))
 assert "{{" not in SYSTEM_PROMPT

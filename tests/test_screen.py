@@ -178,6 +178,23 @@ class Screen(unittest.TestCase):
         self.out.update(pick=1)
         self.assertEqual(self.run_case()["action"], "TAP")  # 짬뽕은 하나뿐
 
+    def test_other_menu_picked_by_user(self):
+        """말한 메뉴를 포함만 하는 칸, 같음인 칸을 두고 고른 다른 칸은 PICK_BY_USER"""
+        for texts, menu, pick, action in [
+                (["참치김밥 4,500원", "라면 4,000원"], "김밥", 0, "PICK_BY_USER"),  # 포함만
+                (["참치 김밥", "라면"], ["라면", "김밥"], 0, "PICK_BY_USER"),
+                (["김밥 3,500원", "참치김밥 4,500원"], "김밥", 1, "PICK_BY_USER"),
+                (["김밥 3,500원", "라면 4,000원"], "김밥", 1, "PICK_BY_USER"),  # 같음인 칸이 따로 있음
+                (["김밥 3,500원", "참치김밥 4,500원"], "김밥", 0, "TAP"),
+                (["김밥 3,500원", "참치김밥 4,500원"], ["김밥", "참치김밥"], 1, "TAP"),
+                (["라면 4,000원", "메뉴 더보기"], "김밥", 1, "TAP"),  # 말한 메뉴가 화면에 없음
+                (["김밥 3,500원", "메뉴 더보기"], None, 1, "TAP")]:  # 메뉴를 말하지 않음
+            with self.subTest(texts=texts, menu=menu, pick=pick):
+                self.screen(texts, menu=menu)
+                self.out.update(pick=pick)
+                out = self.run_case()
+                self.assertEqual((out["action"], out["pick"]), (action, pick if action == "TAP" else None))
+
     def test_schedule_items_picked_by_user(self):
         """결정 4: 버스 · 항공편 · 상영 시간 후보가 여럿이면 말했더라도 PICK_BY_USER"""
         screens = [["14:30", "16:50", "19:10"],

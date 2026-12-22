@@ -6,7 +6,7 @@ import re
 from jsonschema import Draft202012Validator
 
 from ai02 import PROMPTS
-from pick_match import _match, _time, prepare
+from pick_match import _match, _plain, _time, prepare
 
 PROMPT_VERSION = "ai04-v0.1"
 ROOT = PROMPTS / "pick"
@@ -108,11 +108,16 @@ def finish(raw, candidates, body):
             return dict(unknown(), action="PICK_BY_USER", say=say("PICK_BY_USER"))
         # 결정 4(12/20) 말한 메뉴 강조: 말한 메뉴와 같음(가격 · 배지를 뗀 글자, pick_match._plain)인 후보가 하나뿐일 때만 TAP.
         # 여럿이면 PICK_BY_USER(12/19 통합안 2절 ①, 설계 v0.1 6절 규칙 6). 0.9 미만이면 아래 신뢰도 검사에서 UNKNOWN(결정 1)
+        menu = body["goal"]["slots"].get("menu")
+        menus = menu if isinstance(menu, list) else [menu]
         if "menu" in c["matches"]:
-            menu = body["goal"]["slots"]["menu"]
-            value = next(v for v in (menu if isinstance(menu, list) else [menu]) if _match(v, c["display"]))
+            value = next(v for v in menus if _match(v, c["display"]))
             if sum(_match(value, o["display"]) for o in candidates) > 1:
                 return dict(unknown(), action="PICK_BY_USER", say=say("PICK_BY_USER"))
+        # 말한 메뉴와 같음인 칸을 두고 다른 칸을 골랐거나, 고른 칸이 말한 메뉴를 포함만 하면(김밥 → 참치김밥) 사용자가 고른다
+        elif (any("menu" in o["matches"] for o in candidates)
+              or any(isinstance(v, str) and _plain(v) and _plain(v) in _plain(c["display"]) for v in menus)):
+            return dict(unknown(), action="PICK_BY_USER", say=say("PICK_BY_USER"))
         if sum(other["display"] == c["display"] for other in candidates) > 1:
             return unknown()
     if action == "PICK_BY_USER" and len(candidates) > 1 and len({c["display"] for c in candidates}) == 1:

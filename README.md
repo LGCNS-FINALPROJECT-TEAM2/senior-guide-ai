@@ -40,7 +40,7 @@ API 키는 환경 변수 `ANTHROPIC_API_KEY` 하나로만 읽습니다. 키가 �
 
 `meta.latency_ms`는 AI 서비스 전체 처리 시간, `meta.llm_latency_ms`는 외부 LLM 호출 시간입니다.
 
-모델과 서버 없이 보정 · 조립을 검사합니다. 채점 시나리오 65개의 정답 LLM 출력을 넣어 코드 출력이 맞는지 봅니다. 시나리오 v0.6 정답은 slot 값을 되묻지 않는 규칙(SFR-016)이라 `missing`을 그대로 비교합니다. 단, S44 · S48 · S49 · S53 정답은 목록에 없는 앱을 `unsupported_app`으로 거절하던 규칙이라 프롬프트 v3.7의 `app_name` 규칙과 다릅니다.
+모델과 서버 없이 보정 · 조립을 검사합니다. 채점 시나리오 65개의 정답 LLM 출력을 넣어 코드 출력이 맞는지 봅니다. 시나리오 v0.6 정답은 slot 값을 되묻지 않는 규칙(SFR-016)이라 `missing`을 그대로 비교합니다.
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest tests.test_ai02

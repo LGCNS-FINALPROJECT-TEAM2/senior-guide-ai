@@ -34,7 +34,7 @@ API 키는 환경 변수 `ANTHROPIC_API_KEY` 하나로만 읽습니다. 키가 �
 |---|---|
 | `ai02.py` | 프롬프트 · 출력 스키마 · 보정 · 조립. 서버가 처음 뜰 때 `prompts/`를 한 번 읽습니다 |
 | `main.py` | HTTP · 모델 호출 · 오류 코드. 시스템 프롬프트에 provider 캐시를 켭니다 |
-| `prompts/AI-02_프롬프트_v3.7.md` · `prompts/AI-02_설정_v3.3.json` | 프롬프트와 PLT-12 설정 가안. v3.4 · v3.0에 앱을 못 정하면 `package=null` 규칙, 앱 되묻기 질문, 확인 질문용 할 일 이름(`task_names`)을 더했습니다. v3.6에서 정책상 하지 않는 일(정보 검색 · 대신 결정 · 주식 · 코인 · 도박 · 성인 · 폰 밖 기기)은 `unsupported_task`로, 지원하는 일에 붙은 결제 · 인증 확정은 거절하지 않고 `notices`의 `payment_or_auth`로 냅니다(SFR-020). 일이나 앱이 갈리면 LLM이 낸 `candidates`로 후보가 딱 두 개일 때만 `clarify.options`를 채우고, 셋 이상이거나 짐작할 수 없으면 질문만 보냅니다(APP-03-06 ⑤). v3.7에서 앱만 열어 달라는 말은 할 일을 되묻지 않고 `task=null`로 `ready`를 내고, 목록에 없는 앱은 거절하지 않고 `package=null`과 `goal.app_name`으로 넘깁니다(SFR-066). 두 응답 모두 C2에 칸이 정해진 뒤 배포합니다. 설정 v3.3에서 모든 slot을 선택(`?`)으로 바꿨습니다. 바꾸면 `ai02.PROMPT_VERSION`도 바꿉니다 |
+| `prompts/AI-02_프롬프트_v3.8.md` · `prompts/AI-02_설정_v3.3.json` | 프롬프트와 PLT-12 설정 가안. v3.4 · v3.0에 앱을 못 정하면 `package=null` 규칙, 앱 되묻기 질문, 확인 질문용 할 일 이름(`task_names`)을 더했습니다. v3.6에서 정책상 하지 않는 일(정보 검색 · 대신 결정 · 주식 · 코인 · 도박 · 성인 · 폰 밖 기기)은 `unsupported_task`로, 지원하는 일에 붙은 결제 · 인증 확정은 거절하지 않고 `notices`의 `payment_or_auth`로 냅니다(SFR-020). 일이나 앱이 갈리면 LLM이 낸 `candidates`로 후보가 딱 두 개일 때만 `clarify.options`를 채우고, 셋 이상이거나 짐작할 수 없으면 질문만 보냅니다(APP-03-06 ⑤). v3.8에서 앱만 열어 달라는 말은 할 일을 되묻지 않고 `task=null`로 `ready`를 내고, 목록에 없는 앱은 거절하지 않고 `package=null`과 `goal.app_name`으로 넘깁니다(SFR-066). 두 응답 모두 C2에 칸이 정해진 뒤 배포합니다. 설정 v3.3에서 모든 slot을 선택(`?`)으로 바꿨습니다. 바꾸면 `ai02.PROMPT_VERSION`도 바꿉니다 |
 
 의도 파악 모델 설정은 v3.4 시험과 같습니다(`effort="low"`, `max_tokens=2048`, `output_config.format` json_schema). 다른 점은 C2에 맞춘 두 가지입니다. SDK 재시도를 끄고(`max_retries=0`), 모델 호출 시간 한도를 `X-Timeout-Ms`로 둡니다.
 
@@ -53,6 +53,27 @@ API 키는 환경 변수 `ANTHROPIC_API_KEY` 하나로만 읽습니다. 키가 �
 ```
 
 예시 원본은 [백엔드 C2 검토 커밋](https://github.com/LGCNS-FINALPROJECT-TEAM2/senior-guide-backend/tree/22d83ff72fc4a4d6dbe7e97bb1e8ee26519f6fde/contracts/examples/korail-ai)입니다. 전체 스키마·의미 검사는 [AI PR #4](https://github.com/LGCNS-FINALPROJECT-TEAM2/senior-guide-ai/pull/4)의 `tools/check_c2.py` 안내를 따릅니다.
+
+## 모델을 부르지 않는 CI
+
+저장소 루트에서 Docker와 Bash로 실행합니다. 이미지 빌드 때 의존성을 내려받습니다. 시험은 외부 네트워크가 차단된 컨테이너에서 실행합니다. 실제 키나 환경 파일은 필요 없습니다.
+
+```bash
+docker build --tag dotori-ai:ci .
+bash .github/scripts/run_ci.sh unit
+bash .github/scripts/run_ci.sh http
+```
+
+Python 환경에 `requirements.txt`가 설치돼 있으면 아래 두 명령으로 같은 시험을 실행합니다. HTTP 시험은 비어 있는 로컬 8000번 포트에서 모의 서버를 열고 종료합니다.
+
+```bash
+python -B .github/scripts/check_ai.py unit
+python -B .github/scripts/check_ai.py http
+```
+
+- 단위 시험은 의도 해석 17건, 시간 초과 4건, 버튼 후보 11건, 화면 판단 20건을 확인합니다. 코레일 예시와 화면 판단 입력은 시험 컨테이너에서만 읽기 전용으로 연결합니다.
+- HTTP 시험은 SDK 응답을 고정하고 `/readyai`가 준비된 뒤 C2 예시 6건과 운영 시험 4건을 실행합니다. 서버와 시험 양쪽에 1초 지연과 동시 처리 한도 2개를 적용합니다.
+- 로컬 명령은 실패, 건너뜀, 모듈별 최소 건수 미달 시 오류로 종료합니다. PR의 `ai-checks`는 해당 단계를 경고로 기록합니다. 모델 품질과 전체 C2 스키마 대조는 별도 검증 대상입니다.
 
 ## Docker로 실행
 
@@ -75,7 +96,7 @@ docker run --rm -p 8000:8000 --env-file .env senior-guide-ai:local
 | `AI_MAX_CONCURRENCY` | `2` | 컨테이너 하나가 동시에 처리하는 요청 수. 넘으면 모델을 부르기 전에 503 `AI_BUSY`. 1 미만이면 시작하지 않음 |
 | `AI_DEBUG_DELAY_MS` | `0` | 시험용. 요청마다 이만큼 기다려 동시 처리 한도를 확인할 때만 씀 |
 
-HTTP 테스트(`tests/`)는 서버를 먼저 띄워 둔 상태에서만 돌아가고, CI에서는 실행하지 않습니다.
+HTTP 시험을 직접 실행하는 경우 대상 서버를 먼저 띄웁니다. 실제 모델 호출에는 비용이 발생합니다. 자동 검사에서는 [모의 서버](#모델을-부르지-않는-ci)를 시작하고 종료합니다.
 
 동시 처리 한도 시험(`tests/test_ops.py`)은 `external_ai=false`인 `/ai/v1/pick`으로, 서버와 테스트에 같은 지연을 주고 돌립니다. 요청 3개가 지연 시간 안에 동시에 들어가야 통과하므로, 느린 환경에서 결과가 흔들리면 `AI_DEBUG_DELAY_MS`를 늘려(예: `3000`) 다시 돌립니다.
 

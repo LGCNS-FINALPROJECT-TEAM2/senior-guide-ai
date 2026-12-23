@@ -6,7 +6,7 @@ v3.5 = v3.4 + 워크스페이스 기능 명세 AI-02 · AI-03(SFR-016): 앱을 �
 되묻기는 task · package · change_target만 한다(slot 값은 그 화면에서 사용자가 고른다).
 v3.6 = v3.5 + SFR-020: 정책상 하지 않는 일은 unsupported_task, 지원하는 일에 붙은 결제 · 인증 확정은 거절하지 않고 notices.
 v3.7 = v3.6 + 12/22 결정: slot을 되묻는 예시와 필수 · 선택 구분을 없애고, 앱을 물은 답(asked=package) 처리를 더했다.
-앱만 열어 달라는 말은 되묻지 않고(open_only), 목록에 없는 앱은 거절하지 않고 goal.app_name으로 넘긴다(SFR-066).
+v3.8 = v3.7 + 앱만 열어 달라는 말은 되묻지 않고(open_only), 목록에 없는 앱은 거절하지 않고 goal.app_name으로 넘긴다(SFR-066).
 이 두 응답은 C2 0.6.2 계약에 아직 없다(app_name은 0.6.5 초안, package가 있는 task=null ready는 초안에도 없음).
 설정 v3.3 = 모든 slot이 선택이다. 말하지 않은 slot 값은 되묻지 않는다.
 """
@@ -19,7 +19,7 @@ from jsonschema import Draft202012Validator
 
 PROMPTS = Path(__file__).resolve().parent / "prompts"
 MODEL = "claude-haiku-5-5"
-PROMPT_VERSION = "ai02-v3.7"
+PROMPT_VERSION = "ai02-v3.8"
 
 # 모듈을 처음 불러올 때 한 번만 읽는다
 SETTINGS = json.loads((PROMPTS / "AI-02_설정_v3.3.json").read_text(encoding="utf-8"))
@@ -37,7 +37,7 @@ APP_TASKS_TEXT = "\n".join(
         for t, sl in ts.items())
     for p, ts in APP_TASKS.items())
 
-SYSTEM_PROMPT = ((PROMPTS / "AI-02_프롬프트_v3.7.md").read_text(encoding="utf-8")
+SYSTEM_PROMPT = ((PROMPTS / "AI-02_프롬프트_v3.8.md").read_text(encoding="utf-8")
                  .replace("{{APP_TASKS}}", APP_TASKS_TEXT)
                  .replace("{{STEPS}}", ", ".join(SETTINGS["steps"])))
 assert "{{" not in SYSTEM_PROMPT
@@ -307,21 +307,25 @@ def fmt(v):
     return v
 
 
-def confirm_text(goal, kind):
+def confirm_text(goal, kind, changes=()):
     if kind == "cancel":
         return SETTINGS["cancel_confirm"]
+    removed = [f"{fmt(c['before'])} 빼기" for c in changes if c["op"] == "remove"] if kind != "new" else []
     if goal["task"] is None:
         return f"{goal['app_name'] or SETTINGS['app_names'][goal['package']].split(' · ')[0]} 열기, 맞으세요?"
     if goal["package"] is None:
         # 목록에 없는 앱: 할 일 이름 「배민 음식 주문」에서 맨 앞 앱 이름만 바꿔 쓴다
         name = next(ts[goal["task"]] for ts in SETTINGS["task_names"].values() if goal["task"] in ts).split(" ", 1)[1]
-        return f"{goal['app_name']} {name}, 맞으세요? {' · '.join(fmt(v) for v in goal['slots'].values() if v is not None)}".strip()
+        return f"{goal['app_name']} {name}, 맞으세요? {' · '.join([fmt(v) for v in goal['slots'].values() if v is not None] + removed)}".strip()
     names, _ = task_slots(goal["package"], goal["task"])
     heard = [fmt(goal["slots"][n]) for n in names if goal["slots"].get(n) is not None]
     template = SETTINGS["confirm"][goal["package"]][goal["task"]]
-    if kind == "new" or any("{" + n + "}" in template and goal["slots"].get(n) is None for n in names):
+    # 템플릿은 뺀 값과 자리가 없는 slot을 말하지 못한다
+    uncovered = kind != "new" and any(c["op"] == "remove" or "{" + c["slot"] + "}" not in template for c in changes)
+    if kind == "new" or uncovered or any("{" + n + "}" in template and goal["slots"].get(n) is None for n in names):
         # SFR-019: 할 일을 묻는 질문과 들은 값을 나눈다. 빈 값은 빼서 문장이 깨지지 않는다
         # 예: 「코레일 기차표 예매, 맞으세요? 부산 · 12월 30일」
+        heard += removed
         question = f"{SETTINGS['task_names'][goal['package']][goal['task']]}, 맞으세요?"
         return f"{question} {' · '.join(heard)}" if heard else question
     return " ".join(template.format(**{n: fmt(goal["slots"][n]) for n in names}).split())
@@ -385,7 +389,7 @@ def assemble(inp, llm):
         "changes": changes,
         "missing": missing,
         "clarify": clarify,
-        "confirm": confirm_text(goal, kind) if status == "ready" else None,
+        "confirm": confirm_text(goal, kind, changes) if status == "ready" else None,
         "out_of_scope": reason_part(oos) if oos else None,
         "notices": [reason_part(n) for n in llm["notices"]],
     }

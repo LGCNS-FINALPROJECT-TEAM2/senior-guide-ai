@@ -137,6 +137,9 @@ class ClarifyTest(unittest.TestCase):
             goal = {"package": None, "app_name": app, "task": "order_food", "slots": [{"name": "menu", "value": "치킨"}]}
             return ai02.finish(json.dumps({**BASE, "kind": "modify", "change_target": "menu", "goal": goal, **kw}), inp)
         self.assertEqual(ai02.assemble(inp, turn("요기요"))["changes"], [{"slot": "menu", "op": "set", "value": "치킨", "before": "피자"}])
+        # 뺀 값도 확인 문장에 적는다
+        inp["goal"]["slots"]["store"] = "왕손"
+        self.assertEqual(ai02.assemble(inp, turn("요기요"))["confirm"], "요기요 음식 주문, 맞으세요? 치킨 · 왕손 빼기")
         for bad in (lambda: turn(None), lambda: turn(" "), lambda: turn("가" * 51), lambda: turn("요기요", change_target="recipient"),
                     lambda: finish({**BASE, "goal": {**PHOTO, "app_name": "요기요"}}, "idle")):
             with self.assertRaises(ValueError):
@@ -154,6 +157,30 @@ class ClarifyTest(unittest.TestCase):
         self.assertEqual(ai02.confirm_text(goal, "modify"), "코레일 기차표 예매, 맞으세요? 부산 · 12월 30일 · 17시 30분")
         full = {**goal, "slots": {**goal["slots"], "departure": "서울", "time": "09:00"}}
         self.assertEqual(ai02.confirm_text(full, "modify"), "12월 30일 9시 서울에서 부산 가는 표 끊으시려는 거죠?")
+
+    def test_confirm_says_every_change(self):
+        ticket = {"departure": "서울", "arrival": "부산", "date": "2026-12-30", "time": "09:00", "passengers": 2}
+        food = {"menu": "짜장면", "store": "왕손", "quantity": 1}
+        korail, baemin, kakao = ("com.korail.talk", "book_ticket"), ("com.sampleapp", "order_food"), ("com.kakao.talk", "send_photo")
+        for (package, task), kind, before, after, want in (
+            (korail, "modify", ticket, {**ticket, "arrival": "대구", "date": "2026-12-31"},
+             "12월 31일 9시 서울에서 대구 가는 표 끊으시려는 거죠?"),
+            (korail, "modify", {"arrival": "부산", "date": "2026-12-30"}, {"arrival": "대구", "date": "2026-12-31"},
+             "코레일 기차표 예매, 맞으세요? 대구 · 12월 31일"),
+            (korail, "modify", ticket, {**ticket, "arrival": "대구", "date": "2026-12-31", "passengers": 3},
+             "코레일 기차표 예매, 맞으세요? 서울 · 대구 · 12월 31일 · 9시 · 3"),
+            (baemin, "add", food, {**food, "menu": ["짜장면", "콜라"], "quantity": [1, 2]},
+             "배민 음식 주문, 맞으세요? 짜장면, 콜라 · 왕손 · 1, 2"),
+            (korail, "modify", ticket, {**ticket, "date": None},
+             "코레일 기차표 예매, 맞으세요? 서울 · 부산 · 9시 · 2 · 12월 30일 빼기"),
+            (kakao, "modify", {"recipient": ["손녀", "아들"]}, {"recipient": "손녀"},
+             "카카오톡 사진 보내기, 맞으세요? 손녀 · 아들 빼기"),
+        ):
+            with self.subTest(want=want):
+                goal = {"package": package, "task": task}
+                llm = {**BASE, "kind": kind, "goal": {**goal, "slots": after}}
+                code = ai02.assemble({**INPUTS["guiding"], "goal": {**goal, "slots": before}}, llm)
+                self.assertEqual(code["confirm"], want)
 
     def test_asks_app_when_package_is_null(self):
         llm = finish({**BASE, "goal": {"package": None, "task": "cancel_order", "slots": [

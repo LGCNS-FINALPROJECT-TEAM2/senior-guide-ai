@@ -46,7 +46,10 @@ eval/pick_cases.json 16건이다. 배민 화면은 0건이다. 위 9/10 결과�
 
 추가한 문항의 화면 출처는 다음과 같다. 목표와 정답은 새로 썼다.
 
-- korail_home_device: 코레일톡 7.1.5 실기기 예매 홈. android 저장소 `korail-home-next.json`의 버튼 6개. 실기기 화면은 이 1건이다.
+- korail_home_device: 코레일톡 7.1.5 실기기 예매 홈. 버튼 6개의 번호와 좌표는 android 저장소 `korail-home-next.json`에서 가져왔다. 실기기 자료를 쓴 화면은 이 1건이다.
+  - 원본은 앱이 역 이름 · 날짜 · 인원 값을 빼고 「출발」 같은 고정 문구로 저장했다. 빈 칸이라는 뜻이 아니다. 홈은 값이 채워진 채로 열리므로 커넥톰 명세서 v1.13의 홈 예시 값(서울, 부산, 12월 9일, 어른 1명, 일반 좌석)을 desc에 넣었다.
+  - 「출발역 서울 선택됨」과 「인원, 어른 1명, 버튼」은 12/4 실측 문구다. 도착역 · 가는날 · 좌석 문구는 같은 모양으로 만들었고 실기기 확인 전이다.
+  - 목표 출발역 서울은 이미 맞아서 건너뛰고, 목표와 다른 첫 칸인 도착(4)이 정답이다.
 - paid_done, train_list_search_done, payment_failed: backend 저장소 C1 예시 ok08, ok19, ok23. ok19는 버튼과 글자가 따로 있어 글자를 버튼에 합쳤다.
 - poc_help_popup, poc_login: 앱 PoC 저장소 `ScreenUnderstandingPoC/data/dev.inputs.tsv`의 9d370845, 24905aaa. 원본에 좌표가 없어 bounds를 뺐다. 그 저장소의 평가용 `eval.inputs.tsv`는 쓰지 않았다.
 

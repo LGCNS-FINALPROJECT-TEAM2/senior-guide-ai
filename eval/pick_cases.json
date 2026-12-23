@@ -764,8 +764,8 @@
       "candidates": [
         {
           "idx": 3,
-          "text": "출발",
-          "desc": null,
+          "text": null,
+          "desc": "출발역 서울 선택됨",
           "role": "BUTTON",
           "selected": false,
           "editable": false,
@@ -778,8 +778,8 @@
         },
         {
           "idx": 4,
-          "text": "도착",
-          "desc": null,
+          "text": null,
+          "desc": "도착역 부산 선택됨",
           "role": "BUTTON",
           "selected": false,
           "editable": false,
@@ -806,8 +806,8 @@
         },
         {
           "idx": 6,
-          "text": "가는날",
-          "desc": null,
+          "text": null,
+          "desc": "가는날, 2026년 12월 9일 (수) 15:20, 버튼",
           "role": "BUTTON",
           "selected": false,
           "editable": false,
@@ -820,8 +820,8 @@
         },
         {
           "idx": 7,
-          "text": "인원",
-          "desc": null,
+          "text": null,
+          "desc": "인원, 어른 1명, 버튼",
           "role": "BUTTON",
           "selected": false,
           "editable": false,
@@ -834,8 +834,8 @@
         },
         {
           "idx": 8,
-          "text": "좌석",
-          "desc": null,
+          "text": null,
+          "desc": "좌석, 일반 좌석, 버튼",
           "role": "BUTTON",
           "selected": false,
           "editable": false,
@@ -851,7 +851,7 @@
       "history": []
     },
     "action": "TAP",
-    "pick": 3
+    "pick": 4
   },
   {
     "name": "paid_done",

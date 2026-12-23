@@ -62,6 +62,16 @@ class Screen(unittest.TestCase):
         self.assertIn("pick.idx", text)
         self.assertEqual(out["meta"]["input_tokens"], 15)
 
+    def test_is_popup_reaches_model(self):
+        # C2 사본에 없는 후보 필드는 main.py에서 걸러진다. is_popup은 모델까지 가야 한다
+        self.body["candidates"][0].update(is_popup=True, unknown_field="x")
+        self.body["candidates"][1].update(is_popup=None)
+        self.run_case()
+        text = self.create.call_args.kwargs["messages"][0]["content"]
+        self.assertIn('"is_popup": true', text)
+        self.assertIn('"is_popup": null', text)
+        self.assertNotIn("unknown_field", text)
+
     def test_validation(self):
         for body_change in [dict(candidates=[]), dict(candidates=self.body["candidates"] * 31),
                             dict(candidates=self.body["candidates"] * 2), dict(external_ai="false"),

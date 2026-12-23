@@ -253,6 +253,7 @@
   "unsupported_task": "{request}는 아직 도와드릴 수 없어요.",
   "payment_or_auth": "{request}는 대신 해 드릴 수 없어요.",
   "device_setting": "{request}는 폰 설정에서 하셔야 해요.",
+  "no_installed_app": "지금 폰에 그 일을 할 앱이 없어 안내가 어려워요",
   "one_at_a_time": "{request}는 지금 일을 마친 뒤에 도와드릴게요."
  },
  "alternatives": {

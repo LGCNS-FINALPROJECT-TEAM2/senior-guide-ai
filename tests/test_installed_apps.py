@@ -33,10 +33,14 @@ class InstalledAppsTest(unittest.TestCase):
         with mock.patch.object(main, "claude", client):
             r = main.answer(main.IntentInput(**IDLE, installed_apps=apps), HEADERS)
             old = main.answer(main.IntentInput(**IDLE), HEADERS)  # 칸을 모르는 옛 서버
+            null = main.answer(main.IntentInput(**IDLE, installed_apps=None), HEADERS)
+            none = main.answer(main.IntentInput(**IDLE, installed_apps=[]), HEADERS)
         self.assertEqual(json.loads(r.body)["confirm"], "배민 주문 취소, 맞으세요?")
         self.assertEqual(json.loads(old.body)["clarify"]["options"], ["배달의민족", "쿠팡"])
+        self.assertEqual(json.loads(null.body)["clarify"]["options"], ["배달의민족", "쿠팡"])
+        self.assertEqual(json.loads(none.body)["out_of_scope"]["reason"], "no_installed_app")
         self.assertNotIn("installed_apps", sent[0])
-        self.assertEqual(sent[0], sent[1])
+        self.assertEqual(set(sent), {sent[0]})
 
     def test_rejects_more_than_50_apps(self):
         with self.assertRaises(ValidationError):

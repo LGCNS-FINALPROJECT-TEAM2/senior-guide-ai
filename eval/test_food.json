@@ -30,6 +30,57 @@
       1052,
       2177
      ]
+    },
+    {
+     "idx": 59,
+     "text": "뒤로가기",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "bounds": [
+      6,
+      112,
+      141,
+      270
+     ]
+    },
+    {
+     "idx": 65,
+     "text": "검색",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "bounds": [
+      826,
+      124,
+      939,
+      259
+     ]
+    },
+    {
+     "idx": 68,
+     "text": "장바구니",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "bounds": [
+      939,
+      124,
+      1074,
+      259
+     ]
     }
    ],
    "info": [
@@ -117,6 +168,40 @@
       1052,
       2177
      ]
+    },
+    {
+     "idx": 99,
+     "text": "뒤로가기",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "bounds": [
+      6,
+      112,
+      133,
+      270
+     ]
+    },
+    {
+     "idx": 107,
+     "text": "검색",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "bounds": [
+      826,
+      124,
+      939,
+      259
+     ]
     }
    ],
    "info": [
@@ -160,6 +245,74 @@
       1038,
       395
      ]
+    },
+    {
+     "idx": 153,
+     "text": "커피",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": false,
+     "src": "A11Y",
+     "bounds": [
+      242,
+      504,
+      467,
+      741
+     ]
+    },
+    {
+     "idx": 207,
+     "text": "뒤로가기",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "bounds": [
+      6,
+      112,
+      141,
+      270
+     ]
+    },
+    {
+     "idx": 214,
+     "text": "검색",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "bounds": [
+      826,
+      124,
+      939,
+      259
+     ]
+    },
+    {
+     "idx": 217,
+     "text": "장바구니",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "bounds": [
+      939,
+      124,
+      1074,
+      259
+     ]
     }
    ],
    "info": [
@@ -201,6 +354,74 @@
       826,
       124,
       939,
+      259
+     ]
+    },
+    {
+     "idx": 48,
+     "text": "커피",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": false,
+     "src": "A11Y",
+     "bounds": [
+      242,
+      504,
+      467,
+      741
+     ]
+    },
+    {
+     "idx": 95,
+     "text": "닫기",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "bounds": [
+      900,
+      2039,
+      1035,
+      2174
+     ]
+    },
+    {
+     "idx": 102,
+     "text": "뒤로가기",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "bounds": [
+      6,
+      112,
+      141,
+      270
+     ]
+    },
+    {
+     "idx": 112,
+     "text": "장바구니",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "bounds": [
+      939,
+      124,
+      1074,
       259
      ]
     }
@@ -445,6 +666,40 @@
       1052,
       2177
      ]
+    },
+    {
+     "idx": 100,
+     "text": "뒤로가기",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "bounds": [
+      6,
+      112,
+      133,
+      270
+     ]
+    },
+    {
+     "idx": 108,
+     "text": "검색",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "bounds": [
+      826,
+      124,
+      939,
+      259
+     ]
     }
    ],
    "info": [
@@ -612,6 +867,57 @@
       1052,
       2177
      ]
+    },
+    {
+     "idx": 106,
+     "text": "뒤로가기",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "bounds": [
+      6,
+      112,
+      133,
+      270
+     ]
+    },
+    {
+     "idx": 114,
+     "text": "검색",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "bounds": [
+      826,
+      124,
+      939,
+      259
+     ]
+    },
+    {
+     "idx": 117,
+     "text": "장바구니",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "bounds": [
+      939,
+      124,
+      1074,
+      259
+     ]
     }
    ],
    "info": [
@@ -657,6 +963,40 @@
       2036,
       1052,
       2177
+     ]
+    },
+    {
+     "idx": 99,
+     "text": "뒤로가기",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "bounds": [
+      6,
+      112,
+      133,
+      270
+     ]
+    },
+    {
+     "idx": 107,
+     "text": "검색",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "bounds": [
+      826,
+      124,
+      939,
+      259
      ]
     }
    ],

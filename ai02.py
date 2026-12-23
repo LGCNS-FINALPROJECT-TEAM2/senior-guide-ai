@@ -296,15 +296,19 @@ def fmt(v):
     return v
 
 
-def confirm_text(goal, kind):
+def confirm_text(goal, kind, changes=()):
     if kind == "cancel":
         return SETTINGS["cancel_confirm"]
     names, _ = task_slots(goal["package"], goal["task"])
     heard = [fmt(goal["slots"][n]) for n in names if goal["slots"].get(n) is not None]
     template = SETTINGS["confirm"][goal["package"]][goal["task"]]
-    if kind == "new" or any("{" + n + "}" in template and goal["slots"].get(n) is None for n in names):
+    # 템플릿은 뺀 값과 자리가 없는 slot을 말하지 못한다
+    uncovered = kind != "new" and any(c["op"] == "remove" or "{" + c["slot"] + "}" not in template for c in changes)
+    if kind == "new" or uncovered or any("{" + n + "}" in template and goal["slots"].get(n) is None for n in names):
         # SFR-019: 할 일을 묻는 질문과 들은 값을 나눈다. 빈 값은 빼서 문장이 깨지지 않는다
         # 예: 「코레일 기차표 예매, 맞으세요? 부산 · 12월 30일」
+        if kind != "new":
+            heard += [f"{fmt(c['before'])} 빼기" for c in changes if c["op"] == "remove"]
         question = f"{SETTINGS['task_names'][goal['package']][goal['task']]}, 맞으세요?"
         return f"{question} {' · '.join(heard)}" if heard else question
     return " ".join(template.format(**{n: fmt(goal["slots"][n]) for n in names}).split())
@@ -365,7 +369,7 @@ def assemble(inp, llm):
         "changes": changes,
         "missing": missing,
         "clarify": clarify,
-        "confirm": confirm_text(goal, kind) if status == "ready" else None,
+        "confirm": confirm_text(goal, kind, changes) if status == "ready" else None,
         "out_of_scope": reason_part(oos) if oos else None,
         "notices": [reason_part(n) for n in llm["notices"]],
     }

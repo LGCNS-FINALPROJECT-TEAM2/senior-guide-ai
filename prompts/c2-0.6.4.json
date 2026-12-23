@@ -267,6 +267,264 @@
    }
   ]
  },
+ "AnalyzeInput": {
+  "type": "object",
+  "required": ["request_id","app","frame_sig","image","candidates"],
+  "properties": {
+   "request_id": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 64
+   },
+   "app": {
+    "type": "object",
+    "required": ["package","version_name","version_code"],
+    "properties": {
+     "package": {
+      "type": "string"
+     },
+     "version_name": {
+      "type": "string"
+     },
+     "version_code": {
+      "type": "integer"
+     },
+     "category": {
+      "type": ["string","null"],
+      "enum": [
+       "COMMUNICATION",
+       "TRAVEL_AND_LOCAL",
+       "FOOD_AND_DRINK",
+       null
+      ]
+     }
+    }
+   },
+   "frame_sig": {
+    "type": "string",
+    "maxLength": 64
+   },
+   "image": {
+    "type": "object",
+    "required": ["format","data","width","height","masked"],
+    "properties": {
+     "format": {
+      "type": "string",
+      "enum": ["jpeg","webp"]
+     },
+     "data": {
+      "type": "string",
+      "contentEncoding": "base64"
+     },
+     "width": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "height": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "masked": {
+      "const": true
+     }
+    }
+   },
+   "screen": {
+    "type": "object",
+    "required": ["w","h"],
+    "properties": {
+     "w": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "h": {
+      "type": "integer",
+      "minimum": 1
+     }
+    }
+   },
+   "candidates": {
+    "type": "array",
+    "minItems": 1,
+    "maxItems": 150,
+    "items": {
+     "$ref": "#/$defs/Candidate"
+    }
+   },
+   "info": {
+    "type": "array",
+    "maxItems": 100,
+    "items": {
+     "type": "string"
+    }
+   },
+   "flow_hint": {
+    "type": ["string","null"],
+    "maxLength": 500
+   },
+   "from": {
+    "type": ["object","null"],
+    "properties": {
+     "screen_key": {
+      "type": ["string","null"]
+     },
+     "tapped_text": {
+      "type": ["string","null"],
+      "maxLength": 80
+     }
+    }
+   }
+  }
+ },
+ "AnalyzeOutput": {
+  "type": "object",
+  "required": ["screen","elements","edges","unsure","meta"],
+  "properties": {
+   "screen": {
+    "type": "object",
+    "required": ["name","purpose","step","risk","pick_by_user","more_below"],
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 60
+     },
+     "purpose": {
+      "type": "string",
+      "maxLength": 200
+     },
+     "step": {
+      "type": "string",
+      "enum": ["search","cart","consent","payment","done","other"]
+     },
+     "risk": {
+      "type": "string",
+      "enum": ["none","confirm","stop"]
+     },
+     "pick_by_user": {
+      "type": "boolean"
+     },
+     "more_below": {
+      "type": "boolean"
+     }
+    }
+   },
+   "elements": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "required": ["idx","label","role","region","frame"],
+     "properties": {
+      "idx": {
+       "type": ["integer","null"],
+       "minimum": 0
+      },
+      "box": {
+       "type": ["array","null"],
+       "items": {
+        "type": "integer"
+       },
+       "minItems": 4,
+       "maxItems": 4
+      },
+      "label": {
+       "type": "string",
+       "maxLength": 80
+      },
+      "role": {
+       "type": "string",
+       "enum": ["BUTTON","TEXT","INPUT","TAB","IMAGE","OTHER"]
+      },
+      "region": {
+       "type": "string",
+       "enum": ["TOP","MIDDLE","BOTTOM"]
+      },
+      "frame": {
+       "type": "boolean"
+      },
+      "does": {
+       "type": ["string","null"],
+       "maxLength": 120
+      },
+      "goes_to_step": {
+       "type": ["string","null"],
+       "enum": [
+        "search",
+        "cart",
+        "consent",
+        "payment",
+        "done",
+        "other",
+        null
+       ]
+      },
+      "danger": {
+       "type": "boolean",
+       "default": false
+      }
+     },
+     "allOf": [
+      {
+       "if": {
+        "properties": {
+         "idx": {
+          "type": "null"
+         }
+        }
+       },
+       "then": {
+        "required": ["box"],
+        "properties": {
+         "box": {
+          "type": "array"
+         }
+        }
+       }
+      }
+     ]
+    }
+   },
+   "edges": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "required": ["action","target"],
+     "properties": {
+      "action": {
+       "type": "string",
+       "enum": ["TAP","SCROLL"]
+      },
+      "target": {
+       "type": "object",
+       "additionalProperties": true
+      },
+      "label": {
+       "type": ["string","null"]
+      }
+     }
+    }
+   },
+   "unsure": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "required": ["idx","why"],
+     "properties": {
+      "idx": {
+       "type": ["integer","null"],
+       "minimum": 0
+      },
+      "why": {
+       "type": "string",
+       "maxLength": 120
+      }
+     }
+    }
+   },
+   "meta": {
+    "$ref": "#/$defs/Meta"
+   }
+  }
+ },
  "Candidate": {
   "type": "object",
   "required": ["idx","role"],

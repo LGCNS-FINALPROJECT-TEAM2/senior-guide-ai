@@ -11,9 +11,32 @@ import httpx2
 os.environ.setdefault("ANTHROPIC_API_KEY", "test-key")  # main은 키가 없으면 import에서 멈춘다
 import main  # noqa: E402
 from tests.test_ai02 import SCENARIOS, to_wire  # noqa: E402
+from tests import test_ai05  # noqa: E402
 
 SC = next(s for s in SCENARIOS if s["scored"] and s["input"]["phase"] == "idle")
 HEADERS = main.C2Headers(x_trace_id="t", x_job_id="j", x_request_id="r", x_attempt=1, x_timeout_ms=100)
+PICK_BODY = {"goal": {"package": "com.korail.talk", "version": "1", "task": "book_ticket", "slots": {}},
+             "step": "search",
+             "candidates": [{"idx": 1, "text": "열차 조회", "role": "BUTTON", "bounds": [0, 0, 100, 50]}]}
+PICK_LLM = json.dumps({"screen_type": "search", "action": "TAP", "pick": 1, "second": None,
+                       "choose_what": None, "input_what": None, "blocked": None,
+                       "done": False, "confidence": 0.95, "expect_next": None}, ensure_ascii=False)
+ANALYZE_LLM = test_ai05.llm([test_ai05.el(1)])
+
+
+def call_screen(kind, body, headers, handler):
+    client = anthropic.Anthropic(api_key="test-key", max_retries=0,
+                                 http_client=httpx2.Client(transport=httpx2.MockTransport(handler)))
+    with mock.patch.object(main, "claude", client), mock.patch.object(main, "VISION_MODEL", "mock-vision"):
+        r = main.screen_request(body, headers, kind)
+    return r.status_code, json.loads(r.body)
+
+
+def screen_reply(text, stop_reason="end_turn"):
+    return httpx2.Response(200, json={
+        "id": "msg_test", "type": "message", "role": "assistant", "model": "mock-vision",
+        "content": [{"type": "text", "text": text}],
+        "stop_reason": stop_reason, "stop_sequence": None, "usage": {"input_tokens": 10, "output_tokens": 5}})
 
 
 def call(handler):
@@ -56,3 +79,40 @@ class TimeoutTest(unittest.TestCase):
             raise httpx2.ReadTimeout("read timed out", request=request)
         status, body = call(no_answer)
         self.assertEqual((status, body["error"]["code"], body["error"]["retryable"]), (504, "MODEL_TIMEOUT", False))
+
+    def test_analyze_ignores_unknown_top_level_fields(self):
+        captured = []
+
+        def capture(request):
+            captured.append(request.content.decode("utf-8"))
+            return screen_reply(ANALYZE_LLM)
+
+        headers = HEADERS.model_copy(update={"x_timeout_ms": 5000})
+        req = test_ai05.body(extra="unknown-val", retry_hint="elements[0].box: required")
+        status, _body = call_screen("Analyze", req, headers, capture)
+        self.assertEqual(status, 200)
+        self.assertEqual(len(captured), 1)
+        for token in ("extra", "unknown-val", "retry_hint", "elements[0].box"):
+            self.assertNotIn(token, captured[0])
+        for bad in (test_ai05.body(external_ai=False), test_ai05.body(goal={})):
+            status, _body = call_screen("Analyze", bad, headers, capture)
+            self.assertEqual(status, 400)
+
+    def test_screen_pre_call_timeout_not_retryable(self):
+        short = main.C2Headers(x_trace_id="t", x_job_id="j", x_request_id="r", x_attempt=1, x_timeout_ms=1)
+        for kind, req in (("Pick", dict(PICK_BODY)), ("Analyze", test_ai05.body())):
+            with self.subTest(kind=kind):
+                status, body = call_screen(kind, req, short, lambda _r: screen_reply(PICK_LLM))
+                self.assertEqual((status, body["error"]["code"], body["error"]["retryable"]), (504, "MODEL_TIMEOUT", False))
+
+    def test_screen_late_answer_is_model_timeout(self):
+        def slow_refusal(_request):
+            time.sleep(0.25)
+            return screen_reply("not json", stop_reason="refusal")
+
+        for kind, req in (("Pick", dict(PICK_BODY)), ("Analyze", test_ai05.body())):
+            with self.subTest(kind=kind):
+                status, body = call_screen(kind, req, HEADERS, slow_refusal)
+                self.assertEqual((status, body["error"]["code"], body["error"]["retryable"]), (504, "MODEL_TIMEOUT", False))
+                self.assertEqual((body["meta"]["input_tokens"], body["meta"]["output_tokens"]), (10, 5))
+                self.assertGreater(body["meta"]["llm_latency_ms"], HEADERS.x_timeout_ms)

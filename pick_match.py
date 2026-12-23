@@ -20,11 +20,11 @@ def _first(c: dict, keys) -> str:
 def display(c: dict) -> str:
     """사람이 보는 글자. text > desc > label(/analyze 이름) 순서. label을 먼저 쓰면 내용 칸 이름 「항목」이 메뉴 글자를 가린다.
     resource id만 있으면 빈 글자"""
-    return _first(c, ("text", "desc", "label"))
+    return _first(c, ("text", "desc") if c.get("unsure") else ("text", "desc", "label"))
 
 
 def forbidden(c: dict, shown: str) -> bool:
-    if c.get("enabled") is False or c.get("disabled") is True:
+    if c.get("danger") is True or c.get("enabled") is False or c.get("disabled") is True:
         return True
     low = " ".join([shown] + [c.get(k) or "" for k in ("text", "desc", "rid")]).lower()
     return any(w in low for w in UNSAFE)

@@ -9,6 +9,8 @@ from unittest.mock import patch
 with patch.dict(os.environ, ANTHROPIC_API_KEY="offline"):
     import main
 
+from test_ai05 import body, el, llm
+
 ROOT = Path(__file__).resolve().parents[1]
 HEADERS = main.C2Headers(x_trace_id="t", x_job_id="j", x_request_id="r", x_attempt=1, x_timeout_ms=15000)
 
@@ -24,12 +26,12 @@ class Screen(unittest.TestCase):
         self.addCleanup(patch.stopall)
         self.create = client.with_options.return_value.messages.create
 
-    def run_case(self, code=200, raw=None, stop="end_turn"):
+    def run_case(self, code=200, raw=None, stop="end_turn", kind="Pick"):
         self.create.return_value = SimpleNamespace(
             content=[SimpleNamespace(type="text", text=raw or json.dumps(self.out))], stop_reason=stop,
             usage=SimpleNamespace(input_tokens=12, output_tokens=5, cache_read_input_tokens=3,
                                   cache_creation_input_tokens=None))
-        response = main.pick_request(self.body, HEADERS)
+        response = main.screen_request(self.body, HEADERS, kind)
         self.assertEqual(response.status_code, code, response.body)
         return json.loads(response.body)
 
@@ -226,3 +228,18 @@ class Screen(unittest.TestCase):
         for conf, action in [(.95, "DONE"), (.89, "UNKNOWN"), (.6, "UNKNOWN")]:
             self.out["confidence"] = conf
             self.assertEqual(self.run_case()["action"], action)
+
+    def test_no_vision_config(self):
+        self.body = body()
+        with patch.object(main, "VISION_MODEL", None):
+            self.assertEqual(self.run_case(502, kind="Analyze")["error"]["code"], "UPSTREAM_CONFIG")
+            self.create.assert_not_called()
+
+    def test_analyze(self):
+        self.body = body()
+        with patch.object(main, "VISION_MODEL", "vision-test"):
+            out = self.run_case(raw=llm([el(None, box=[1,2,5,8])]), kind="Analyze")
+            self.assertEqual(out["elements"][0]["box"], [2,4,10,16])
+            self.body["external_ai"] = False
+            self.run_case(400, kind="Analyze")
+            self.create.assert_called_once()

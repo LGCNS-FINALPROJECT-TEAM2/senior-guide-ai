@@ -147,6 +147,43 @@ def drop_unknown_slots(out, fixes):
         del goal["slots"][n]
 
 
+def apps_for(task, inp):
+    """그 일을 할 수 있는 앱. 깔린 앱 정보가 있으면 그 안에서만 찾는다(SFR-055). null · 없음 = 정보 없음이라 거르지 않는다(C2 installed_apps)"""
+    installed = inp.get("installed_apps")
+    here = PACKAGES if installed is None else {a["package"] for a in installed}
+    return [p for p in PACKAGES if p in here and (task is None or task in APP_TASKS[p])]
+
+
+def only_app_name(text, package):
+    """「배민」 · 「배민으로 할게요」처럼 앱 이름만 답했는지. 다른 말이 섞이면 False"""
+    names = "|".join(re.escape(n.replace(" ", "")) for n in SETTINGS["app_names"][package].split(" · "))
+    return re.fullmatch(rf"({names})(앱)?(으로|로|에서|이요|요|이에요|예요)?(할게요|해줘요?|해주세요)?",
+                        re.sub(r"[\s.,!?~]", "", text)) is not None
+
+
+def keep_asked_task(out, inp, fixes):
+    """앱만 되물었고 앱 이름만 답했으면 할 일은 묻기 전 그대로다(주문 취소 → 재주문 방지).
+    다른 말이 섞였으면 할 일을 정말 바꿨을 수 있어 손대지 않는다. 그때는 서버가 확인으로 넘기지 않고 다시 묻는다"""
+    goal, before = out["goal"], inp["goal"]
+    if not goal or goal["package"] is None or inp["asked"] != "package" or before["task"] in (None, goal["task"]):
+        return
+    if before["task"] in APP_TASKS[goal["package"]] and only_app_name(inp["text"], goal["package"]):
+        goal["task"] = before["task"]
+        goal["slots"] = {k: v for k, v in before["slots"].items() if v is not None}
+        fixes.append("task_restored")
+
+
+def fill_only_app(out, inp, fixes):
+    """앱을 말하지 않았어도 그 일을 할 깔린 앱이 하나뿐이면 그 앱으로 확인받는다(SFR-055: 정하지 못할 때만 묻는다)"""
+    goal = out["goal"]
+    if out["kind"] != "new" or not goal or app_of(goal) is not None or goal["task"] is None or inp.get("installed_apps") is None:
+        return
+    apps = apps_for(goal["task"], inp)
+    if len(apps) == 1:
+        goal["package"] = apps[0]
+        fixes.append("package_only_installed")
+
+
 def check_llm(out, inp):
     """스키마 밖의 형식 조건. 어기면 ValueError(= SCHEMA_INVALID)"""
     kind, goal, oos, ct = out["kind"], out["goal"], out["out_of_scope"], out["change_target"]
@@ -203,6 +240,8 @@ def finish(raw, inp):
     if out["goal"] is not None:
         out["goal"]["slots"] = merge_slots(out["goal"]["slots"], fixes)
     fix_kind(out, inp, fixes)
+    keep_asked_task(out, inp, fixes)
+    fill_only_app(out, inp, fixes)
     drop_unknown_slots(out, fixes)
     check_llm(out, inp)
     out["fixes"] = fixes
@@ -331,12 +370,12 @@ def confirm_text(goal, kind, changes=()):
     return " ".join(template.format(**{n: fmt(goal["slots"][n]) for n in names}).split())
 
 
-def options_for(about, goal, candidates):
+def options_for(about, goal, candidates, inp):
     """보기는 유효한 후보가 딱 두 개일 때만 준다. 셋 이상이거나 짐작할 수 없으면 None(질문만, APP-03-06 ⑤ · 12-18 결정)"""
     if about == "package":
-        # 폰에 깔린 앱만 남기는 일은 앱 · 안내 서비스(SFR-055)
-        valid = [p for p in PACKAGES if goal["task"] is None or goal["task"] in APP_TASKS[p]]
-        if len(valid) > 2:
+        # 보기만 거른다. 사용자가 직접 말한 앱(goal.package)은 깔린 목록에 없어도 막지 않는다(SFR-066 · 12-21 결정)
+        valid = apps_for(goal["task"], inp)
+        if len(valid) > 2 or goal["task"] is None:
             valid = [p for p in dict.fromkeys(candidates) if p in valid]
         names = [SETTINGS["app_names"][p].split(" · ")[0] for p in valid]
     elif about == "task" and goal["package"] is not None:
@@ -374,7 +413,7 @@ def assemble(inp, llm):
         about = "package" if "package" in missing else inp["asked"] if inp["asked"] in missing else missing[0]
         q = SETTINGS["change_questions"] if about == ct else SETTINGS["clarify_questions"]
         clarify = {"about": about, "question": q.get(about, SETTINGS["change_questions"]["_기본"])}
-        options = options_for(about, goal, llm["candidates"])
+        options = options_for(about, goal, llm["candidates"], inp)
         if options:
             clarify["options"] = options
     same_goal = (inp["goal"] and goal and (app_of(inp["goal"]), inp["goal"]["task"]) == (app_of(goal), goal["task"]))

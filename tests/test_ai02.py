@@ -191,6 +191,51 @@ class ClarifyTest(unittest.TestCase):
         self.assertEqual(out["clarify"], {"about": "package", "question": "어느 앱으로 하실까요?", "options": ["배달의민족", "쿠팡"]})
         self.assertIsNone(out["goal"]["package"])
 
+    def test_app_options_use_installed_apps(self):
+        # SFR-055: 깔린 앱만 보기로 준다. SFR-066: 직접 말한 앱은 막지 않는다
+        def ask(installed, goal, cands=(), base=INPUTS["idle"]):
+            inp = {**base, "installed_apps": installed and [{"package": p, "name": "앱"} for p in installed]}
+            llm = ai02.finish(json.dumps({**BASE, "goal": {"app_name": None, **goal}, "candidates": list(cands)}), inp)
+            return ai02.respond(inp, llm, META)
+        cancel = {"package": None, "task": "cancel_order", "slots": []}
+        baemin, coupang, rail, kakao = "com.sampleapp", "com.coupang.mobile", "com.korail.talk", "com.kakao.talk"
+        self.assertEqual(ask([baemin, coupang], cancel)["clarify"]["options"], ["배달의민족", "쿠팡"])
+        self.assertEqual(ask(None, cancel)["clarify"]["options"], ["배달의민족", "쿠팡"])  # 정보 없음이면 거르지 않는다
+        # 할 수 있는 깔린 앱이 하나면 묻지 않고 그 앱으로 확인받는다
+        out = ask([rail, baemin], {**cancel, "slots": [{"name": "product", "value": "우유"}]})
+        self.assertEqual((out["status"], out["goal"]["package"], out["goal"]["slots"]), ("ready", baemin, {}))
+        self.assertEqual(out["confirm"], "배민 주문 취소, 맞으세요?")
+        # 할 수 있는 깔린 앱이 없으면 깔리지 않은 앱을 보기로 내지 않는다
+        for installed in ([], [rail]):
+            out = ask(installed, cancel)
+            self.assertEqual((out["status"], "options" in out["clarify"]), ("clarify", False))
+        # 할 일을 모르면 모델이 짐작한 후보 중 깔린 앱만
+        unknown = {"package": None, "task": None, "slots": []}
+        self.assertNotIn("options", ask([rail, baemin], unknown, [kakao, rail])["clarify"])
+        self.assertEqual(ask([rail, baemin, kakao], unknown, [kakao, rail])["clarify"]["options"], ["카카오톡", "코레일톡"])
+        out = ask([rail, baemin], {**cancel, "package": coupang})
+        self.assertEqual((out["status"], out["goal"]["package"]), ("ready", coupang))
+        # 목록에 없는 앱을 말했으면 깔린 앱이 하나뿐이어도 그 앱으로 바꾸지 않는다
+        out = ask([baemin], {"package": None, "app_name": "요기요", "task": "order_food", "slots": []})
+        self.assertEqual((out["status"], out["goal"]["package"], out["goal"]["app_name"]), ("ready", None, "요기요"))
+        self.assertEqual(out["confirm"], "요기요 음식 주문, 맞으세요?")
+
+    def test_app_answer_keeps_asked_task(self):
+        def answer(text, package, task, stored=None):
+            inp = {**INPUTS["clarifying"], "text": text, "asked": "package",
+                   "goal": {"package": None, "version": None, "task": "cancel_order", "slots": stored or {}}}
+            return ai02.finish(json.dumps({**BASE, "goal": {"package": package, "app_name": None, "task": task, "slots": []}}), inp)
+        for text in ("배달의민족", "배민이요.", "배민으로 할게요", "배민에서 해 줘"):
+            with self.subTest(text):
+                llm = answer(text, "com.sampleapp", "reorder")
+                self.assertEqual((llm["goal"]["task"], llm["fixes"]), ("cancel_order", ["task_restored"]))
+        llm = answer("쿠팡", "com.coupang.mobile", "reorder", {"product": "우유"})
+        self.assertEqual(llm["goal"], {"package": "com.coupang.mobile", "app_name": None, "task": "cancel_order", "slots": {"product": "우유"}})
+        self.assertEqual(answer("배민", "com.sampleapp", "cancel_order")["fixes"], [])
+        # 다른 말이 섞였거나 그 앱에 없는 일이면 고치지 않는다(서버가 확인 대신 다시 묻는다)
+        self.assertEqual(answer("배민에서 다시 시켜 줘", "com.sampleapp", "reorder")["goal"]["task"], "reorder")
+        self.assertEqual(answer("코레일", "com.korail.talk", "check_ticket")["goal"]["task"], "check_ticket")
+
     def test_asks_app_before_task(self):
         # C2 0.6.0 S9: 다음 요청이 package=null이면 asked=package여야 하므로 앱부터 묻는다
         code = ai02.assemble(INPUTS["idle"], finish({**BASE, "goal": {"package": None, "task": None, "slots": []}}, "idle"))

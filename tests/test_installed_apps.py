@@ -13,8 +13,8 @@ import main  # noqa: E402
 
 HEADERS = main.C2Headers(x_trace_id="t", x_job_id="j", x_request_id="r", x_attempt=1, x_timeout_ms=5000)
 IDLE = {"text": "주문 취소하고 싶어", "today": "2026-12-22", "phase": "idle", "goal": None, "asked": None, "step": None}
-LLM = {"kind": "new", "goal": {"package": None, "task": "cancel_order", "slots": []}, "change_target": None,
-       "out_of_scope": None, "notices": [], "candidates": []}
+LLM = {"kind": "new", "goal": {"package": None, "app_name": None, "task": "cancel_order", "slots": []}, "change_target": None,
+       "out_of_scope": None, "notices": [], "candidates": [], "open_only": False}
 
 
 class InstalledAppsTest(unittest.TestCase):

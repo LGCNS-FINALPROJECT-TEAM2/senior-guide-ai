@@ -1,4 +1,5 @@
 """pick_match 검사. 모델 · 서버 없이 돈다: python -m unittest tests.test_pick_match"""
+import pathlib
 import unittest
 
 from pick_match import prepare
@@ -23,7 +24,7 @@ class PickMatch(unittest.TestCase):
         self.assertEqual([x["idx"] for x in out], [3, 2, 1])
         self.assertEqual(out[2]["role"], "BUTTON")
         self.assertNotIn("display", a)  # 입력은 바꾸지 않는다
-        self.assertEqual(set(out[0]) - set(c), {"display", "named", "forbidden", "matches", "popup", "position"})
+        self.assertEqual(set(out[0]) - set(c), {"display", "named", "forbidden", "matches", "popup", "overlay", "position"})
 
     def test_display(self):
         self.assertEqual(one(cand(1, "  출발 ", "설명", label="항목"))["display"], "출발")  # text > desc > label
@@ -77,6 +78,55 @@ class PickMatch(unittest.TestCase):
             self.assertEqual(one(cand(1, t), menu="아메리카노")["matches"], ["menu"], t)
         self.assertEqual(one(cand(1, "아이스 아메리카노 4,500원"), menu="아메리카노")["matches"], [])
         self.assertEqual(one(cand(1, "아이스 아메리카노"), menu=["라떼", "아이스아메리카노"])["matches"], ["menu"])
+
+    def test_overlay(self):
+        # 60% 경계: 전체 [0,0,1000,1000], 넓이 600*1000=60% 포함, 599*1000=59.9% 제외
+        close_in = cand(2, "닫기", bounds=[400, 100, 500, 200])
+        full = cand(3, "배경", bounds=[0, 0, 1000, 1000])
+        exact = run([cand(1, "창", bounds=[0, 0, 600, 1000]), close_in, full])
+        self.assertTrue(next(x for x in exact if x["idx"] == 1)["overlay"])
+        under = run([cand(1, "창", bounds=[0, 0, 599, 1000]), close_in, full])
+        self.assertFalse(next(x for x in under if x["idx"] == 1)["overlay"])
+        # 닫기 계열 글자 없음
+        no_close = run([cand(1, "창", bounds=[0, 0, 800, 1000]), cand(2, "메뉴", bounds=[100, 100, 200, 200]), full])
+        self.assertFalse(next(x for x in no_close if x["idx"] == 1)["overlay"])
+        # 닫기 글자가 밖에 있음
+        close_out = run([cand(1, "창", bounds=[0, 0, 600, 1000]), cand(2, "닫기", bounds=[700, 100, 800, 200]), full])
+        self.assertFalse(next(x for x in close_out if x["idx"] == 1)["overlay"])
+        # cls에 Dialog · BottomSheet · Popup
+        for cls in ("android.app.Dialog", "com.example.BottomSheet", "android.widget.PopupWindow"):
+            self.assertTrue(one(cand(1, "창", cls=cls))["overlay"], cls)
+        self.assertFalse(one(cand(1, "버튼", cls="android.widget.Button", bounds=[0, 0, 100, 100]))["overlay"])
+        # bounds 없음 · 넓이 0
+        self.assertFalse(one(cand(1, "닫기"))["overlay"])
+        self.assertFalse(one(cand(1, "닫기", bounds=[100, 100, 100, 200]))["overlay"])
+        # v0.2 닫기 계열 글자 목록에서 「확인」 · 「취소」를 뺀 것
+        for t in ("닫기", "X", "다음에", "나중에", "괜찮아요", "오늘 하루 보지 않기"):
+            out = run([cand(1, "창", bounds=[0, 0, 800, 1000]), cand(2, t, bounds=[100, 100, 200, 200]), full])
+            self.assertTrue(next(x for x in out if x["idx"] == 1)["overlay"], t)
+
+    def test_overlay_ignores_confirm_cancel(self):
+        for t in ("확인", "취소"):
+            screen = [cand(1, "뒤로", bounds=[0, 0, 120, 120]), cand(2, "좌석 목록", bounds=[0, 300, 1080, 2100]),
+                      cand(3, t, bounds=[40, 1950, 1040, 2080])]
+            self.assertFalse(any(x["overlay"] for x in run(screen)), t)
+            # 닫기가 같이 있거나 cls가 Dialog이면 그대로 덮는 창이다
+            self.assertTrue(run(screen + [cand(4, "닫기", bounds=[900, 320, 1000, 420])])[1]["overlay"], t)
+            screen[1]["cls"] = "android.app.Dialog"
+            self.assertTrue(run(screen)[1]["overlay"], t)
+
+    def test_v02_match_examples(self):
+        self.assertEqual(one(cand(1, "12월 24일(목)"), date="2026-12-24")["matches"], ["date"])
+        self.assertEqual(one(cand(1, "오후 5시"), time="17:00")["matches"], ["time"])
+        self.assertEqual(one(cand(1, "어른 1명"), passengers=1)["matches"], ["passengers"])
+
+    def test_no_app_names(self):
+        root = pathlib.Path(__file__).resolve().parent.parent
+        banned = ("코레일", "배민", "배달의민족", "요기요", "쿠팡", "korail", "baemin", "yogiyo", "coupang")
+        for rel in ("prompts/pick/v0.2.md", "prompts/pick/settings.json", "pick_match.py"):
+            text = (root / rel).read_text(encoding="utf-8").lower()
+            for word in banned:
+                self.assertNotIn(word, text, f"{rel}에 앱 이름 {word}")
 
     def test_no_slots_or_empty(self):
         self.assertEqual(prepare({"candidates": [cand(1, "출발")]})[0]["matches"], [])

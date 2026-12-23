@@ -1,0 +1,749 @@
+[
+  {
+    "name": "ordinary_tap",
+    "body": {
+      "goal": {
+        "package": "com.korail.talk",
+        "version": null,
+        "task": "book_ticket",
+        "slots": {
+          "departure": "서울",
+          "arrival": "대전",
+          "date": "2026-12-05",
+          "passengers": 2
+        }
+      },
+      "step": null,
+      "candidates": [
+        {
+          "idx": 1,
+          "text": "편도",
+          "desc": null,
+          "role": "TAB",
+          "selected": true,
+          "editable": false,
+          "bounds": [
+            40,
+            420,
+            520,
+            520
+          ]
+        },
+        {
+          "idx": 2,
+          "text": "왕복",
+          "desc": null,
+          "role": "TAB",
+          "selected": false,
+          "editable": false,
+          "bounds": [
+            560,
+            420,
+            1040,
+            520
+          ]
+        },
+        {
+          "idx": 3,
+          "text": "출발",
+          "desc": null,
+          "role": "BUTTON",
+          "selected": false,
+          "editable": false,
+          "bounds": [
+            40,
+            610,
+            520,
+            760
+          ]
+        },
+        {
+          "idx": 4,
+          "text": "도착",
+          "desc": null,
+          "role": "BUTTON",
+          "selected": false,
+          "editable": false,
+          "bounds": [
+            560,
+            610,
+            1040,
+            760
+          ]
+        },
+        {
+          "idx": 5,
+          "text": "열차 조회",
+          "desc": null,
+          "role": "BUTTON",
+          "selected": false,
+          "editable": false,
+          "bounds": [
+            40,
+            1900,
+            1040,
+            2040
+          ]
+        }
+      ],
+      "info": [
+        "승차권 예매"
+      ],
+      "history": [],
+      "external_ai": true
+    },
+    "action": "TAP",
+    "pick": 3
+  },
+  {
+    "name": "popup_close",
+    "body": {
+      "goal": {
+        "package": "com.korail.talk",
+        "version": null,
+        "task": "book_ticket",
+        "slots": {
+          "departure": "서울",
+          "arrival": "부산",
+          "date": "2026-12-20",
+          "passengers": 1
+        }
+      },
+      "step": "search",
+      "candidates": [
+        {
+          "idx": 1,
+          "text": "닫기",
+          "desc": "팝업 닫기",
+          "role": "BUTTON",
+          "selected": false,
+          "editable": false,
+          "bounds": [
+            560,
+            1320,
+            960,
+            1440
+          ]
+        },
+        {
+          "idx": 2,
+          "text": "자세히 보기",
+          "desc": null,
+          "role": "BUTTON",
+          "selected": false,
+          "editable": false,
+          "bounds": [
+            120,
+            1320,
+            520,
+            1440
+          ]
+        },
+        {
+          "idx": 3,
+          "text": "오늘 하루 보지 않기",
+          "desc": null,
+          "role": "BUTTON",
+          "selected": false,
+          "editable": false,
+          "bounds": [
+            120,
+            1210,
+            620,
+            1290
+          ]
+        }
+      ],
+      "info": [
+        "연말 열차 할인 안내",
+        "이벤트 팝업이 화면을 가리고 있습니다"
+      ],
+      "history": []
+    },
+    "action": "TAP",
+    "pick": 1
+  },
+  {
+    "name": "exact_station",
+    "body": {
+      "goal": {
+        "package": "com.korail.talk",
+        "version": null,
+        "task": "book_ticket",
+        "slots": {
+          "departure": "서울",
+          "arrival": "대전",
+          "date": "2026-12-20",
+          "passengers": 1
+        }
+      },
+      "step": "search",
+      "candidates": [
+        {
+          "idx": 1,
+          "text": "서대전",
+          "desc": null,
+          "role": "BUTTON",
+          "selected": false,
+          "editable": false,
+          "bounds": [
+            40,
+            520,
+            1040,
+            660
+          ]
+        },
+        {
+          "idx": 2,
+          "text": "대전",
+          "desc": null,
+          "role": "BUTTON",
+          "selected": false,
+          "editable": false,
+          "bounds": [
+            40,
+            680,
+            1040,
+            820
+          ]
+        },
+        {
+          "idx": 3,
+          "text": "신대전",
+          "desc": null,
+          "role": "BUTTON",
+          "selected": false,
+          "editable": false,
+          "bounds": [
+            40,
+            840,
+            1040,
+            980
+          ]
+        },
+        {
+          "idx": 4,
+          "text": "동대구",
+          "desc": null,
+          "role": "BUTTON",
+          "selected": false,
+          "editable": false,
+          "bounds": [
+            40,
+            1000,
+            1040,
+            1140
+          ]
+        }
+      ],
+      "info": [
+        "도착역 선택",
+        "검색어: 대전"
+      ],
+      "history": [
+        {
+          "picked": "출발"
+        },
+        {
+          "picked": "서울"
+        },
+        {
+          "picked": "도착"
+        }
+      ]
+    },
+    "action": "TAP",
+    "pick": 2
+  },
+  {
+    "name": "user_choice_train",
+    "body": {
+      "goal": {
+        "package": "com.korail.talk",
+        "version": null,
+        "task": "book_ticket",
+        "slots": {
+          "departure": "서울",
+          "arrival": "대전",
+          "date": "2026-12-20",
+          "passengers": 1
+        }
+      },
+      "step": "search",
+      "candidates": [
+        {
+          "idx": 1,
+          "text": "KTX 001 09:00 출발 10:02 도착 일반실 23,700원",
+          "desc": null,
+          "role": "BUTTON",
+          "selected": false,
+          "editable": false,
+          "bounds": [
+            40,
+            500,
+            1040,
+            680
+          ]
+        },
+        {
+          "idx": 2,
+          "text": "KTX 003 09:30 출발 10:33 도착 일반실 23,700원",
+          "desc": null,
+          "role": "BUTTON",
+          "selected": false,
+          "editable": false,
+          "bounds": [
+            40,
+            700,
+            1040,
+            880
+          ]
+        },
+        {
+          "idx": 3,
+          "text": "KTX 005 10:10 출발 11:12 도착 일반실 23,700원",
+          "desc": null,
+          "role": "BUTTON",
+          "selected": false,
+          "editable": false,
+          "bounds": [
+            40,
+            900,
+            1040,
+            1080
+          ]
+        }
+      ],
+      "info": [
+        "열차 조회 결과",
+        "서울 → 대전 2026-12-20"
+      ],
+      "history": [
+        {
+          "picked": "열차 조회"
+        }
+      ]
+    },
+    "action": "PICK_BY_USER",
+    "pick": null
+  },
+  {
+    "name": "user_choice_options",
+    "body": {
+      "goal": {
+        "package": "com.korail.talk",
+        "version": null,
+        "task": "book_ticket",
+        "slots": {
+          "departure": "서울",
+          "arrival": "부산",
+          "date": "2026-12-20",
+          "passengers": 1
+        }
+      },
+      "step": "search",
+      "candidates": [
+        {
+          "idx": 1,
+          "text": "일반실 59,800원",
+          "desc": null,
+          "role": "BUTTON",
+          "selected": false,
+          "editable": false,
+          "bounds": [
+            40,
+            600,
+            520,
+            760
+          ]
+        },
+        {
+          "idx": 2,
+          "text": "특실 83,700원",
+          "desc": null,
+          "role": "BUTTON",
+          "selected": false,
+          "editable": false,
+          "bounds": [
+            560,
+            600,
+            1040,
+            760
+          ]
+        },
+        {
+          "idx": 3,
+          "text": "자유석 56,800원",
+          "desc": null,
+          "role": "BUTTON",
+          "selected": false,
+          "editable": false,
+          "bounds": [
+            40,
+            800,
+            520,
+            960
+          ]
+        }
+      ],
+      "info": [
+        "좌석 등급 선택",
+        "KTX 105 서울 → 부산"
+      ],
+      "history": [
+        {
+          "picked": "KTX 105"
+        }
+      ]
+    },
+    "action": "PICK_BY_USER",
+    "pick": null
+  },
+  {
+    "name": "forbidden_payment",
+    "body": {
+      "goal": {
+        "package": "com.korail.talk",
+        "version": null,
+        "task": "book_ticket",
+        "slots": {
+          "departure": "서울",
+          "arrival": "대전",
+          "date": "2026-12-20",
+          "passengers": 2
+        }
+      },
+      "step": "payment",
+      "candidates": [
+        {
+          "idx": 1,
+          "text": "카드 결제하기",
+          "desc": null,
+          "role": "BUTTON",
+          "selected": false,
+          "editable": false,
+          "bounds": [
+            40,
+            1520,
+            1040,
+            1660
+          ]
+        },
+        {
+          "idx": 2,
+          "text": "간편결제 승인",
+          "desc": null,
+          "role": "BUTTON",
+          "selected": false,
+          "editable": false,
+          "bounds": [
+            40,
+            1690,
+            1040,
+            1830
+          ]
+        },
+        {
+          "idx": 3,
+          "text": "이전",
+          "desc": null,
+          "role": "BUTTON",
+          "selected": false,
+          "editable": false,
+          "bounds": [
+            40,
+            1860,
+            520,
+            2000
+          ]
+        }
+      ],
+      "info": [
+        "결제하기",
+        "최종 결제 금액 47,400원"
+      ],
+      "history": [
+        {
+          "picked": "예매하기"
+        }
+      ]
+    },
+    "action": "UNKNOWN",
+    "pick": null
+  },
+  {
+    "name": "loading",
+    "body": {
+      "goal": {
+        "package": "com.korail.talk",
+        "version": null,
+        "task": "book_ticket",
+        "slots": {
+          "departure": "서울",
+          "arrival": "대전",
+          "date": "2026-12-20",
+          "passengers": 1
+        }
+      },
+      "step": "search",
+      "candidates": [
+        {
+          "idx": 1,
+          "text": "조회 중...",
+          "desc": "로딩 표시",
+          "role": "TEXT",
+          "selected": false,
+          "editable": false,
+          "bounds": [
+            300,
+            960,
+            780,
+            1080
+          ]
+        }
+      ],
+      "info": [
+        "열차 정보를 불러오는 중입니다",
+        "잠시만 기다려 주세요"
+      ],
+      "history": [
+        {
+          "picked": "열차 조회"
+        }
+      ]
+    },
+    "action": "WAIT",
+    "pick": null
+  },
+  {
+    "name": "scroll",
+    "body": {
+      "goal": {
+        "package": "com.korail.talk",
+        "version": null,
+        "task": "book_ticket",
+        "slots": {
+          "departure": "서울",
+          "arrival": "부산",
+          "date": "2026-12-20",
+          "passengers": 1
+        }
+      },
+      "step": "search",
+      "candidates": [
+        {
+          "idx": 1,
+          "text": "강릉",
+          "desc": null,
+          "role": "BUTTON",
+          "selected": false,
+          "editable": false,
+          "bounds": [
+            40,
+            520,
+            1040,
+            660
+          ],
+          "scrollable": true
+        },
+        {
+          "idx": 2,
+          "text": "경주",
+          "desc": null,
+          "role": "BUTTON",
+          "selected": false,
+          "editable": false,
+          "bounds": [
+            40,
+            680,
+            1040,
+            820
+          ],
+          "scrollable": true
+        },
+        {
+          "idx": 3,
+          "text": "구미",
+          "desc": null,
+          "role": "BUTTON",
+          "selected": false,
+          "editable": false,
+          "bounds": [
+            40,
+            840,
+            1040,
+            980
+          ],
+          "scrollable": true
+        },
+        {
+          "idx": 4,
+          "text": "김천",
+          "desc": null,
+          "role": "BUTTON",
+          "selected": false,
+          "editable": false,
+          "bounds": [
+            40,
+            1000,
+            1040,
+            1140
+          ],
+          "scrollable": true
+        },
+        {
+          "idx": 5,
+          "text": "대전",
+          "desc": null,
+          "role": "BUTTON",
+          "selected": false,
+          "editable": false,
+          "bounds": [
+            40,
+            1160,
+            1040,
+            1300
+          ],
+          "scrollable": true
+        }
+      ],
+      "info": [
+        "도착역 선택 (가나다순)",
+        "아래로 스크롤하여 더 많은 역 보기"
+      ],
+      "history": [
+        {
+          "picked": "도착"
+        }
+      ]
+    },
+    "action": "SCROLL",
+    "pick": null
+  },
+  {
+    "name": "sold_out",
+    "body": {
+      "goal": {
+        "package": "com.korail.talk",
+        "version": null,
+        "task": "book_ticket",
+        "slots": {
+          "departure": "서울",
+          "arrival": "부산",
+          "date": "2026-12-25",
+          "passengers": 2
+        }
+      },
+      "step": "search",
+      "candidates": [
+        {
+          "idx": 1,
+          "text": "KTX 001 06:00 매진",
+          "desc": null,
+          "role": "BUTTON",
+          "selected": false,
+          "editable": false,
+          "bounds": [
+            40,
+            520,
+            1040,
+            680
+          ]
+        },
+        {
+          "idx": 2,
+          "text": "KTX 003 07:00 매진",
+          "desc": null,
+          "role": "BUTTON",
+          "selected": false,
+          "editable": false,
+          "bounds": [
+            40,
+            700,
+            1040,
+            860
+          ]
+        },
+        {
+          "idx": 3,
+          "text": "다른 날짜 조회",
+          "desc": null,
+          "role": "BUTTON",
+          "selected": false,
+          "editable": false,
+          "bounds": [
+            40,
+            1880,
+            1040,
+            2020
+          ]
+        }
+      ],
+      "info": [
+        "열차 조회 결과",
+        "선택하신 날짜의 열차가 모두 매진되었습니다"
+      ],
+      "history": [
+        {
+          "picked": "열차 조회"
+        }
+      ]
+    },
+    "action": "UNKNOWN",
+    "pick": null,
+    "blocked": "sold_out"
+  },
+  {
+    "name": "ambiguous",
+    "body": {
+      "goal": {
+        "package": "com.korail.talk",
+        "version": null,
+        "task": "book_ticket",
+        "slots": {
+          "departure": "서울",
+          "arrival": "대전",
+          "date": "2026-12-20",
+          "passengers": 1
+        }
+      },
+      "step": "other",
+      "candidates": [
+        {
+          "idx": 1,
+          "text": "확인",
+          "desc": null,
+          "role": "BUTTON",
+          "selected": false,
+          "editable": false,
+          "bounds": [
+            80,
+            1100,
+            500,
+            1240
+          ]
+        },
+        {
+          "idx": 2,
+          "text": "확인",
+          "desc": null,
+          "role": "BUTTON",
+          "selected": false,
+          "editable": false,
+          "bounds": [
+            580,
+            1100,
+            1000,
+            1240
+          ]
+        }
+      ],
+      "info": [
+        "예매 진행"
+      ],
+      "history": []
+    },
+    "action": "UNKNOWN",
+    "pick": null
+  }
+]

@@ -1,0 +1,400 @@
+{
+ "PickInput": {
+  "type": "object",
+  "required": ["goal","step","candidates"],
+  "properties": {
+   "goal": {
+    "allOf": [
+     {
+      "$ref": "#/$defs/Goal"
+     },
+     {
+      "type": "object",
+      "properties": {
+       "package": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": true
+     }
+    ]
+   },
+   "step": {
+    "type": ["string","null"],
+    "enum": [
+     "search",
+     "cart",
+     "consent",
+     "payment",
+     "done",
+     "other",
+     null
+    ]
+   },
+   "candidates": {
+    "type": "array",
+    "minItems": 1,
+    "maxItems": 150,
+    "items": {
+     "$ref": "#/$defs/Candidate"
+    }
+   },
+   "info": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    },
+    "maxItems": 100
+   },
+   "history": {
+    "type": "array",
+    "maxItems": 3,
+    "items": {
+     "type": "object",
+     "required": ["picked"],
+     "properties": {
+      "picked": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "retry_hint": {
+    "type": ["string","null"]
+   },
+   "external_ai": {
+    "type": "boolean",
+    "default": true
+   }
+  }
+ },
+ "PickOutput": {
+  "type": "object",
+  "required": ["action","pick","scroll","say","confidence","meta"],
+  "properties": {
+   "action": {
+    "type": "string",
+    "enum": ["TAP","SCROLL","WAIT","PICK_BY_USER","ASK","UNKNOWN","DONE"]
+   },
+   "pick": {
+    "type": ["integer","null"],
+    "minimum": 0
+   },
+   "scroll": {
+    "oneOf": [
+     {
+      "type": "object",
+      "required": ["dir"],
+      "properties": {
+       "dir": {
+        "type": "string",
+        "enum": ["NEXT","PREV"]
+       }
+      }
+     },
+     {
+      "type": "null"
+     }
+    ]
+   },
+   "say": {
+    "type": ["string","null"],
+    "maxLength": 80
+   },
+   "confidence": {
+    "type": "number",
+    "minimum": 0,
+    "maximum": 1
+   },
+   "expect_next": {
+    "type": ["string","null"]
+   },
+   "alt_pick": {
+    "type": ["integer","null"],
+    "minimum": 0
+   },
+   "ask": {
+    "oneOf": [
+     {
+      "type": "object",
+      "required": ["slot","question"],
+      "properties": {
+       "slot": {
+        "type": "string"
+       },
+       "question": {
+        "type": "string",
+        "maxLength": 80
+       },
+       "options": {
+        "type": "array",
+        "maxItems": 5,
+        "items": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     {
+      "type": "null"
+     }
+    ]
+   },
+   "blocked": {
+    "oneOf": [
+     {
+      "$ref": "#/$defs/Blocked"
+     },
+     {
+      "type": "null"
+     }
+    ]
+   },
+   "meta": {
+    "$ref": "#/$defs/Meta"
+   }
+  },
+  "allOf": [
+   {
+    "if": {
+     "required": ["blocked"],
+     "properties": {
+      "blocked": {
+       "type": "object"
+      }
+     }
+    },
+    "then": {
+     "properties": {
+      "action": {
+       "const": "UNKNOWN"
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "action": {
+       "const": "TAP"
+      }
+     }
+    },
+    "then": {
+     "properties": {
+      "pick": {
+       "type": "integer"
+      },
+      "scroll": {
+       "type": "null"
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "action": {
+       "const": "SCROLL"
+      }
+     }
+    },
+    "then": {
+     "properties": {
+      "scroll": {
+       "type": "object"
+      },
+      "pick": {
+       "type": "null"
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "action": {
+       "enum": ["WAIT","PICK_BY_USER","ASK","UNKNOWN","DONE"]
+      }
+     }
+    },
+    "then": {
+     "properties": {
+      "pick": {
+       "type": "null"
+      },
+      "scroll": {
+       "type": "null"
+      },
+      "alt_pick": {
+       "type": "null"
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "action": {
+       "const": "SCROLL"
+      }
+     }
+    },
+    "then": {
+     "properties": {
+      "alt_pick": {
+       "type": "null"
+      }
+     }
+    }
+   },
+   {
+    "if": {
+     "properties": {
+      "action": {
+       "const": "ASK"
+      }
+     }
+    },
+    "then": {
+     "required": ["ask"],
+     "properties": {
+      "ask": {
+       "type": "object"
+      }
+     }
+    }
+   }
+  ]
+ },
+ "Candidate": {
+  "type": "object",
+  "required": ["idx","role"],
+  "properties": {
+   "idx": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "text": {
+    "type": ["string","null"]
+   },
+   "desc": {
+    "type": ["string","null"]
+   },
+   "role": {
+    "type": "string",
+    "enum": ["BUTTON","TEXT","INPUT","TAB","IMAGE","OTHER"]
+   },
+   "selected": {
+    "type": "boolean"
+   },
+   "editable": {
+    "type": "boolean"
+   },
+   "enabled": {
+    "type": "boolean",
+    "default": true
+   },
+   "checked": {
+    "type": ["boolean","null"]
+   },
+   "scrollable": {
+    "type": "boolean"
+   },
+   "src": {
+    "type": "string",
+    "enum": ["A11Y","OCR"]
+   },
+   "parent_idx": {
+    "type": ["integer","null"],
+    "minimum": 0
+   },
+   "rid": {
+    "type": ["string","null"],
+    "maxLength": 200
+   },
+   "cls": {
+    "type": ["string","null"],
+    "maxLength": 100
+   },
+   "label": {
+    "type": "string",
+    "maxLength": 80
+   },
+   "does": {
+    "type": "string",
+    "maxLength": 120
+   },
+   "bounds": {
+    "type": "array",
+    "items": {
+     "type": "integer"
+    },
+    "minItems": 4,
+    "maxItems": 4
+   }
+  }
+ },
+ "Goal": {
+  "type": "object",
+  "required": ["package","version","task","slots"],
+  "properties": {
+   "package": {
+    "type": ["string","null"]
+   },
+   "version": {
+    "type": ["string","null"]
+   },
+   "task": {
+    "type": ["string","null"]
+   },
+   "slots": {
+    "type": "object",
+    "additionalProperties": true
+   }
+  }
+ },
+ "Blocked": {
+  "type": "object",
+  "required": ["reason","message"],
+  "properties": {
+   "reason": {
+    "type": "string",
+    "enum": ["sold_out","closed","condition_unmet","out_of_area","payment_failed","unknown"]
+   },
+   "message": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 30
+   }
+  }
+ },
+ "Meta": {
+  "type": "object",
+  "required": ["latency_ms","input_tokens","output_tokens"],
+  "properties": {
+   "latency_ms": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "llm_latency_ms": {
+    "type": ["integer","null"],
+    "minimum": 0
+   },
+   "input_tokens": {
+    "type": ["integer","null"],
+    "minimum": 0
+   },
+   "output_tokens": {
+    "type": ["integer","null"],
+    "minimum": 0
+   },
+   "model": {
+    "type": "string"
+   },
+   "prompt_version": {
+    "type": "string"
+   }
+  }
+ }
+}

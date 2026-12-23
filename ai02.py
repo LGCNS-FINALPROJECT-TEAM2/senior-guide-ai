@@ -4,6 +4,9 @@
 기준: docs AI-02_입출력명세_LLM_v3.4 · AI-02_입출력명세_코드_v3.4, 노트북 AI-02_모델비교_v3.4의 finish · assemble.
 v3.5 = v3.4 + 워크스페이스 기능 명세 AI-02 · AI-03(SFR-016): 앱을 못 정하면 package=null,
 되묻기는 task · package · change_target만 한다(slot 값은 그 화면에서 사용자가 고른다).
+v3.6 = v3.5 + SFR-020: 정책상 하지 않는 일은 unsupported_task, 지원하는 일에 붙은 결제 · 인증 확정은 거절하지 않고 notices.
+v3.7 = v3.6 + 12/22 결정: slot을 되묻는 예시와 필수 · 선택 구분을 없애고, 앱을 물은 답(asked=package) 처리를 더했다.
+설정 v3.3 = 모든 slot이 선택이다. 말하지 않은 slot 값은 되묻지 않는다.
 """
 import datetime
 import json
@@ -14,10 +17,10 @@ from jsonschema import Draft202012Validator
 
 PROMPTS = Path(__file__).resolve().parent / "prompts"
 MODEL = "claude-haiku-5-5"
-PROMPT_VERSION = "ai02-v3.5"
+PROMPT_VERSION = "ai02-v3.7"
 
 # 모듈을 처음 불러올 때 한 번만 읽는다
-SETTINGS = json.loads((PROMPTS / "AI-02_설정_v3.1.json").read_text(encoding="utf-8"))
+SETTINGS = json.loads((PROMPTS / "AI-02_설정_v3.3.json").read_text(encoding="utf-8"))
 APP_TASKS = SETTINGS["app_tasks"]
 PACKAGES = list(APP_TASKS)
 TASKS = sorted({t for ts in APP_TASKS.values() for t in ts})
@@ -28,11 +31,11 @@ PLACEHOLDERS = {"", "미정", "null", "None", "??", "?"}
 
 APP_TASKS_TEXT = "\n".join(
     f"- {p} ({SETTINGS['app_names'][p]})\n" + "\n".join(
-        f"  - {t}: {', '.join(sl) or 'slot 없음'}" + (f" {SETTINGS['slot_values'][t]}" if t in SETTINGS["slot_values"] else "")
+        f"  - {t}: {', '.join(s.rstrip('?') for s in sl) or 'slot 없음'}" + (f" {SETTINGS['slot_values'][t]}" if t in SETTINGS["slot_values"] else "")
         for t, sl in ts.items())
     for p, ts in APP_TASKS.items())
 
-SYSTEM_PROMPT = ((PROMPTS / "AI-02_프롬프트_v3.5.md").read_text(encoding="utf-8")
+SYSTEM_PROMPT = ((PROMPTS / "AI-02_프롬프트_v3.7.md").read_text(encoding="utf-8")
                  .replace("{{APP_TASKS}}", APP_TASKS_TEXT)
                  .replace("{{STEPS}}", ", ".join(SETTINGS["steps"])))
 assert "{{" not in SYSTEM_PROMPT
@@ -62,6 +65,8 @@ SCHEMA = obj(
     change_target=nullable({"type": "string", "enum": ALL_SLOTS}),
     out_of_scope=nullable(obj(reason={"type": "string", "enum": OUT_OF_SCOPE_REASONS}, request=STR)),
     notices={"type": "array", "items": obj(reason={"type": "string", "enum": NOTICE_REASONS}, request=STR)},
+    # 일이나 앱이 갈릴 때 LLM이 짐작한 후보(task 또는 package). 응답에는 넣지 않고 clarify.options 계산에만 쓴다
+    candidates={"type": "array", "items": {"type": "string", "enum": PACKAGES + TASKS}},
 )
 VALIDATOR = Draft202012Validator(SCHEMA)
 
@@ -132,6 +137,43 @@ def drop_unknown_slots(out, fixes):
         del goal["slots"][n]
 
 
+def apps_for(task, inp):
+    """그 일을 할 수 있는 앱. 깔린 앱 정보가 있으면 그 안에서만 찾는다(SFR-055). null · 없음 = 정보 없음이라 거르지 않는다(C2 installed_apps)"""
+    installed = inp.get("installed_apps")
+    here = PACKAGES if installed is None else {a["package"] for a in installed}
+    return [p for p in PACKAGES if p in here and (task is None or task in APP_TASKS[p])]
+
+
+def only_app_name(text, package):
+    """「배민」 · 「배민으로 할게요」처럼 앱 이름만 답했는지. 다른 말이 섞이면 False"""
+    names = "|".join(re.escape(n.replace(" ", "")) for n in SETTINGS["app_names"][package].split(" · "))
+    return re.fullmatch(rf"({names})(앱)?(으로|로|에서|이요|요|이에요|예요)?(할게요|해줘요?|해주세요)?",
+                        re.sub(r"[\s.,!?~]", "", text)) is not None
+
+
+def keep_asked_task(out, inp, fixes):
+    """앱만 되물었고 앱 이름만 답했으면 할 일은 묻기 전 그대로다(주문 취소 → 재주문 방지).
+    다른 말이 섞였으면 할 일을 정말 바꿨을 수 있어 손대지 않는다. 그때는 서버가 확인으로 넘기지 않고 다시 묻는다"""
+    goal, before = out["goal"], inp["goal"]
+    if not goal or goal["package"] is None or inp["asked"] != "package" or before["task"] in (None, goal["task"]):
+        return
+    if before["task"] in APP_TASKS[goal["package"]] and only_app_name(inp["text"], goal["package"]):
+        goal["task"] = before["task"]
+        goal["slots"] = {k: v for k, v in before["slots"].items() if v is not None}
+        fixes.append("task_restored")
+
+
+def fill_only_app(out, inp, fixes):
+    """앱을 말하지 않았어도 그 일을 할 깔린 앱이 하나뿐이면 그 앱으로 확인받는다(SFR-055: 정하지 못할 때만 묻는다)"""
+    goal = out["goal"]
+    if out["kind"] != "new" or not goal or goal["package"] is not None or goal["task"] is None or inp.get("installed_apps") is None:
+        return
+    apps = apps_for(goal["task"], inp)
+    if len(apps) == 1:
+        goal["package"] = apps[0]
+        fixes.append("package_only_installed")
+
+
 def check_llm(out, inp):
     """스키마 밖의 형식 조건. 어기면 ValueError(= SCHEMA_INVALID)"""
     kind, goal, oos, ct = out["kind"], out["goal"], out["out_of_scope"], out["change_target"]
@@ -187,6 +229,8 @@ def finish(raw, inp):
     if out["goal"] is not None:
         out["goal"]["slots"] = merge_slots(out["goal"]["slots"], fixes)
     fix_kind(out, inp, fixes)
+    keep_asked_task(out, inp, fixes)
+    fill_only_app(out, inp, fixes)
     drop_unknown_slots(out, fixes)
     check_llm(out, inp)
     out["fixes"] = fixes
@@ -291,18 +335,37 @@ def fmt(v):
     return v
 
 
-def confirm_text(goal, kind):
+def confirm_text(goal, kind, changes=()):
     if kind == "cancel":
         return SETTINGS["cancel_confirm"]
     names, _ = task_slots(goal["package"], goal["task"])
     heard = [fmt(goal["slots"][n]) for n in names if goal["slots"].get(n) is not None]
     template = SETTINGS["confirm"][goal["package"]][goal["task"]]
-    if kind == "new" or any("{" + n + "}" in template and goal["slots"].get(n) is None for n in names):
+    # 템플릿은 뺀 값과 자리가 없는 slot을 말하지 못한다
+    uncovered = kind != "new" and any(c["op"] == "remove" or "{" + c["slot"] + "}" not in template for c in changes)
+    if kind == "new" or uncovered or any("{" + n + "}" in template and goal["slots"].get(n) is None for n in names):
         # SFR-019: 할 일을 묻는 질문과 들은 값을 나눈다. 빈 값은 빼서 문장이 깨지지 않는다
         # 예: 「코레일 기차표 예매, 맞으세요? 부산 · 12월 30일」
+        if kind != "new":
+            heard += [f"{fmt(c['before'])} 빼기" for c in changes if c["op"] == "remove"]
         question = f"{SETTINGS['task_names'][goal['package']][goal['task']]}, 맞으세요?"
         return f"{question} {' · '.join(heard)}" if heard else question
     return " ".join(template.format(**{n: fmt(goal["slots"][n]) for n in names}).split())
+
+
+def options_for(about, goal, candidates, inp):
+    """보기는 유효한 후보가 딱 두 개일 때만 준다. 셋 이상이거나 짐작할 수 없으면 None(질문만, APP-03-06 ⑤ · 12-18 결정)"""
+    if about == "package":
+        # 보기만 거른다. 사용자가 직접 말한 앱(goal.package)은 깔린 목록에 없어도 막지 않는다(SFR-066 · 12-21 결정)
+        valid = apps_for(goal["task"], inp)
+        if len(valid) > 2 or goal["task"] is None:
+            valid = [p for p in dict.fromkeys(candidates) if p in valid]
+        names = [SETTINGS["app_names"][p].split(" · ")[0] for p in valid]
+    elif about == "task" and goal["package"] is not None:
+        names = [SETTINGS["task_names"][goal["package"]][t] for t in dict.fromkeys(candidates) if t in APP_TASKS[goal["package"]]]
+    else:
+        return SETTINGS["clarify_options"].get(about)
+    return names if len(names) == 2 else None
 
 
 def assemble(inp, llm):
@@ -330,13 +393,9 @@ def assemble(inp, llm):
         about = "package" if "package" in missing else inp["asked"] if inp["asked"] in missing else missing[0]
         q = SETTINGS["change_questions"] if about == ct else SETTINGS["clarify_questions"]
         clarify = {"about": about, "question": q.get(about, SETTINGS["change_questions"]["_기본"])}
-        if about == "package":
-            # 보기 = 그 task가 있는 지원 앱 이름. 폰에 깔린 앱만 남기는 일은 앱 · 안내 서비스(SFR-055)
-            clarify["options"] = [SETTINGS["app_names"][p].split(" · ")[0] for p in PACKAGES
-                                  if goal["task"] is None or goal["task"] in APP_TASKS[p]]
-        # shortcut: task 보기는 설정에 할 일 표시 이름이 없어 넣지 않는다. 이름이 생기면 지원 할 일 이름을 보기로 준다(AI-03 ⑤)
-        elif about in SETTINGS["clarify_options"]:
-            clarify["options"] = SETTINGS["clarify_options"][about]
+        options = options_for(about, goal, llm["candidates"], inp)
+        if options:
+            clarify["options"] = options
     same_goal = (inp["goal"] and goal and (inp["goal"]["package"], inp["goal"]["task"]) == (goal["package"], goal["task"]))
     changes = diff_slots(inp["goal"]["slots"], goal["slots"]) if same_goal and kind != "cancel" and not oos else []
     if status == "ready" and kind in ("add", "modify") and not changes:
@@ -349,7 +408,7 @@ def assemble(inp, llm):
         "changes": changes,
         "missing": missing,
         "clarify": clarify,
-        "confirm": confirm_text(goal, kind) if status == "ready" else None,
+        "confirm": confirm_text(goal, kind, changes) if status == "ready" else None,
         "out_of_scope": reason_part(oos) if oos else None,
         "notices": [reason_part(n) for n in llm["notices"]],
     }

@@ -100,10 +100,20 @@ class PickMatch(unittest.TestCase):
         # bounds 없음 · 넓이 0
         self.assertFalse(one(cand(1, "닫기"))["overlay"])
         self.assertFalse(one(cand(1, "닫기", bounds=[100, 100, 100, 200]))["overlay"])
-        # v0.2 닫기 계열 글자 목록
-        for t in ("닫기", "확인", "X", "취소", "다음에", "나중에", "괜찮아요", "오늘 하루 보지 않기"):
+        # v0.2 닫기 계열 글자 목록에서 「확인」 · 「취소」를 뺀 것
+        for t in ("닫기", "X", "다음에", "나중에", "괜찮아요", "오늘 하루 보지 않기"):
             out = run([cand(1, "창", bounds=[0, 0, 800, 1000]), cand(2, t, bounds=[100, 100, 200, 200]), full])
             self.assertTrue(next(x for x in out if x["idx"] == 1)["overlay"], t)
+
+    def test_overlay_ignores_confirm_cancel(self):
+        for t in ("확인", "취소"):
+            screen = [cand(1, "뒤로", bounds=[0, 0, 120, 120]), cand(2, "좌석 목록", bounds=[0, 300, 1080, 2100]),
+                      cand(3, t, bounds=[40, 1950, 1040, 2080])]
+            self.assertFalse(any(x["overlay"] for x in run(screen)), t)
+            # 닫기가 같이 있거나 cls가 Dialog이면 그대로 덮는 창이다
+            self.assertTrue(run(screen + [cand(4, "닫기", bounds=[900, 320, 1000, 420])])[1]["overlay"], t)
+            screen[1]["cls"] = "android.app.Dialog"
+            self.assertTrue(run(screen)[1]["overlay"], t)
 
     def test_v02_match_examples(self):
         self.assertEqual(one(cand(1, "12월 24일(목)"), date="2026-12-24")["matches"], ["date"])
@@ -113,7 +123,7 @@ class PickMatch(unittest.TestCase):
     def test_no_app_names(self):
         root = pathlib.Path(__file__).resolve().parent.parent
         banned = ("코레일", "배민", "배달의민족", "요기요", "쿠팡", "korail", "baemin", "yogiyo", "coupang")
-        for rel in ("prompts/pick/v0.1.md", "prompts/pick/settings.json", "pick_match.py"):
+        for rel in ("prompts/pick/v0.2.md", "prompts/pick/settings.json", "pick_match.py"):
             text = (root / rel).read_text(encoding="utf-8").lower()
             for word in banned:
                 self.assertNotIn(word, text, f"{rel}에 앱 이름 {word}")

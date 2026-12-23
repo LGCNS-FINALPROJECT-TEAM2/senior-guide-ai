@@ -5,7 +5,8 @@ import re
 UNSAFE = ("결제", "로그인", "삭제", "탈퇴", "송금", "이체", "해지", "비밀번호", "인증", "구매하기", "회원가입", "품절", "매진", "함께 담기", "추천 담기",
           "pay", "login", "log in", "sign in", "delete", "remove", "uninstall")
 POPUP = ("닫기", "오늘 하루", "다시 보지", "다시보지", "나중에", "팝업", "광고", "close", "dismiss", "skip")
-CLOSE = ("닫기", "확인", "취소", "다음에", "나중에", "괜찮아요", "오늘 하루 보지 않기")
+# 넓이로 덮는 창을 볼 때만 쓴다. 「확인」 · 「취소」는 일반 화면 본문에도 있어 넣지 않는다
+CLOSE = ("닫기", "다음에", "나중에", "괜찮아요", "오늘 하루 보지 않기")
 OVERLAY_CLS = re.compile(r"dialog|bottomsheet|popup", re.I)
 BADGES = ("new", "best", "hot", "인기", "추천", "신메뉴", "품절", "sale")
 PRICE = re.compile(r"[₩￦]?\s*\d{1,3}(?:,\d{3})+\s*원?|[₩￦]\s*\d+|\d+\s*원")

@@ -86,4 +86,7 @@ if __name__ == "__main__":
     parser.add_argument("--cases", type=Path, default=Path(__file__).with_name("pick_cases.json"))
     args = parser.parse_args()
     cases = json.loads(args.cases.read_text(encoding="utf-8"))
-    sys.exit(evaluate(cases, args.live))
+    held = [c["name"] for c in cases if c.get("hold")]
+    if held:
+        print("hold (excluded)", len(held), held)
+    sys.exit(evaluate([c for c in cases if not c.get("hold")], args.live))

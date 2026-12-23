@@ -122,8 +122,12 @@ def finish(raw, candidates, body):
         elif (not (c["popup"] or FUNCTION.search(c["display"])) and any("menu" in o["matches"] for o in candidates)
               or any(isinstance(v, str) and _plain(v) and _plain(v) in _plain(c["display"]) for v in menus)):
             return dict(unknown(), action="PICK_BY_USER", say=say("PICK_BY_USER"))
-        if sum(other["display"] == c["display"] for other in candidates) > 1:
-            return unknown()
+        # 같은 글자 버튼이 여럿이면 사용자가 고른다. 그중 하나라도 금지면 고르라고 안내하지 않는다
+        same = [o for o in candidates if o["display"] == c["display"]]
+        if len(same) > 1:
+            if any(o["forbidden"] for o in same):
+                return unknown()
+            return dict(unknown(), action="PICK_BY_USER", say=say("PICK_BY_USER"))
     if action == "PICK_BY_USER" and len(candidates) > 1 and len({c["display"] for c in candidates}) == 1:
         return unknown(confidence)
     if action == "SCROLL" and [h["picked"] for h in body.get("history", [])][-2:] == ["SCROLL"] * 2:

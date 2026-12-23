@@ -39,9 +39,10 @@ eval/pick_cases.json의 합성 10건을 로컬 FastAPI 서버에 전송했다. �
 2. 시간표 항목(열차 · 버스 · 항공편 · 상영 시간)은 말했더라도 PICK_BY_USER. 시각 · 항공 편명 · 버스 노선 번호가 보이는 후보가 둘 이상이면 코드가 PICK_BY_USER로 바꾼다. 글자가 시각뿐이고 말한 시각과 같은 시각 고르기 칸은 예외다.
 3. 수량 · 받는 사람 · 인원 · 옵션과 맞는 후보는 PICK_BY_USER.
 4. 말한 메뉴는 같음(가격 · 배지를 뗀 글자)인 후보가 하나뿐일 때만 TAP. 여럿이면 PICK_BY_USER. 고른 칸이 말한 메뉴를 포함만 하거나(김밥 → 참치김밥), 같음인 칸이 화면에 있는데 다른 칸을 골라도 코드가 PICK_BY_USER로 바꾼다. 같음인 칸이 있어도 닫기 등 팝업 글자와 담기 · 장바구니 · 주문하기 · 검색 · 뒤로 · 이전 · 다음 · 확인 · 더보기가 든 기능 버튼은 TAP으로 둔다.
-5. 막힘(blocked)은 신뢰도와 second에 상관없이 UNKNOWN + blocked로 낸다.
-6. second가 있으면 UNKNOWN.
-7. 신뢰도: TAP은 0.9 미만, SCROLL · WAIT · PICK_BY_USER는 0.6 미만이면 UNKNOWN(결정 1).
-8. DONE은 끝 조건이 있는 할 일이고 0.9 이상일 때만.
+5. 고른 칸과 글자가 같은 후보가 또 있으면 PICK_BY_USER. 그중 하나라도 금지(비활성 · 위험 글자나 rid)면 UNKNOWN.
+6. 막힘(blocked)은 신뢰도와 second에 상관없이 UNKNOWN + blocked로 낸다.
+7. second가 있으면 UNKNOWN.
+8. 신뢰도: TAP은 0.9 미만, SCROLL · WAIT · PICK_BY_USER는 0.6 미만이면 UNKNOWN(결정 1).
+9. DONE은 끝 조건이 있는 할 일이고 0.9 이상일 때만.
 
 12/30 배민 평가의 정답(경우 A · B · C)은 4번에 맞춰 말한 메뉴가 하나뿐이면 TAP으로 적는다.

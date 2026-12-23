@@ -1,0 +1,52 @@
+name: AI checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  ai-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        id: checkout
+        continue-on-error: true
+        with:
+          persist-credentials: false
+      - name: 저장소의 Dockerfile로 시험 이미지 빌드
+        id: build
+        if: steps.checkout.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 5
+        run: docker build --tag dotori-ai:ci .
+      - name: 의도 해석, 시간 초과, 버튼 후보와 화면 판단 시험
+        id: unit
+        if: steps.build.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 1
+        run: bash .github/scripts/run_ci.sh unit
+      - name: 모의 응답으로 C2 예시와 동시 처리 한도 확인
+        id: http
+        if: steps.build.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 2
+        run: bash .github/scripts/run_ci.sh http
+      - name: 실패와 건너뛴 항목 기록
+        if: ${{ !cancelled() }}
+        env:
+          RESULTS: >-
+            checkout=${{ steps.checkout.outcome }}
+            build=${{ steps.build.outcome }}
+            unit=${{ steps.unit.outcome }}
+            http=${{ steps.http.outcome }}
+        run: |
+          for entry in $RESULTS; do
+            echo "- $entry" >> "$GITHUB_STEP_SUMMARY"
+            if [[ "$entry" != *=success ]]; then
+              echo "::warning title=AI 검사::$entry 단계의 실행 로그를 확인해 주세요."
+            fi
+          done

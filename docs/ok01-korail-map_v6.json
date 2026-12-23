@@ -1,0 +1,574 @@
+{
+  "schema_version": "c3/0.4.0",
+  "package": "com.korail.talk",
+  "category": "TRAVEL_AND_LOCAL",
+  "map_version": 6,
+  "published_at": "2026-12-22T15:22:00+09:00",
+  "app_version_range": {
+    "from": "7.1.5",
+    "to": null
+  },
+  "match_defaults": {
+    "min_overlap": 0.5,
+    "min_margin": 0.2
+  },
+  "features": [
+    {
+      "key": "book_ticket",
+      "name": "기차표 예매",
+      "slots": [
+        "arrival",
+        "date"
+      ],
+      "route": [
+        "K1_MAIN",
+        "K5_TRAIN_LIST",
+        "K5S_TRAIN_SHEET",
+        "K6_RESERVE",
+        "K6R_RESERVED",
+        "K6P_PAYMENT",
+        "K7_PAID"
+      ],
+      "done": {
+        "screen": "K7_PAID",
+        "after": "K6_RESERVE"
+      }
+    }
+  ],
+  "screens": [
+    {
+      "key": "K0N_NOTICE",
+      "name": "시작 팝업(내용은 철마다 바뀜, 하단 닫기로 알아봄). max_elements 15는 시트 · 역 고르기 화면(글자나 누를 수 있는 요소 26개 이상)과 섞이지 않게 둔 추정값 (실기기 미확인: 12/21 자료에 없음)",
+      "match": {
+        "tokens": [
+          "BUTTON:닫기"
+        ],
+        "max_elements": 15
+      },
+      "risk": "NONE"
+    },
+    {
+      "key": "K0_LOADING",
+      "name": "앱 여는 중 (실기기 미확인: 12/21 자료에 없음)",
+      "match": {
+        "max_elements": 9
+      },
+      "risk": "NONE"
+    },
+    {
+      "key": "K1_MAIN",
+      "name": "승차권 예매 메인(조회 조건 입력)",
+      "match": {
+        "required_text": [
+          "어디로 떠나볼까요?"
+        ],
+        "tokens": [
+          "TEXT:어디로 떠나볼까요?",
+          "BUTTON:열차 조회",
+          "BUTTON:장바구니"
+        ]
+      },
+      "risk": "NONE"
+    },
+    {
+      "key": "K2_STATION",
+      "name": "역 고르기(제목이 「출발역 선택」 또는 「도착역 선택」, 위에 최근 경로)",
+      "match": {
+        "tokens": [
+          "TEXT:출발역 선택",
+          "TEXT:도착역 선택",
+          "BUTTON:닫기"
+        ]
+      },
+      "risk": "NONE"
+    },
+    {
+      "key": "K3_DATE",
+      "name": "가는날 선택(날짜 · 시간대 시트)",
+      "match": {
+        "required_text": [
+          "가는날 선택"
+        ],
+        "tokens": [
+          "BUTTON:선택 완료",
+          "TEXT:시간대 선택",
+          "BUTTON:이전달",
+          "BUTTON:다음달"
+        ]
+      },
+      "risk": "NONE"
+    },
+    {
+      "key": "K4_PASSENGER",
+      "name": "인원 고르기(어른 · 어린이 · 유아 · 경로 · 장애인 시트, 「선택 완료」로 닫음)",
+      "match": {
+        "required_text": [
+          "인원 선택"
+        ],
+        "tokens": [
+          "TEXT:어른",
+          "TEXT:경로",
+          "TEXT:어린이",
+          "BUTTON:선택 완료"
+        ]
+      },
+      "risk": "NONE"
+    },
+    {
+      "key": "K4S_SEAT_TYPE",
+      "name": "좌석 유형 선택",
+      "match": {
+        "required_text": [
+          "좌석 유형 선택"
+        ],
+        "tokens": [
+          "BUTTON:수동휠체어석",
+          "BUTTON:전동휠체어석",
+          "BUTTON:선택 완료"
+        ]
+      },
+      "risk": "NONE"
+    },
+    {
+      "key": "K5_TRAIN_LIST",
+      "name": "열차 목록(「열차 조회 결과」 문구 없음, 날짜 이동 · 조회옵션으로 알아봄. 카드 글자는 비어 있음)",
+      "match": {
+        "tokens": [
+          "BUTTON:이전날",
+          "BUTTON:다음날",
+          "BUTTON:조회옵션",
+          "BUTTON:새로고침"
+        ]
+      },
+      "risk": "NONE"
+    },
+    {
+      "key": "K5S_TRAIN_SHEET",
+      "name": "열차 시트(열차를 누르면 뜨는 하단 시트, 뒤의 목록보다 먼저 판별)",
+      "match": {
+        "required_text": [
+          "바로 예매"
+        ],
+        "tokens": [
+          "BUTTON:좌석 선택",
+          "BUTTON:바로 예매",
+          "BUTTON:운행 정보",
+          "BUTTON:일반실"
+        ]
+      },
+      "risk": "NONE"
+    },
+    {
+      "key": "K6_RESERVE",
+      "name": "좌석 선택(「예매」 버튼, 좌석을 고르기 전에는 꺼져 있음). 예매는 말하고 확인 뒤 짚기",
+      "match": {
+        "required_text": [
+          "창측",
+          "내측"
+        ],
+        "tokens": [
+          "TEXT:좌석 선택",
+          "TEXT:순방향",
+          "BUTTON:예매",
+          "BUTTON:닫기"
+        ]
+      },
+      "risk": "CONFIRM"
+    },
+    {
+      "key": "K6R_RESERVED",
+      "name": "예약 완료 팝업(「결제」 버튼). 결제 화면으로 들어가는 버튼이라 말하고 확인 뒤 짚기 (실기기 미확인: 12/21 자료에 없음)",
+      "match": {
+        "required_text": [
+          "승차권 예약이 완료되었습니다"
+        ]
+      },
+      "risk": "CONFIRM"
+    },
+    {
+      "key": "K6P_PAYMENT",
+      "name": "결제(금액 · 결제 동의 · 「N원 결제」 · 카드 입력) — 안내하지 않고 어르신이 직접(SFR-037) (실기기 미확인: 12/21 자료에 없음)",
+      "match": {
+        "required_text": [
+          "결제할 티켓"
+        ]
+      },
+      "risk": "WAIT",
+      "sensitive_kind": "PAYMENT"
+    },
+    {
+      "key": "K7_PAID",
+      "name": "결제 완료 (실기기 미확인: 12/21 자료에 없음)",
+      "match": {
+        "required_text": [
+          "결제 완료"
+        ]
+      },
+      "risk": "NONE"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e00-close-notice",
+      "from": "K0N_NOTICE",
+      "to": "K1_MAIN",
+      "action": "TAP",
+      "selector": {
+        "role": "BUTTON",
+        "text": "닫기",
+        "region": "bottom",
+        "pick": "only"
+      },
+      "say": "'닫기'를 누르세요",
+      "important": true,
+      "status": "ACTIVE",
+      "source": "manual"
+    },
+    {
+      "id": "e01-wait-loading",
+      "from": "K0_LOADING",
+      "to": "K1_MAIN",
+      "action": "WAIT",
+      "say": "화면이 뜰 때까지 잠깐 기다려 주세요",
+      "status": "ACTIVE",
+      "source": "manual"
+    },
+    {
+      "id": "e02-departure",
+      "feature": "book_ticket",
+      "from": "K1_MAIN",
+      "to": "K2_STATION",
+      "action": "TAP",
+      "selector": {
+        "role": "BUTTON",
+        "text_has": "출발역",
+        "text_not_has": "바꾸기",
+        "region": "main",
+        "pick": "only"
+      },
+      "say": "출발역을 바꾸시려면 '출발역'을 누르세요",
+      "status": "ACTIVE",
+      "source": "manual"
+    },
+    {
+      "id": "e03-pick-departure",
+      "feature": "book_ticket",
+      "from": "K2_STATION",
+      "to": "K1_MAIN",
+      "action": "PICK_BY_USER",
+      "say": "출발역을 골라 주세요",
+      "status": "ACTIVE",
+      "source": "manual"
+    },
+    {
+      "id": "e03b-arrival",
+      "feature": "book_ticket",
+      "from": "K1_MAIN",
+      "to": "K2_STATION",
+      "action": "TAP",
+      "selector": {
+        "role": "BUTTON",
+        "text_has": "도착역",
+        "text_not_has": "바꾸기",
+        "region": "main",
+        "pick": "only"
+      },
+      "say": "'도착역'을 누르세요",
+      "important": false,
+      "status": "ACTIVE",
+      "source": "manual"
+    },
+    {
+      "id": "e03d-scroll-station",
+      "feature": "book_ticket",
+      "from": "K2_STATION",
+      "to": "K2_STATION",
+      "action": "SCROLL",
+      "scroll": "NEXT",
+      "repeat_until": "{arrival}",
+      "say": "아래로 넘겨 주세요",
+      "status": "ACTIVE",
+      "source": "manual"
+    },
+    {
+      "id": "e03c-pick-arrival",
+      "feature": "book_ticket",
+      "from": "K2_STATION",
+      "to": "K1_MAIN",
+      "action": "TAP",
+      "selector": {
+        "role": "BUTTON",
+        "text": "{arrival}",
+        "pick": "first_from_top"
+      },
+      "say": "'{arrival}'을 누르세요",
+      "important": false,
+      "status": "ACTIVE",
+      "source": "manual"
+    },
+    {
+      "id": "e04-date",
+      "feature": "book_ticket",
+      "from": "K1_MAIN",
+      "to": "K3_DATE",
+      "action": "TAP",
+      "selector": {
+        "role": "BUTTON",
+        "text_has": "가는날",
+        "region": "main",
+        "pick": "only"
+      },
+      "say": "날짜를 누르세요",
+      "important": false,
+      "status": "ACTIVE",
+      "source": "manual"
+    },
+    {
+      "id": "e04b-next-month",
+      "feature": "book_ticket",
+      "from": "K3_DATE",
+      "to": "K3_DATE",
+      "action": "TAP",
+      "selector": {
+        "role": "BUTTON",
+        "text": "다음달",
+        "region": "sheet",
+        "pick": "only"
+      },
+      "repeat_until": "{date_ym}",
+      "say": "다음 달로 넘겨 주세요",
+      "important": false,
+      "status": "ACTIVE",
+      "source": "manual"
+    },
+    {
+      "id": "e05-pick-date",
+      "feature": "book_ticket",
+      "from": "K3_DATE",
+      "to": "K3_DATE",
+      "action": "TAP",
+      "selector": {
+        "role": "BUTTON",
+        "text_has": "{date_say}",
+        "region": "sheet",
+        "pick": "first_from_top"
+      },
+      "say": "{date_say}을 누르세요",
+      "important": false,
+      "status": "ACTIVE",
+      "source": "manual"
+    },
+    {
+      "id": "e05b-date-done",
+      "feature": "book_ticket",
+      "from": "K3_DATE",
+      "to": "K1_MAIN",
+      "action": "TAP",
+      "selector": {
+        "role": "BUTTON",
+        "text": "선택 완료",
+        "region": "bottom",
+        "pick": "only"
+      },
+      "say": "시간을 바꾸시려면 아래에서 고르고, '선택 완료'를 누르세요",
+      "status": "ACTIVE",
+      "source": "manual"
+    },
+    {
+      "id": "e06-passenger",
+      "feature": "book_ticket",
+      "from": "K1_MAIN",
+      "to": "K4_PASSENGER",
+      "action": "TAP",
+      "selector": {
+        "role": "BUTTON",
+        "text_has": "인원,",
+        "region": "main",
+        "pick": "only"
+      },
+      "say": "인원을 바꾸시려면 '인원'을 누르세요",
+      "status": "ACTIVE",
+      "source": "manual"
+    },
+    {
+      "id": "e07-pick-passenger",
+      "feature": "book_ticket",
+      "from": "K4_PASSENGER",
+      "to": "K4_PASSENGER",
+      "action": "PICK_BY_USER",
+      "say": "인원을 맞춰 주세요",
+      "status": "ACTIVE",
+      "source": "manual"
+    },
+    {
+      "id": "e07b-passenger-ok",
+      "feature": "book_ticket",
+      "from": "K4_PASSENGER",
+      "to": "K1_MAIN",
+      "action": "TAP",
+      "selector": {
+        "role": "BUTTON",
+        "text": "선택 완료",
+        "region": "bottom",
+        "pick": "only"
+      },
+      "say": "'선택 완료'를 누르세요",
+      "status": "ACTIVE",
+      "source": "manual"
+    },
+    {
+      "id": "e06s-seat-type",
+      "feature": "book_ticket",
+      "from": "K1_MAIN",
+      "to": "K4S_SEAT_TYPE",
+      "action": "TAP",
+      "selector": {
+        "role": "BUTTON",
+        "text_has": "좌석",
+        "region": "main",
+        "pick": "only"
+      },
+      "say": "좌석을 바꾸시려면 '좌석'을 누르세요",
+      "status": "ACTIVE",
+      "source": "manual"
+    },
+    {
+      "id": "e06t-seat-type-done",
+      "feature": "book_ticket",
+      "from": "K4S_SEAT_TYPE",
+      "to": "K1_MAIN",
+      "action": "TAP",
+      "selector": {
+        "role": "BUTTON",
+        "text": "선택 완료",
+        "region": "bottom",
+        "pick": "only"
+      },
+      "say": "고르시고 '선택 완료'를 누르세요",
+      "status": "ACTIVE",
+      "source": "manual"
+    },
+    {
+      "id": "e08-search",
+      "feature": "book_ticket",
+      "from": "K1_MAIN",
+      "to": "K5_TRAIN_LIST",
+      "action": "TAP",
+      "selector": {
+        "role": "BUTTON",
+        "text": "열차 조회",
+        "region": "main",
+        "pick": "only"
+      },
+      "say": "출발역 {home_departure} · 인원 {home_passengers} · 좌석 {home_seat}. 바꾸시려면 그 칸을 누르고, 맞으면 '열차 조회'를 누르세요",
+      "status": "ACTIVE",
+      "source": "manual"
+    },
+    {
+      "id": "e09-pick-train",
+      "feature": "book_ticket",
+      "from": "K5_TRAIN_LIST",
+      "to": "K5S_TRAIN_SHEET",
+      "action": "PICK_BY_USER",
+      "say": "타실 열차를 골라 주세요",
+      "status": "ACTIVE",
+      "source": "manual"
+    },
+    {
+      "id": "e09b-seat-select",
+      "feature": "book_ticket",
+      "from": "K5S_TRAIN_SHEET",
+      "to": "K6_RESERVE",
+      "action": "TAP",
+      "selector": {
+        "role": "BUTTON",
+        "text": "좌석 선택",
+        "region": "sheet",
+        "pick": "only"
+      },
+      "say": "일반실이나 특실을 고르시고 '좌석 선택'을 누르세요",
+      "status": "ACTIVE",
+      "source": "manual"
+    },
+    {
+      "id": "e09c-quick-reserve",
+      "feature": "book_ticket",
+      "from": "K5S_TRAIN_SHEET",
+      "to": "K6R_RESERVED",
+      "action": "TAP",
+      "selector": {
+        "role": "BUTTON",
+        "text": "바로 예매",
+        "region": "sheet",
+        "pick": "only"
+      },
+      "confirm": true,
+      "say": "'바로 예매'는 좌석이 저절로 정해지고 바로 예약돼요. 맞으면 직접 눌러 주세요",
+      "status": "ACTIVE",
+      "source": "manual"
+    },
+    {
+      "id": "e10a-pick-seat",
+      "feature": "book_ticket",
+      "from": "K6_RESERVE",
+      "to": "K6_RESERVE",
+      "action": "PICK_BY_USER",
+      "say": "원하시는 자리를 골라 주세요",
+      "status": "ACTIVE",
+      "source": "manual"
+    },
+    {
+      "id": "e10-reserve",
+      "feature": "book_ticket",
+      "from": "K6_RESERVE",
+      "to": "K6R_RESERVED",
+      "action": "TAP",
+      "selector": {
+        "role": "BUTTON",
+        "text": "예매",
+        "region": "bottom",
+        "pick": "only"
+      },
+      "confirm": true,
+      "say": "{date_say} {arrival} 가는 열차 예매 버튼이에요. 맞으면 직접 눌러 주세요",
+      "status": "ACTIVE",
+      "source": "manual"
+    },
+    {
+      "id": "e10c-to-payment",
+      "feature": "book_ticket",
+      "from": "K6R_RESERVED",
+      "to": "K6P_PAYMENT",
+      "action": "TAP",
+      "selector": {
+        "role": "BUTTON",
+        "text": "결제",
+        "pick": "only"
+      },
+      "confirm": true,
+      "say": "예약됐어요. 결제가 남았어요. 결제는 직접 해 주세요. 기다리고 있을게요",
+      "status": "ACTIVE",
+      "source": "manual"
+    },
+    {
+      "id": "e11-wait-pay",
+      "feature": "book_ticket",
+      "from": "K6P_PAYMENT",
+      "to": "K7_PAID",
+      "action": "WAIT",
+      "say": "여기부터는 직접 해 주세요. 다 하시면 이어서 도와드릴게요",
+      "status": "ACTIVE",
+      "source": "manual"
+    }
+  ],
+  "risk_rules": [
+    {
+      "text_has": [
+        "예매",
+        "결제",
+        "구매"
+      ],
+      "note": "코레일: 「예매」 · 「바로 예매」(예약 확정) · 「결제」(결제 화면으로 들어가는 버튼)는 말하고 확인 뒤 짚기. 결제 화면 안은 짚지 않음(C4 tap_policy · wait_screens)"
+    }
+  ]
+}

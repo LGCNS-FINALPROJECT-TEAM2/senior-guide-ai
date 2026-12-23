@@ -56,3 +56,14 @@ class TimeoutTest(unittest.TestCase):
             raise httpx2.ReadTimeout("read timed out", request=request)
         status, body = call(no_answer)
         self.assertEqual((status, body["error"]["code"], body["error"]["retryable"]), (504, "MODEL_TIMEOUT", False))
+
+
+class GoalInputTest(unittest.TestCase):
+    def test_goal_app_name(self):
+        # 목록에 없는 앱의 목표는 package=null로 다시 들어온다. package와 app_name이 둘 다 있으면 400이다
+        goal = {"package": None, "app_name": "요기요", "version": None, "task": None, "slots": {}}
+        body = {"text": "그만", "today": "2026-12-22", "phase": "guiding", "goal": goal, "asked": None, "step": "other"}
+        self.assertEqual(main.IntentInput(**body).model_dump()["goal"], goal)
+        for bad in ({"package": "com.korail.talk"}, {"app_name": None}, {"app_name": ""}):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                main.IntentInput(**{**body, "goal": {**goal, **bad}})

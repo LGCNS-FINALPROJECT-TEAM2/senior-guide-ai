@@ -7,23 +7,25 @@ from jsonschema import ValidationError
 
 import ai02
 
-SCENARIOS = json.loads(Path(__file__).with_name("AI-02_시나리오_v0.5.json").read_text(encoding="utf-8"))
+SCENARIOS = json.loads(Path(__file__).with_name("AI-02_시나리오_v0.6.json").read_text(encoding="utf-8"))
 INPUTS = {p: next(s["input"] for s in SCENARIOS if s["input"]["phase"] == p) for p in ("idle", "clarifying", "guiding")}
 C2_KEYS = {"kind", "status", "goal", "changes", "unresolved", "missing", "clarify", "confirm", "out_of_scope", "notices", "meta"}
 META = {"latency_ms": 0, "input_tokens": 0, "output_tokens": 0}
 PHOTO = {"package": "com.kakao.talk", "task": "send_photo", "slots": [{"name": "recipient", "value": "아들"}]}
-BASE = {"kind": "new", "goal": PHOTO, "change_target": None, "out_of_scope": None, "notices": [], "candidates": []}
+BASE = {"kind": "new", "goal": PHOTO, "change_target": None, "out_of_scope": None, "notices": [], "candidates": [], "open_only": False}
 
 
 def to_wire(llm):
     """정답 LLM 출력을 모델 응답 형식(slots는 name · value 배열, 값은 문자열)으로 바꾼다"""
     g = llm["goal"]
-    wire_goal = None if g is None else {**g, "slots": [
+    wire_goal = None if g is None else {"app_name": None, **g, "slots": [
         {"name": k, "value": v if isinstance(v, str) else json.dumps(v, ensure_ascii=False)} for k, v in g["slots"].items()]}
-    return json.dumps({"candidates": [], **llm, "goal": wire_goal}, ensure_ascii=False)
+    return json.dumps({"candidates": [], "open_only": False, **llm, "goal": wire_goal}, ensure_ascii=False)
 
 
 def finish(llm, phase):
+    # 시험마다 적지 않은 새 칸은 기본값으로 채운다
+    llm = {"open_only": False, **llm, "goal": llm["goal"] and {"app_name": None, **llm["goal"]}}
     return ai02.finish(json.dumps(llm, ensure_ascii=False), INPUTS[phase])
 
 
@@ -42,8 +44,7 @@ class ScenarioTest(unittest.TestCase):
                 llm = ai02.finish(to_wire(sc["expected"]["llm"]), inp)
                 self.assertEqual(llm["fixes"], [])
                 code = ai02.assemble(inp, llm)
-                # 시나리오 v0.5 정답은 필수 slot도 되물었다. SFR-016부터는 일 · 앱 · change_target만 남는다
-                want = [m for m in e["missing"] if m in ("task", "package", llm["change_target"])]
+                want = e["missing"]
                 self.assertEqual(sorted(code["missing"]), sorted(want))
                 self.assertEqual(code["status"], "out_of_scope" if llm["out_of_scope"] else "clarify" if want else "ready")
                 self.assertEqual(code["clarify"] is None, not want)
@@ -102,6 +103,51 @@ class ClarifyTest(unittest.TestCase):
         self.assertEqual((code["status"], code["missing"], code["clarify"]), ("ready", [], None))
         self.assertEqual(code["confirm"], "카카오톡 사진 보내기, 맞으세요?")  # SFR-019: new도 확인 질문, 빈 값은 뺀다
 
+    def test_all_slots_optional(self):
+        # 설정 v3.3: 필수 slot이 없고, 값을 하나도 말하지 않아도 되묻지 않는다
+        for package, tasks in ai02.APP_TASKS.items():
+            for task in tasks:
+                with self.subTest(package=package, task=task):
+                    self.assertEqual(ai02.task_slots(package, task)[1], [])
+                    code = ai02.assemble(INPUTS["idle"], finish({**BASE, "goal": {"package": package, "task": task, "slots": []}}, "idle"))
+                    self.assertEqual((code["status"], code["missing"], code["clarify"]), ("ready", [], None))
+
+    def test_open_only_does_not_ask_task(self):
+        # 12/22 결정: 앱만 열어 달라는 말은 할 일을 되묻지 않는다. 할 일이 모호한 말은 그대로 되묻는다
+        goal = {"package": "com.korail.talk", "task": None, "slots": []}
+        out = ai02.respond(INPUTS["idle"], finish({**BASE, "goal": goal, "open_only": True}, "idle"), META)
+        self.assertEqual((out["status"], out["missing"], out["confirm"]), ("ready", [], "코레일톡 열기, 맞으세요?"))
+        self.assertEqual(out["goal"], {"package": "com.korail.talk", "version": None, "task": None, "slots": {}})
+        self.assertEqual(ai02.assemble(INPUTS["idle"], finish({**BASE, "goal": goal}, "idle"))["missing"], ["task"])
+        # 어느 앱인지 모르면 앱을 묻는다
+        no_app = finish({**BASE, "goal": {**goal, "package": None}, "open_only": True}, "idle")
+        self.assertEqual(ai02.assemble(INPUTS["idle"], no_app)["missing"], ["package"])
+
+    def test_unlisted_app_is_passed_by_name(self):
+        # SFR-066: 목록에 없는 앱은 거절하거나 되묻지 않고 이름으로 넘긴다
+        for task in ai02.TASKS:
+            with self.subTest(task=task):
+                goal = {"package": None, "app_name": "요기요", "task": task, "slots": []}
+                out = ai02.respond(INPUTS["idle"], finish({**BASE, "goal": goal}, "idle"), META)
+                self.assertEqual((out["status"], out["missing"], out["goal"]["app_name"]), ("ready", [], "요기요"))
+                self.assertRegex(out["confirm"], "^요기요 (?!배민|쿠팡|넷플릭스|코레일|카카오톡).+, 맞으세요[?]$")
+        # 안내 중에 값을 더하고 바꿀 수 있고, 앱을 지우면 거절한다
+        inp = {**INPUTS["guiding"], "goal": {"package": None, "app_name": "요기요", "version": None, "task": "order_food", "slots": {"menu": "피자"}}}
+        def turn(app, **kw):
+            goal = {"package": None, "app_name": app, "task": "order_food", "slots": [{"name": "menu", "value": "치킨"}]}
+            return ai02.finish(json.dumps({**BASE, "kind": "modify", "change_target": "menu", "goal": goal, **kw}), inp)
+        self.assertEqual(ai02.assemble(inp, turn("요기요"))["changes"], [{"slot": "menu", "op": "set", "value": "치킨", "before": "피자"}])
+        # 뺀 값도 확인 문장에 적는다
+        inp["goal"]["slots"]["store"] = "왕손"
+        self.assertEqual(ai02.assemble(inp, turn("요기요"))["confirm"], "요기요 음식 주문, 맞으세요? 치킨 · 왕손 빼기")
+        for bad in (lambda: turn(None), lambda: turn(" "), lambda: turn("가" * 51), lambda: turn("요기요", change_target="recipient"),
+                    lambda: finish({**BASE, "goal": {**PHOTO, "app_name": "요기요"}}, "idle")):
+            with self.assertRaises(ValueError):
+                bad()
+        # 범위 밖 말이 와도 이름이 남는다
+        oos = ai02.finish(json.dumps({**BASE, "goal": None, "out_of_scope": {"reason": "device_setting", "request": "글씨 크게 하기"}}), inp)
+        self.assertEqual(ai02.respond(inp, oos, META)["goal"], inp["goal"])
+
     def test_confirm_question_with_heard_values(self):
         # SFR-019: 질문과 들은 값을 나누고 빈 값은 빼며 날짜는 읽히게 쓴다
         goal = {"package": "com.korail.talk", "task": "book_ticket",
@@ -112,6 +158,30 @@ class ClarifyTest(unittest.TestCase):
         full = {**goal, "slots": {**goal["slots"], "departure": "서울", "time": "09:00"}}
         self.assertEqual(ai02.confirm_text(full, "modify"), "12월 30일 9시 서울에서 부산 가는 표 끊으시려는 거죠?")
 
+    def test_confirm_says_every_change(self):
+        ticket = {"departure": "서울", "arrival": "부산", "date": "2026-12-30", "time": "09:00", "passengers": 2}
+        food = {"menu": "짜장면", "store": "왕손", "quantity": 1}
+        korail, baemin, kakao = ("com.korail.talk", "book_ticket"), ("com.sampleapp", "order_food"), ("com.kakao.talk", "send_photo")
+        for (package, task), kind, before, after, want in (
+            (korail, "modify", ticket, {**ticket, "arrival": "대구", "date": "2026-12-31"},
+             "12월 31일 9시 서울에서 대구 가는 표 끊으시려는 거죠?"),
+            (korail, "modify", {"arrival": "부산", "date": "2026-12-30"}, {"arrival": "대구", "date": "2026-12-31"},
+             "코레일 기차표 예매, 맞으세요? 대구 · 12월 31일"),
+            (korail, "modify", ticket, {**ticket, "arrival": "대구", "date": "2026-12-31", "passengers": 3},
+             "코레일 기차표 예매, 맞으세요? 서울 · 대구 · 12월 31일 · 9시 · 3"),
+            (baemin, "add", food, {**food, "menu": ["짜장면", "콜라"], "quantity": [1, 2]},
+             "배민 음식 주문, 맞으세요? 짜장면, 콜라 · 왕손 · 1, 2"),
+            (korail, "modify", ticket, {**ticket, "date": None},
+             "코레일 기차표 예매, 맞으세요? 서울 · 부산 · 9시 · 2 · 12월 30일 빼기"),
+            (kakao, "modify", {"recipient": ["손녀", "아들"]}, {"recipient": "손녀"},
+             "카카오톡 사진 보내기, 맞으세요? 손녀 · 아들 빼기"),
+        ):
+            with self.subTest(want=want):
+                goal = {"package": package, "task": task}
+                llm = {**BASE, "kind": kind, "goal": {**goal, "slots": after}}
+                code = ai02.assemble({**INPUTS["guiding"], "goal": {**goal, "slots": before}}, llm)
+                self.assertEqual(code["confirm"], want)
+
     def test_asks_app_when_package_is_null(self):
         llm = finish({**BASE, "goal": {"package": None, "task": "cancel_order", "slots": [
             {"name": "product", "value": "우유"}, {"name": "recipient", "value": "아들"}]}}, "idle")
@@ -120,6 +190,51 @@ class ClarifyTest(unittest.TestCase):
         self.assertEqual((out["status"], out["missing"]), ("clarify", ["package"]))
         self.assertEqual(out["clarify"], {"about": "package", "question": "어느 앱으로 하실까요?", "options": ["배달의민족", "쿠팡"]})
         self.assertIsNone(out["goal"]["package"])
+
+    def test_app_options_use_installed_apps(self):
+        # SFR-055: 깔린 앱만 보기로 준다. SFR-066: 직접 말한 앱은 막지 않는다
+        def ask(installed, goal, cands=(), base=INPUTS["idle"]):
+            inp = {**base, "installed_apps": installed and [{"package": p, "name": "앱"} for p in installed]}
+            llm = ai02.finish(json.dumps({**BASE, "goal": {"app_name": None, **goal}, "candidates": list(cands)}), inp)
+            return ai02.respond(inp, llm, META)
+        cancel = {"package": None, "task": "cancel_order", "slots": []}
+        baemin, coupang, rail, kakao = "com.sampleapp", "com.coupang.mobile", "com.korail.talk", "com.kakao.talk"
+        self.assertEqual(ask([baemin, coupang], cancel)["clarify"]["options"], ["배달의민족", "쿠팡"])
+        self.assertEqual(ask(None, cancel)["clarify"]["options"], ["배달의민족", "쿠팡"])  # 정보 없음이면 거르지 않는다
+        # 할 수 있는 깔린 앱이 하나면 묻지 않고 그 앱으로 확인받는다
+        out = ask([rail, baemin], {**cancel, "slots": [{"name": "product", "value": "우유"}]})
+        self.assertEqual((out["status"], out["goal"]["package"], out["goal"]["slots"]), ("ready", baemin, {}))
+        self.assertEqual(out["confirm"], "배민 주문 취소, 맞으세요?")
+        # 할 수 있는 깔린 앱이 없으면 깔리지 않은 앱을 보기로 내지 않는다
+        for installed in ([], [rail]):
+            out = ask(installed, cancel)
+            self.assertEqual((out["status"], "options" in out["clarify"]), ("clarify", False))
+        # 할 일을 모르면 모델이 짐작한 후보 중 깔린 앱만
+        unknown = {"package": None, "task": None, "slots": []}
+        self.assertNotIn("options", ask([rail, baemin], unknown, [kakao, rail])["clarify"])
+        self.assertEqual(ask([rail, baemin, kakao], unknown, [kakao, rail])["clarify"]["options"], ["카카오톡", "코레일톡"])
+        out = ask([rail, baemin], {**cancel, "package": coupang})
+        self.assertEqual((out["status"], out["goal"]["package"]), ("ready", coupang))
+        # 목록에 없는 앱을 말했으면 깔린 앱이 하나뿐이어도 그 앱으로 바꾸지 않는다
+        out = ask([baemin], {"package": None, "app_name": "요기요", "task": "order_food", "slots": []})
+        self.assertEqual((out["status"], out["goal"]["package"], out["goal"]["app_name"]), ("ready", None, "요기요"))
+        self.assertEqual(out["confirm"], "요기요 음식 주문, 맞으세요?")
+
+    def test_app_answer_keeps_asked_task(self):
+        def answer(text, package, task, stored=None):
+            inp = {**INPUTS["clarifying"], "text": text, "asked": "package",
+                   "goal": {"package": None, "version": None, "task": "cancel_order", "slots": stored or {}}}
+            return ai02.finish(json.dumps({**BASE, "goal": {"package": package, "app_name": None, "task": task, "slots": []}}), inp)
+        for text in ("배달의민족", "배민이요.", "배민으로 할게요", "배민에서 해 줘"):
+            with self.subTest(text):
+                llm = answer(text, "com.sampleapp", "reorder")
+                self.assertEqual((llm["goal"]["task"], llm["fixes"]), ("cancel_order", ["task_restored"]))
+        llm = answer("쿠팡", "com.coupang.mobile", "reorder", {"product": "우유"})
+        self.assertEqual(llm["goal"], {"package": "com.coupang.mobile", "app_name": None, "task": "cancel_order", "slots": {"product": "우유"}})
+        self.assertEqual(answer("배민", "com.sampleapp", "cancel_order")["fixes"], [])
+        # 다른 말이 섞였거나 그 앱에 없는 일이면 고치지 않는다(서버가 확인 대신 다시 묻는다)
+        self.assertEqual(answer("배민에서 다시 시켜 줘", "com.sampleapp", "reorder")["goal"]["task"], "reorder")
+        self.assertEqual(answer("코레일", "com.korail.talk", "check_ticket")["goal"]["task"], "check_ticket")
 
     def test_asks_app_before_task(self):
         # C2 0.6.0 S9: 다음 요청이 package=null이면 asked=package여야 하므로 앱부터 묻는다
@@ -205,12 +320,16 @@ class RespondTest(unittest.TestCase):
     def test_prompt_examples_are_valid_outputs(self):
         lines = ai02.SYSTEM_PROMPT.splitlines()
         pairs = [(json.loads(a[4:]), b[4:]) for a, b in zip(lines, lines[1:]) if a.startswith("입력: ") and b.startswith("출력: ")]
-        self.assertEqual(len(pairs), 6)
+        self.assertEqual(len(pairs), 8)
+        statuses = []
         for inp, raw in pairs:
             with self.subTest(text=inp["text"]):
                 llm = ai02.finish(raw, inp)
                 self.assertEqual(llm["fixes"], [])
                 out = ai02.respond(inp, llm, META)
+                statuses.append(out["status"])
+        self.assertEqual(statuses, ["ready", "ready", "clarify", "ready", "out_of_scope", "ready", "ready", "ready"])
+        out = ai02.respond(pairs[5][0], ai02.finish(pairs[5][1], pairs[5][0]), META)
         # 예시 6(SFR-020): 결제 확정이 붙은 주문은 거절하지 않고 안내를 시작하며, 결제는 직접 하라고 알린다
         self.assertEqual((out["status"], out["out_of_scope"]), ("ready", None))
         self.assertEqual(out["notices"], [{"reason": "payment_or_auth", "message": "결제는 대신 해 드릴 수 없어요.", "alternative": None}])

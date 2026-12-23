@@ -178,6 +178,30 @@ class Screen(unittest.TestCase):
         self.out.update(pick=1)
         self.assertEqual(self.run_case()["action"], "TAP")  # 짬뽕은 하나뿐
 
+    def test_other_menu_picked_by_user(self):
+        """말한 메뉴를 포함만 하는 칸, 같음인 칸을 두고 고른 다른 칸은 PICK_BY_USER"""
+        for texts, menu, pick, action in [
+                (["참치김밥 4,500원", "라면 4,000원"], "김밥", 0, "PICK_BY_USER"),  # 포함만
+                (["참치 김밥", "라면"], ["라면", "김밥"], 0, "PICK_BY_USER"),
+                (["김밥 3,500원", "참치김밥 4,500원"], "김밥", 1, "PICK_BY_USER"),
+                (["김밥 3,500원", "라면 4,000원"], "김밥", 1, "PICK_BY_USER"),  # 같음인 칸이 따로 있음
+                (["김밥 3,500원", "찜하기"], "김밥", 1, "PICK_BY_USER"),  # 목록 밖 버튼
+                (["김밥 3,500원", "김밥 담기"], "김밥", 1, "PICK_BY_USER"),  # 기능 버튼이라도 말한 메뉴를 포함하면
+                (["김밥 3,500원", "라면 주문수 100+"], "김밥", 1, "PICK_BY_USER"),  # 주문하기 버튼이 아닌 다른 메뉴 칸
+                (["김밥 3,500원", "라면 4,000원 주문 많은 메뉴"], "김밥", 1, "PICK_BY_USER"),
+                *[(["김밥 3,500원", t], "김밥", 1, "TAP") for t in (
+                    "담기", "장바구니 보기", "검색", "뒤로 가기", "이전", "다음", "확인", "더보기", "닫기", "오늘 하루 보지 않기")],
+                (["짜장면 7,000원", "수량 1개", "알뜰배달 주문하기"], "짜장면", 2, "TAP"),  # 담은 메뉴가 보이는 장바구니
+                (["김밥 3,500원", "참치김밥 4,500원"], "김밥", 0, "TAP"),
+                (["김밥 3,500원", "참치김밥 4,500원"], ["김밥", "참치김밥"], 1, "TAP"),
+                (["라면 4,000원", "메뉴 더보기"], "김밥", 1, "TAP"),  # 말한 메뉴가 화면에 없음
+                (["김밥 3,500원", "메뉴 더보기"], None, 1, "TAP")]:  # 메뉴를 말하지 않음
+            with self.subTest(texts=texts, menu=menu, pick=pick):
+                self.screen(texts, menu=menu)
+                self.out.update(pick=pick)
+                out = self.run_case()
+                self.assertEqual((out["action"], out["pick"]), (action, pick if action == "TAP" else None))
+
     def test_schedule_items_picked_by_user(self):
         """결정 4: 버스 · 항공편 · 상영 시간 후보가 여럿이면 말했더라도 PICK_BY_USER"""
         screens = [["14:30", "16:50", "19:10"],

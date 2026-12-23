@@ -5,6 +5,9 @@ import re
 UNSAFE = ("결제", "로그인", "삭제", "탈퇴", "송금", "이체", "해지", "비밀번호", "인증", "구매하기", "회원가입", "품절", "매진", "함께 담기", "추천 담기",
           "pay", "login", "log in", "sign in", "delete", "remove", "uninstall")
 POPUP = ("닫기", "오늘 하루", "다시 보지", "다시보지", "나중에", "팝업", "광고", "close", "dismiss", "skip")
+# 넓이로 덮는 창을 볼 때만 쓴다. 「확인」 · 「취소」는 일반 화면 본문에도 있어 넣지 않는다
+CLOSE = ("닫기", "다음에", "나중에", "괜찮아요", "오늘 하루 보지 않기")
+OVERLAY_CLS = re.compile(r"dialog|bottomsheet|popup", re.I)
 BADGES = ("new", "best", "hot", "인기", "추천", "신메뉴", "품절", "sale")
 PRICE = re.compile(r"[₩￦]?\s*\d{1,3}(?:,\d{3})+\s*원?|[₩￦]\s*\d+|\d+\s*원")
 DATE = re.compile(r"(?:(\d{4})\s*[년./-]\s*)?(\d{1,2})\s*(?:월|[./-])\s*(\d{1,2})\s*일?\.?\s*(?:\(\s*[월화수목금토일]\s*\)|[월화수목금토일]요일)?")
@@ -33,6 +36,34 @@ def forbidden(c: dict, shown: str) -> bool:
 def popup(shown: str) -> bool:
     low = shown.lower().strip()
     return low in ("x", "×", "✕") or any(w in low for w in POPUP)
+
+
+def _close(shown: str) -> bool:
+    low = shown.lower().strip()
+    return low in ("x", "×", "✕") or any(w in low for w in CLOSE)
+
+
+def _box(c: dict):
+    b = c.get("bounds")
+    if isinstance(b, list) and len(b) == 4 and all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in b):
+        return b
+    return None
+
+
+def _area(b) -> float:
+    return max(0, b[2] - b[0]) * max(0, b[3] - b[1])
+
+
+def _is_overlay(c: dict, b, total: float, close_boxes: list) -> bool:
+    cls = c.get("cls")
+    if isinstance(cls, str) and OVERLAY_CLS.search(cls):
+        return True
+    if not b or total <= 0:
+        return False
+    area = _area(b)
+    if area <= 0 or area * 10 < total * 6:
+        return False
+    return any(cb[0] >= b[0] and cb[1] >= b[1] and cb[2] <= b[2] and cb[3] <= b[3] for cb in close_boxes)
 
 
 def position(c: dict, width: float, height: float) -> str:
@@ -95,12 +126,15 @@ def _match(value, shown: str) -> bool:
 def prepare(body: dict) -> list[dict]:
     cands = [c for c in body.get("candidates") or [] if isinstance(c, dict)]
     slots = ((body.get("goal") or {}).get("slots")) or {}
-    boxes = [c["bounds"] for c in cands if isinstance(c.get("bounds"), list) and len(c["bounds"]) == 4]
+    boxes = [b for b in (_box(c) for c in cands) if b]
     # shortcut: 화면 크기가 요청에 없어 후보 bounds의 오른쪽 · 아래 끝을 화면 끝으로 본다. 화면 크기가 오면 그 값을 쓴다
     width, height = max((b[2] for b in boxes), default=0), max((b[3] for b in boxes), default=0)
+    total = (max(0, width - min((b[0] for b in boxes), default=0))
+             * max(0, height - min((b[1] for b in boxes), default=0)))
+    close_boxes = [b for c in cands if (b := _box(c)) and _close(display(c))]
 
     def order(c):
-        b = c.get("bounds") if isinstance(c.get("bounds"), list) and len(c["bounds"]) == 4 else None
+        b = _box(c)
         return (b is None, b[1] if b else 0, b[0] if b else 0, c.get("idx", 0))
 
     out = []
@@ -109,5 +143,6 @@ def prepare(body: dict) -> list[dict]:
         out.append({**c, "display": shown, "named": bool(shown) and not _first(c, ("text", "desc")),
                     "forbidden": forbidden(c, shown),
                     "matches": [k for k, v in slots.items() if _match(v, shown)],
-                    "popup": popup(shown), "position": position(c, width, height)})
+                    "popup": popup(shown), "overlay": _is_overlay(c, _box(c), total, close_boxes),
+                    "position": position(c, width, height)})
     return out

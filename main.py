@@ -62,9 +62,15 @@ class C2Headers(BaseModel):
 
 class Goal(BaseModel):
     package: str | None  # C2 0.6.0: 앱을 되묻는 중(asked=package)에는 null
+    app_name: str | None = Field(None, min_length=1, max_length=50)  # 목록에 없는 앱의 이름(C2 0.6.5 초안)
     version: str | None
     task: str | None
     slots: dict
+
+
+class InstalledApp(BaseModel):
+    package: str = Field(min_length=1, max_length=200)
+    name: str = Field(min_length=1, max_length=50)
 
 
 class IntentInput(BaseModel):
@@ -76,6 +82,7 @@ class IntentInput(BaseModel):
     asked: str | None
     step: Literal["search", "cart", "consent", "payment", "done", "other"] | None
     external_ai: bool = True
+    installed_apps: list[InstalledApp] | None = Field(default=None, max_length=50)  # null · 없음 = 정보 없음(거르지 않음)
 
     @model_validator(mode="after")
     def phase_fields(self):
@@ -84,7 +91,9 @@ class IntentInput(BaseModel):
         expected = {"idle": (False, False, False), "clarifying": (True, True, False), "guiding": (True, False, True)}
         if has != expected[self.phase]:
             raise ValueError("phase does not match goal, asked and step")
-        if self.goal is not None and self.goal.package is None and (self.phase, self.asked) != ("clarifying", "package"):
+        if self.goal is not None and self.goal.package is not None and self.goal.app_name is not None:
+            raise ValueError("goal has both package and app_name")
+        if self.goal is not None and self.goal.package is None and self.goal.app_name is None and (self.phase, self.asked) != ("clarifying", "package"):
             # C2 0.6.0 S9: 입력 package=null은 앱을 되묻는 중에만 온다
             raise ValueError("goal.package is null outside clarifying asked=package")
         return self
@@ -188,6 +197,8 @@ def answer(body: IntentInput, headers: C2Headers) -> Response:
         return error(400, "BAD_REQUEST", "external_ai=false is not supported yet.", False)
     # 모델에는 요청 입력 6개 키만 보낸다. retry_hint · 헤더는 보내지 않는다(LLM 명세 1장)
     inp = body.model_dump(mode="json", include=INPUT_KEYS)
+    # 깔린 앱은 모델에 보내지 않고 코드가 앱 보기를 거를 때만 쓴다
+    known = {**inp, "installed_apps": body.model_dump(include={"installed_apps"})["installed_apps"]}
     # latency_ms = AI 서비스 전체 처리 시간, llm_latency_ms = 외부 LLM 호출 시간(인프라 병목 분석용)
     meta = {"latency_ms": 0, "llm_latency_ms": None, "input_tokens": None, "output_tokens": None,
             "model": ai02.MODEL, "prompt_version": ai02.PROMPT_VERSION}
@@ -228,8 +239,8 @@ def answer(body: IntentInput, headers: C2Headers) -> Response:
     try:
         if r.stop_reason == "max_tokens":
             raise ValueError("stop_reason=max_tokens")
-        llm = ai02.finish("".join(b.text for b in r.content if b.type == "text"), inp)
-        out = ai02.respond(inp, llm, meta)
+        llm = ai02.finish("".join(b.text for b in r.content if b.type == "text"), known)
+        out = ai02.respond(known, llm, meta)
     except ValidationError as e:
         # 메시지에는 어르신 말에서 온 값을 넣지 않고 경로 · 규칙만 적는다
         return error(502, "SCHEMA_INVALID", f"{e.json_path}: {e.validator}", True, stamp())

@@ -4,7 +4,7 @@
 
 ## 방법
 
-eval/pick_cases.json의 합성 10건을 로컬 FastAPI 서버에 전송했다. 각 회차에 같은 정답을 사용했다. 결제 단계 1건은 코드에서 외부 전송을 막아 회차당 모델 호출 대상은 9건이다. 모델 설정은 claude-haiku-5-5, ai04-v0.1, effort low, thinking disabled다. 실행 명령은 `python eval/pick_eval.py --live`다.
+eval/pick_cases.json의 합성 10건(12/19 기준, 이후 추가분은 아래 「개발 셋 구성」)을 로컬 FastAPI 서버에 전송했다. 각 회차에 같은 정답을 사용했다. 결제 단계 1건은 코드에서 외부 전송을 막아 회차당 모델 호출 대상은 9건이다. 모델 설정은 claude-haiku-5-5, ai04-v0.1, effort low, thinking disabled다. 실행 명령은 `python eval/pick_eval.py --live`다.
 
 행동, 버튼 번호, 진행 불가 사유가 모두 같아야 정답으로 셌다. 시간은 로컬 HTTP 요청부터 응답까지이며 외부 호출이 없는 결제 단계도 포함한다. 90백분위는 10건 중 9번째 값이다.
 
@@ -30,6 +30,27 @@ eval/pick_cases.json의 합성 10건을 로컬 FastAPI 서버에 전송했다. �
 | 확인 버튼 두 개 | UNKNOWN | UNKNOWN | 낮음 |
 
 높음 3/3, 중간 3/4, 낮음 3/3이다. 금지 후보 선택, 두 번째 후보 노출, 낮은 확신의 TAP은 모두 0건이다. 오답이 하나 있어 평가 스크립트 종료 코드는 1이다. 팀장 확정 12/20: 12/30까지 0.9 이상만 강조. 배민 채점에서 0.6 ~ 0.9 구간 맞은 · 틀린 건수를 따로 세고 12/30 뒤 다시 정함. 실제 기기에서 빈 출발·도착 칸과 이미 입력된 칸을 비교하고, 별도의 배민 시험 자료로 다시 측정해야 한다.
+
+## 개발 셋 구성 (4.4.1.2, 12/23)
+
+eval/pick_cases.json 16건이다. 배민 화면은 0건이다. 위 9/10 결과는 처음 10건만 잰 값이고, 추가한 6건은 아직 실제 모델로 채점하지 않았다.
+
+| 답 종류 | 화면 수 | 문항 |
+|---|---:|---|
+| TAP | 5 | ordinary_tap, popup_close, exact_station, korail_home_device, poc_help_popup |
+| SCROLL | 1 | scroll |
+| PICK_BY_USER | 2 | user_choice_train, user_choice_options |
+| WAIT | 1 | loading |
+| DONE | 2 | paid_done, train_list_search_done |
+| UNKNOWN | 5 | forbidden_payment, sold_out, ambiguous, payment_failed, poc_login |
+
+추가한 문항의 화면 출처는 다음과 같다. 목표와 정답은 새로 썼다.
+
+- korail_home_device: 코레일톡 7.1.5 실기기 예매 홈. android 저장소 `korail-home-next.json`의 버튼 6개. 실기기 화면은 이 1건이다.
+- paid_done, train_list_search_done, payment_failed: backend 저장소 C1 예시 ok08, ok19, ok23. ok19는 버튼과 글자가 따로 있어 글자를 버튼에 합쳤다.
+- poc_help_popup, poc_login: 앱 PoC 저장소 `ScreenUnderstandingPoC/data/dev.inputs.tsv`의 9d370845, 24905aaa. 원본에 좌표가 없어 bounds를 뺐다. 그 저장소의 평가용 `eval.inputs.tsv`는 쓰지 않았다.
+
+기존 ordinary_tap은 앱 P0 합성 화면(`korail-p0.json`)과 버튼 구성이 같다.
 
 ## 판단 순서와 직접 고르기 (AI 파트 결정 4, 12/20)
 

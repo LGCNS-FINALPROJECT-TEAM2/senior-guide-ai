@@ -33,12 +33,18 @@ class Screen(unittest.TestCase):
         self.assertEqual(response.status_code, code, response.body)
         return json.loads(response.body)
 
+    def test_development_set_composition(self):
+        """답 종류 6가지가 모두 있고 시험 셋 앱(배민)은 없다"""
+        self.assertEqual({c["action"] for c in self.cases}, set(main.ai04.SCHEMA["properties"]["action"]["enum"]))
+        self.assertNotIn("order_food", {c["body"]["goal"]["task"] for c in self.cases})
+        self.assertEqual(len({c["name"] for c in self.cases}), len(self.cases))
+
     def test_development_round_trip(self):
         for case in self.cases:
             with self.subTest(name=case["name"]):
                 self.body = case["body"]
-                self.out.update(action=case["action"], pick=case["pick"],
-                                blocked={"reason": "sold_out"} if case.get("blocked") else None)
+                self.out.update(action=case["action"], pick=case["pick"], done=case["action"] == "DONE",
+                                blocked={"reason": case["blocked"]} if case.get("blocked") else None)
                 out = self.run_case()
                 self.assertEqual((out["action"], out["pick"]), (case["action"], case["pick"]))
                 self.assertIsNone(out["alt_pick"])

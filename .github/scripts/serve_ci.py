@@ -20,8 +20,8 @@ def mock_reply(**kwargs):
         raise ValueError("No offline fixture for this request")
     slots = {"departure": "서울", "arrival": "대전", "passengers": "2", "date": "2026-12-05"}
     result = {
-        "kind": "new", "change_target": None, "notices": [], "candidates": [], "out_of_scope": None,
-        "goal": {"package": "com.korail.talk", "task": "book_ticket",
+        "kind": "new", "change_target": None, "notices": [], "candidates": [], "out_of_scope": None, "open_only": False,
+        "goal": {"package": "com.korail.talk", "app_name": None, "task": "book_ticket",
                  "slots": [{"name": k, "value": v} for k, v in slots.items()]},
     }
     return SimpleNamespace(stop_reason="end_turn", content=[SimpleNamespace(type="text", text=json.dumps(result))],

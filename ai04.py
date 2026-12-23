@@ -8,11 +8,11 @@ from jsonschema import Draft202012Validator
 from ai02 import PROMPTS
 from pick_match import _match, _plain, _time, prepare
 
-PROMPT_VERSION = "ai04-v0.1"
+PROMPT_VERSION = "ai04-v0.2"
 ROOT = PROMPTS / "pick"
 SETTINGS = json.loads((ROOT / "settings.json").read_text(encoding="utf-8"))
 END = {task: ending for ending, tasks in SETTINGS["endings"].items() for task in tasks}
-SYSTEM = [{"type": "text", "text": (ROOT / "v0.1.md").read_text(encoding="utf-8"),
+SYSTEM = [{"type": "text", "text": (ROOT / "v0.2.md").read_text(encoding="utf-8"),
            "cache_control": {"type": "ephemeral"}}]
 SCHEMA = json.loads((ROOT / "output.json").read_text(encoding="utf-8"))
 VALIDATOR = Draft202012Validator(SCHEMA)

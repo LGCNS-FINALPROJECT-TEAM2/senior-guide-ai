@@ -3095,5 +3095,272 @@
    "step": null
   },
   "expected": null
+ },
+ {
+  "id": "S71",
+  "group": "E",
+  "title": "코레일 날짜 · 시간 한 번에 바꾸기",
+  "level": "상",
+  "scored": true,
+  "input": {
+   "text": "모레 오후 5시로 바꿔 줘",
+   "today": "2026-11-28",
+   "phase": "guiding",
+   "goal": {
+    "package": "com.korail.talk",
+    "version": null,
+    "task": "book_ticket",
+    "slots": {
+     "departure": "서울",
+     "arrival": "부산",
+     "date": "2026-11-29",
+     "time": "15:00"
+    }
+   },
+   "asked": null,
+   "step": "search"
+  },
+  "expected": {
+   "llm": {
+    "kind": "modify",
+    "goal": {
+     "package": "com.korail.talk",
+     "task": "book_ticket",
+     "slots": {
+      "departure": "서울",
+      "arrival": "부산",
+      "date": "2026-11-30",
+      "time": "17:00"
+     }
+    },
+    "change_target": "date",
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [
+     {
+      "slot": "date",
+      "op": "set",
+      "value": "2026-11-30",
+      "before": "2026-11-29"
+     },
+     {
+      "slot": "time",
+      "op": "set",
+      "value": "17:00",
+      "before": "15:00"
+     }
+    ],
+    "missing": [],
+    "clarify": null,
+    "confirm": "11월 30일 17시 서울에서 부산 가는 표 끊으시려는 거죠?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S72",
+  "group": "E",
+  "title": "코레일 도착역 · 인원 한 번에 바꾸기",
+  "level": "상",
+  "scored": true,
+  "input": {
+   "text": "부산 말고 대구로, 세 명으로 바꿔 줘",
+   "today": "2026-11-28",
+   "phase": "guiding",
+   "goal": {
+    "package": "com.korail.talk",
+    "version": null,
+    "task": "book_ticket",
+    "slots": {
+     "departure": "서울",
+     "arrival": "부산",
+     "date": "2026-11-29",
+     "time": "15:00",
+     "passengers": 2
+    }
+   },
+   "asked": null,
+   "step": "search"
+  },
+  "expected": {
+   "llm": {
+    "kind": "modify",
+    "goal": {
+     "package": "com.korail.talk",
+     "task": "book_ticket",
+     "slots": {
+      "departure": "서울",
+      "arrival": "대구",
+      "date": "2026-11-29",
+      "time": "15:00",
+      "passengers": 3
+     }
+    },
+    "change_target": "arrival",
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [
+     {
+      "slot": "arrival",
+      "op": "set",
+      "value": "대구",
+      "before": "부산"
+     },
+     {
+      "slot": "passengers",
+      "op": "set",
+      "value": 3,
+      "before": 2
+     }
+    ],
+    "missing": [],
+    "clarify": null,
+    "confirm": "코레일 기차표 예매, 맞으세요? 서울 · 대구 · 11월 29일 · 15시 · 3",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S73",
+  "group": "B",
+  "title": "주문 취소, 앱을 말하지 않음 → 앱 되묻기",
+  "level": "중",
+  "scored": true,
+  "input": {
+   "text": "주문 취소해 줘",
+   "today": "2026-11-28",
+   "phase": "idle",
+   "goal": null,
+   "asked": null,
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": null,
+     "task": "cancel_order",
+     "slots": {}
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "clarify",
+    "goal_version": null,
+    "changes": [],
+    "missing": [
+     "package"
+    ],
+    "clarify": {
+     "about": "package",
+     "question": "어느 앱으로 하실까요?",
+     "options": [
+      "배달의민족",
+      "쿠팡"
+     ]
+    },
+    "confirm": null,
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S74",
+  "group": "C",
+  "title": "앱 이름만 답해도 주문 취소 유지 (S73 이어서)",
+  "level": "중",
+  "scored": true,
+  "input": {
+   "text": "배민이요",
+   "today": "2026-11-28",
+   "phase": "clarifying",
+   "goal": {
+    "package": null,
+    "version": null,
+    "task": "cancel_order",
+    "slots": {}
+   },
+   "asked": "package",
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.sampleapp",
+     "task": "cancel_order",
+     "slots": {}
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": "배민 주문 취소, 맞으세요?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "S75",
+  "group": "C",
+  "title": "앱 이름에 다른 말이 섞여도 주문 취소 유지 (S73 이어서)",
+  "level": "상",
+  "scored": true,
+  "input": {
+   "text": "배민에서 시킨 거요",
+   "today": "2026-11-28",
+   "phase": "clarifying",
+   "goal": {
+    "package": null,
+    "version": null,
+    "task": "cancel_order",
+    "slots": {}
+   },
+   "asked": "package",
+   "step": null
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.sampleapp",
+     "task": "cancel_order",
+     "slots": {}
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": "배민 주문 취소, 맞으세요?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
  }
 ]

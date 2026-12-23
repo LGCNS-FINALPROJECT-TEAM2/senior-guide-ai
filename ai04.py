@@ -24,7 +24,7 @@ SCHEDULE = re.compile(r"\d{1,2}:\d{2}|(?:오전|오후)\s*\d{1,2}\s*시|(?<![A-Z
 
 # 말한 메뉴가 화면에 있어도 TAP으로 두는 기능 버튼(소유자 결정 12/22). 닫기 등은 pick_match.POPUP으로 본다
 # shortcut: 글자로만 가려서 「라면 담기」처럼 다른 메뉴 이름이 붙은 버튼도 통과한다. 버튼 종류가 후보에 오면 그 값으로 바꾼다
-FUNCTION = re.compile(r"담기|장바구니|검색|뒤로|이전|다음|확인|더보기")
+FUNCTION = re.compile(r"담기|장바구니|주문|검색|뒤로|이전|다음|확인|더보기")
 
 
 def unknown(confidence=0):

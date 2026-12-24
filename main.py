@@ -293,18 +293,9 @@ PICK_TRIAL_PHRASES = frozenset({
     "주문하기",
 })
 
-_PRICE_NUMBER = r"(?>[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?![0-9,.])"
-_PRICE_AMOUNT = (
-    rf"{_PRICE_NUMBER}(?:"
-    rf"\s*\ub9cc(?:\s*{_PRICE_NUMBER}(?:\s*\ucc9c(?:\s*{_PRICE_NUMBER})?)?)?"
-    rf"|\s*\ucc9c(?:\s*{_PRICE_NUMBER})?"
-    rf")?"
-)
-# A zero-padded range start can be a phone-number prefix.
-_PRICE_RANGE_START = rf"(?!0[0-9]){_PRICE_AMOUNT}(?:\s*\uc6d0)?\s*[~\uff5e\u2013-]\s*"
-_PICK_TRIAL_PRICE = re.compile(
-    rf"(?<![0-9,.])(?:{_PRICE_RANGE_START})?{_PRICE_AMOUNT}\s*\uc6d0(?:\s*(?:\uc774\uc0c1|\uc774\ud558))?"
-)
+# Unicode word characters other than decimal digits and underscores block a match.
+_PICK_TRIAL_ALTERNATIVES = "|".join(map(re.escape, sorted(PICK_TRIAL_PHRASES, key=len, reverse=True)))
+_PICK_TRIAL_MATCH = re.compile(rf"(?<![^\W\d_])(?:{_PICK_TRIAL_ALTERNATIVES})(?![^\W\d_])")
 
 
 def pick_request(body, headers, *, trial_file=None):
@@ -318,17 +309,15 @@ def pick_request(body, headers, *, trial_file=None):
         return bad_request()
 
     if trial_file is not None:
-        normalized = set()
+        phrases = set()
         for candidate in candidates:
             for field in ("text", "desc", "label"):
                 text = candidate.get(field)
                 if isinstance(text, str):
-                    stripped, count = _PICK_TRIAL_PRICE.subn(" ", text)
-                    normalized.add(stripped.strip() if count else text)
-        phrases = sorted(PICK_TRIAL_PHRASES.intersection(normalized))
+                    phrases.update(_PICK_TRIAL_MATCH.findall(text))
         try:
             with PICK_TRIAL_LOCK:
-                trial_file.write(json.dumps({"trace_id": headers.x_trace_id, "phrases": phrases}, ensure_ascii=False) + "\n")
+                trial_file.write(json.dumps({"trace_id": headers.x_trace_id, "phrases": sorted(phrases)}, ensure_ascii=False) + "\n")
                 trial_file.flush()
         except (OSError, ValueError) as exc:
             log.warning("AI_PICK_TRIAL_FILE write failed (%s)", type(exc).__name__)

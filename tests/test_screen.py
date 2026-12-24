@@ -118,47 +118,62 @@ class Screen(unittest.TestCase):
             ("배달팁 1만원～2만원", "배달팁"),
             ("배달팁 1만원–2만원", "배달팁"),
             ("최소주문 1만원 이하", "최소주문"),
+            ("배달팁 무료", "배달팁"),
+            ("장바구니 2", "장바구니"),
+            ("검색 ", "검색"),
+            ("최소주문 이상", "최소주문"),
+            ("최소주문 1.200원", "최소주문"),
+            ("검색 결과 0~3,000원", "검색"),
+            ("최소주문 12,000", "최소주문"),
+            ("최소주문 1만원부터", "최소주문"),
+            ("배달팁 3천원 할인", "배달팁"),
+            ("최소주문 이하", "최소주문"),
+            ("최소주문 1만~", "최소주문"),
+            ("배달팁 ~3,000원", "배달팁"),
+            ("배달팁 3-4", "배달팁"),
+            ("검색 결과 12,000원 이하", "검색"),
+            ("최소주문 1,20원", "최소주문"),
+            ("010-1234원 담기", "담기"),
+            ("검색 결과", "검색"),
+            ("최소주문12,000원", "최소주문"),
+            ("(필수)", "필수"),
+            ("담기!", "담기"),
+            ("장바구니2", "장바구니"),
+            ("가게 검색", "가게 검색"),
+            ("가게 검색 결과", "가게 검색"),
+            ("홈 / 검색", ["검색","홈"]),
+            ("_홈_", "홈"),
+            ("９검색９", "검색"),
+            ("만원 담기", "담기"),
         ]
         excluded = [
             "홈플러스",
-            "검색 결과",
             "가게 이름 44,000원",
             "5,000원",
             "",
-            "배달팁 무료",
-            "장바구니 2",
-            "검색 ",
-            "최소주문 이상",
-            "만원 담기",
             "홈플러스 1만원",
             "가게이름 3천원",
-            "최소주문 1.200원",
-            "검색 결과 0~3,000원",
-            "최소주문 12,000",
-            "최소주문 1만원부터",
-            "배달팁 3천원 할인",
-            "최소주문 이하",
-            "최소주문 1만~",
-            "배달팁 ~3,000원",
-            "배달팁 3-4",
             "홈플러스 1만원~2만원",
             "가게이름 0원-3,000원",
-            "검색 결과 12,000원 이하",
-            "최소주문 1,20원",
-            "010-1234원 담기",
+            "검색결과",
+            "장바구니보기",
+            "우리홈",
+            "home홈",
+            "12,000원담기",
         ]
         with TemporaryDirectory() as directory:
             path = Path(directory) / "trial.jsonl"
             prior = {"trace_id": "old", "phrases": ["홈"]}
             path.write_text(json.dumps(prior, ensure_ascii=False) + "\n", encoding="utf-8")
-            with patch.dict(os.environ, AI_PICK_TRIAL_FILE=str(path)), TestClient(main.app) as client:
+            with patch.dict(os.environ, AI_PICK_TRIAL_FILE=str(path)), TestClient(main.app) as client, \
+                    self.assertNoLogs("uvicorn.error", "WARNING"):
                 trial_file = main.app.state.pick_trial_file
                 for idx, (original, phrase) in enumerate(examples):
                     self.assertEqual(self.pick_trial_request(client, f"screen-{idx}", original).status_code, 200)
                 self.assertEqual(self.pick_trial_request(client, "excluded", *excluded).status_code, 200)
                 serialized = path.read_text(encoding="utf-8")
                 self.assertEqual([json.loads(line) for line in serialized.splitlines()], [prior] + [
-                    {"trace_id": f"screen-{idx}", "phrases": [phrase]}
+                    {"trace_id": f"screen-{idx}", "phrases": [phrase] if isinstance(phrase, str) else phrase}
                     for idx, (_, phrase) in enumerate(examples)
                 ] + [{"trace_id": "excluded", "phrases": []}])
                 for original in [text for text, phrase in examples if text != phrase] + excluded:
@@ -195,13 +210,14 @@ class Screen(unittest.TestCase):
                 ])
 
     def test_pick_trial_long_input(self):
+        self.assertEqual(main._PICK_TRIAL_MATCH.findall("장바구니보기" * 2000 + " 홈 / 검색"), ["홈", "검색"])
         inputs = (
             "1" * 10000, "1,000" * 2000, "1," * 5000, "1" + " " * 10000, " " * 10000,
             "1만 2천 ~ " * 1300, "1천–" * 3500, "1만" + " " * 10000 + "2천-",
         )
         for text in inputs:
             start = time.perf_counter()
-            self.assertIsNone(main._PICK_TRIAL_PRICE.search(text))
+            self.assertIsNone(main._PICK_TRIAL_MATCH.search(text))
             self.assertLess(time.perf_counter() - start, 1)
 
     def test_external_off(self):

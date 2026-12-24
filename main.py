@@ -45,8 +45,9 @@ if MAX_CONCURRENCY < 1:
     raise ValueError("AI_MAX_CONCURRENCY must be 1 or more")
 # 시험 전용: 요청마다 이만큼 기다려 AI_BUSY 한도를 확인한다
 DEBUG_DELAY_MS = int(os.environ.get("AI_DEBUG_DELAY_MS", "0"))
-# 동기 엔드포인트는 스레드에서 돌아 전역 카운터 대신 세마포어로 센다
-SLOTS = threading.BoundedSemaphore(MAX_CONCURRENCY)
+# 동기 엔드포인트는 스레드에서 돌아 전역 카운터 대신 세마포어로 센다. 한 기능이 몰려도 다른 기능은 받게 자리를 나눈다
+# shortcut: 기능마다 같은 한도를 쓴다. 4.7.9.2 부하 테스트에서 기능별 값이 정해지면 나눈다
+SLOTS = {name: threading.BoundedSemaphore(MAX_CONCURRENCY) for name in ("intent", "pick")}
 
 app = FastAPI(title="Dotori AI")
 log = logging.getLogger("uvicorn.error")
@@ -124,16 +125,16 @@ def busy() -> JSONResponse:
     return error(503, "AI_BUSY", "AI service is at its concurrency limit.", True)
 
 
-def run_limited(work):
-    """C2: 한도가 차면 모델을 부르기 전에 거절한다. 형식 검사(400)는 이보다 먼저 끝낸다"""
-    if not SLOTS.acquire(blocking=False):
+def run_limited(name, work):
+    """C2: 그 기능의 자리가 차면 모델을 부르기 전에 거절한다. 형식 검사(400)는 이보다 먼저 끝낸다"""
+    if not SLOTS[name].acquire(blocking=False):
         return busy()
     try:
         if DEBUG_DELAY_MS:
             time.sleep(DEBUG_DELAY_MS / 1000)
         return work()
     finally:
-        SLOTS.release()
+        SLOTS[name].release()
 
 
 @app.exception_handler(RequestValidationError)
@@ -187,7 +188,7 @@ def readyai() -> JSONResponse:
 
 @app.post("/ai/v1/intent")
 def intent(body: IntentInput, headers: Annotated[C2Headers, Header()]) -> Response:
-    return run_limited(lambda: answer(body, headers))
+    return run_limited("intent", lambda: answer(body, headers))
 
 
 def answer(body: IntentInput, headers: C2Headers) -> Response:
@@ -309,7 +310,7 @@ def pick_request(body, headers):
         except (ValueError, ValidationError, OverflowError):
             return error(502, "SCHEMA_INVALID", "Invalid model output for Pick", True, stamp())
 
-    return run_limited(run)
+    return run_limited("pick", run)
 
 
 @app.post("/ai/v1/pick")

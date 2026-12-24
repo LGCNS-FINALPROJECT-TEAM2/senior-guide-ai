@@ -245,6 +245,60 @@ class Screen(unittest.TestCase):
         self.body["history"] = []
         self.assertEqual(self.run_case()["action"], "UNKNOWN")
 
+    def close_case(self, closes, pick, history=(), **model):
+        """is_popup은 C2 사본에 아직 없어 main.py가 지운다. ai04에 직접 넣는다"""
+        self.screen(["가게 보기"])
+        base = self.body["candidates"][0]
+        self.body["candidates"] += [{**base, "text": "닫기", **c} for c in closes]
+        self.body["history"] = [{"picked": p} for p in history]
+        sent = main.ai04.request(self.body)[1]
+        out = main.ai04.finish(json.dumps({**self.out, "pick": pick, **model}), sent, self.body)
+        self.assertIsNone(out["alt_pick"])
+        return out["action"], out["pick"]
+
+    def test_popup_close_tap(self):
+        """같은 이름 닫기 중 is_popup이 true인 대상이 하나면 그 칸 TAP. 번호 · 순서와 상관없다"""
+        a, b = dict(idx=111, is_popup=True), dict(idx=200, is_popup=False)
+        child = dict(idx=112, role="TEXT", parent_idx=111, is_popup=True)
+        for closes, tap in [([a, b], 111), ([b, a], 111),
+                            ([dict(a, idx=200), dict(b, idx=111)], 200),
+                            ([a, child, b], 111), ([child, b], 112),
+                            ([a, dict(b, enabled=False)], 111)]:  # 창 밖 닫기의 비활성은 상관없다
+            for c in closes:
+                if c.get("enabled", True):
+                    with self.subTest(closes=closes, pick=c["idx"]):
+                        self.assertEqual(self.close_case(closes, c["idx"]), ("TAP", tap))
+        self.assertEqual(self.close_case([a, b], 111, confidence=.89), ("UNKNOWN", None))  # 신뢰도 기준은 그대로
+        for text in ("오늘 하루 보지 않기", "X"):
+            self.assertEqual(self.close_case([dict(a, text=text), dict(b, text=text)], 111), ("TAP", 111))
+
+    def test_popup_close_not_decided(self):
+        """확정하지 못하면 같은 글자 규칙(PICK_BY_USER, 금지 · 반복이면 UNKNOWN)"""
+        a, b = dict(idx=111, is_popup=True), dict(idx=200, is_popup=False)
+        ask, unknown = ("PICK_BY_USER", None), ("UNKNOWN", None)
+        for closes, want in [([a, dict(b, is_popup=True)], ask), ([a, dict(b, is_popup=None)], ask),
+                             ([a, dict(idx=200)], ask), ([dict(a, is_popup=None), b], ask),
+                             ([dict(a, is_popup=False), b], ask), ([dict(idx=111), dict(idx=200)], ask),
+                             ([a, dict(idx=112, parent_idx=111, is_popup=False), b], ask),  # 한 대상 안에서 값이 다름
+                             ([dict(a, text="확인"), dict(b, text="확인")], ask),  # 닫기가 아니다
+                             ([dict(a, enabled=False), b], unknown), ([dict(a, rid="btn_delete"), b], unknown)]:
+            with self.subTest(closes=closes):
+                self.assertEqual(self.close_case(closes, 200), want)
+        self.assertEqual(self.close_case([a, b], 111, history=["닫기"] * 2), unknown)
+        for screen_type in ("option", "sensitive"):
+            self.assertEqual(self.close_case([a, b], 111, screen_type=screen_type), ask)
+        for action in ("PICK_BY_USER", "UNKNOWN"):  # 모델이 TAP을 내지 않으면 닫기로 바꾸지 않는다
+            self.assertEqual(self.close_case([a, b], None, action=action), (action, None))
+
+    def test_button_and_its_text_are_one(self):
+        """버튼과 parent_idx로 이어진 같은 글자 칸은 한 대상. 금지가 섞이면 UNKNOWN"""
+        child = dict(idx=112, role="TEXT", parent_idx=111)
+        for text in ("닫기", "확인"):
+            pair = [dict(idx=111, text=text), dict(child, text=text)]
+            self.assertEqual(self.close_case(pair, 111), ("TAP", 111))
+            self.assertEqual(self.close_case(pair + [dict(idx=200, text=text)], 111), ("PICK_BY_USER", None))
+        self.assertEqual(self.close_case([dict(idx=111, enabled=False), child], 112), ("UNKNOWN", None))
+
     def test_schedule_items_picked_by_user(self):
         """결정 4: 버스 · 항공편 · 상영 시간 후보가 여럿이면 말했더라도 PICK_BY_USER"""
         screens = [["14:30", "16:50", "19:10"],

@@ -115,6 +115,15 @@ class PickMatch(unittest.TestCase):
             screen[1]["cls"] = "android.app.Dialog"
             self.assertTrue(run(screen)[1]["overlay"], t)
 
+    def test_overlay_is_popup(self):
+        """폰이 준 is_popup이 추정보다 먼저다. 창 밖 닫기는 덮는 창의 근거가 아니다. popup 값은 그대로 둔다"""
+        full, close = cand(1, "목록", bounds=[0, 0, 1000, 1000]), cand(2, "닫기", bounds=[800, 800, 900, 900])
+        for value, overlay in [(None, [True, False]), (False, [False, False]), (True, [True, True])]:
+            with self.subTest(value=value):
+                self.assertEqual([x["overlay"] for x in run([full, {**close, "is_popup": value}])], overlay)
+        self.assertFalse(one(cand(1, "창", cls="android.app.Dialog", is_popup=False))["overlay"])
+        self.assertEqual([one(cand(1, t, is_popup=v))["popup"] for t, v in (("닫기", False), ("짬뽕", True))], [True, False])
+
     def test_v02_match_examples(self):
         self.assertEqual(one(cand(1, "12월 24일(목)"), date="2026-12-24")["matches"], ["date"])
         self.assertEqual(one(cand(1, "오후 5시"), time="17:00")["matches"], ["time"])

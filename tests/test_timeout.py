@@ -1,4 +1,4 @@
-"""모델 호출 시간 초과의 C2 오류 코드. 모델 API 대신 가짜 전송을 쓴다: python -m unittest tests.test_timeout"""
+"""모델 호출 실패의 C2 오류 코드. 모델 API 대신 가짜 전송을 쓴다: python -m unittest tests.test_timeout"""
 import json
 import os
 import time
@@ -55,6 +55,74 @@ class TimeoutTest(unittest.TestCase):
         def no_answer(request):
             raise httpx2.ReadTimeout("read timed out", request=request)
         status, body = call(no_answer)
+        self.assertEqual((status, body["error"]["code"], body["error"]["retryable"]), (504, "MODEL_TIMEOUT", False))
+
+
+def pick(handler, timeout_ms=15000):
+    client = anthropic.Anthropic(api_key="test-key", max_retries=0,
+                                 http_client=httpx2.Client(transport=httpx2.MockTransport(handler)))
+    body = json.loads((main.ROOT / "eval/pick_cases.json").read_text(encoding="utf-8"))[0]["body"]
+    with mock.patch.object(main, "claude", client):
+        r = main.pick_request(body, HEADERS.model_copy(update={"x_timeout_ms": timeout_ms}))
+    return r.status_code, json.loads(r.body)
+
+
+def raises(exc):
+    def handler(request):
+        raise exc("fake", request=request)
+    return handler
+
+
+def replies(text="{}", stop="end_turn"):
+    return lambda _request: httpx2.Response(200, json={
+        "id": "msg_test", "type": "message", "role": "assistant", "model": "claude-haiku-5-5",
+        "content": [{"type": "text", "text": text}], "stop_reason": stop, "stop_sequence": None,
+        "usage": {"input_tokens": 10, "output_tokens": 5}})
+
+
+def rejects(status, headers=None, **err):
+    return lambda _request: httpx2.Response(status, headers=headers, json={
+        "type": "error", "error": {"type": "fake", "message": "fake", **err}})
+
+
+class FailureCodeTest(unittest.TestCase):
+    """C2 실패 코드표: 실패 종류마다 intent와 pick이 같은 코드를 낸다"""
+
+    def test_failure_codes(self):
+        spend = {"details": {"error_code": "enforced_spend_limit_reached"}}
+        # (HTTP, code, retryable, retry_after_ms, upstream_status)
+        for name, handler, expected in [
+                ("read timeout", raises(httpx2.ReadTimeout), (504, "MODEL_TIMEOUT", False, None, None)),
+                ("write timeout", raises(httpx2.WriteTimeout), (504, "MODEL_TIMEOUT", False, None, None)),
+                ("connect timeout", raises(httpx2.ConnectTimeout), (502, "UPSTREAM_CONNECTION", True, None, None)),
+                ("pool timeout", raises(httpx2.PoolTimeout), (502, "UPSTREAM_CONNECTION", True, None, None)),
+                ("invalid json", replies("not json"), (502, "SCHEMA_INVALID", True, None, None)),
+                ("schema mismatch", replies("{}"), (502, "SCHEMA_INVALID", True, None, None)),
+                ("rate limit", rejects(429, {"retry-after": "2"}), (502, "UPSTREAM_RATE_LIMITED", True, 2000, 429)),
+                ("rate limit, no wait", rejects(429), (502, "UPSTREAM_RATE_LIMITED", True, None, 429)),
+                ("spend limit", rejects(429, **spend), (502, "UPSTREAM_CONFIG", False, None, 429)),
+                ("refusal", replies(stop="refusal"), (502, "MODEL_REFUSED", False, None, None))]:
+            for api in (call, pick):
+                with self.subTest(name=name, api=api.__name__):
+                    status, body = api(handler)
+                    e = body["error"]
+                    self.assertEqual((status, e["code"], e["retryable"], e["retry_after_ms"], e["upstream_status"]), expected)
+
+    def test_max_tokens_is_schema_invalid(self):
+        # 글자는 형식에 맞아도 잘린 답이면 쓰지 않는다
+        wait = json.dumps(dict(screen_type="form", action="WAIT", pick=None, second=None, choose_what=None,
+                               input_what=None, blocked=None, done=False, confidence=.93, expect_next=None))
+        for api, text in ((call, to_wire(SC["expected"]["llm"])), (pick, wait)):
+            with self.subTest(api=api.__name__):
+                self.assertEqual(api(replies(text))[0], 200)
+                status, body = api(replies(text, "max_tokens"))
+                self.assertEqual((status, body["error"]["code"], body["error"]["retryable"]), (502, "SCHEMA_INVALID", True))
+
+    def test_pick_deadline_before_call_is_model_timeout(self):
+        # 남은 시간이 없어 모델을 부르지 않은 경우도 C2 표대로 다시 하지 않는다
+        def never(_request):
+            self.fail("model was called")
+        status, body = pick(never, timeout_ms=1)
         self.assertEqual((status, body["error"]["code"], body["error"]["retryable"]), (504, "MODEL_TIMEOUT", False))
 
 

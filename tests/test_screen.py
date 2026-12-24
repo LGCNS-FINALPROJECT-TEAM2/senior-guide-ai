@@ -74,8 +74,9 @@ class Screen(unittest.TestCase):
         self.body["candidates"][1].update(is_popup=None)
         self.run_case()
         text = self.create.call_args.kwargs["messages"][0]["content"]
-        self.assertIn('"is_popup": true', text)
-        self.assertIn('"is_popup": null', text)
+        sent = json.loads(text.split("\n", 1)[0])["candidates"]
+        self.assertIs(sent[0]["is_popup"], True)
+        self.assertIsNone(sent[1]["is_popup"])
         self.assertNotIn("unknown_field", text)
 
     def test_validation(self):

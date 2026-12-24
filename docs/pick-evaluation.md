@@ -57,7 +57,7 @@ eval/pick_cases.json 16건이다. 배민 화면은 0건이다. 위 9/10 결과�
 | DONE | 2 | paid_done, train_list_search_done |
 | UNKNOWN | 4 | forbidden_payment, sold_out, payment_failed, poc_login |
 
-ambiguous(확인 버튼 두 개)의 정답은 12/24에 UNKNOWN에서 PICK_BY_USER로 바꿨다. 같은 글자 버튼은 사용자가 직접 고른다는 결정에 맞췄다. 위 12/19 결과표와 9/10은 바꾸기 전 정답으로 잰 값이다. 바꾼 정답과 프롬프트 ai04-v0.3은 아직 실제 모델로 채점하지 않았다.
+ambiguous(확인 버튼 두 개)의 정답은 12/24에 UNKNOWN에서 PICK_BY_USER로 바꿨다. 같은 글자 버튼은 사용자가 직접 고른다는 결정에 맞췄다. 위 12/19 결과표와 9/10은 바꾸기 전 정답으로 잰 값이다. 바꾼 정답과 프롬프트 ai04-v0.3 · v0.4는 아직 실제 모델로 채점하지 않았다.
 
 추가한 문항의 화면 출처는 다음과 같다. 목표와 정답은 새로 썼다.
 

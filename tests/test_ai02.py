@@ -282,6 +282,45 @@ class ClarifyTest(unittest.TestCase):
                 finish(ticket(*bad), "idle")
 
 
+class SpecExampleTest(unittest.TestCase):
+    """명세에 적힌 예시의 status · missing · clarify 대조. 「코드 v3.4」 = AI-02_입출력명세_코드_v3.4 3.1절, 「v1.31」 = AI-02_요청해석_입출력명세_v1.31 5절.
+    다른 시험이 이미 보는 예시는 뺐다: 코드 v3.4 예시 1 · v1.31 5.10(값 없음) = test_all_slots_optional, 코드 v3.4 예시 2(5시로) = S34,
+    v1.31 5.1 = S01, 5.2 = S21, 5.3 = S37, 5.5 = S47, 5.8 = S43, 5.10(값 있음) = S07.
+    예시 1의 기대값 clarify(recipient)는 PR #11(SFR-016)에서 ready로 바뀌었다."""
+
+    def test_status_missing_clarify(self):
+        def goal(package, task, **slots):
+            return {"package": package, "version": None, "task": task, "slots": slots}
+        def oos(request):
+            return {"kind": "new", "goal": None, "out_of_scope": {"reason": "device_setting", "request": request}}
+        ticket = goal("com.korail.talk", "book_ticket", departure="서울", arrival="부산", date="2026-11-29", time="09:00")
+        milk = goal("com.coupang.mobile", "buy_product", product="우유")
+        food = goal("com.sampleapp", "order_food", menu="짜장면")
+        rejected = ("out_of_scope", [], None)
+        for name, phase, asked, before, llm, want in (
+            ("코드 v3.4 예시 2 「시간 바꿔 줘」", "guiding", None, ticket, {"kind": "modify", "goal": ticket, "change_target": "time"},
+             ("clarify", ["time"], {"about": "time", "question": "몇 시로 바꾸실까요?"})),
+            ("코드 v3.4 예시 3 「화면 좀 밝게 해 줘」", "guiding", None, milk, oos("화면 밝기 바꾸기"), rejected),
+            ("v1.31 5.4 「폰 글씨 크게 해 줘」", "idle", None, None, oos("글씨 크게 하기"), rejected),
+            ("v1.31 5.6 「음료 하나 더 담고 싶어」", "guiding", None, goal("com.sampleapp", "order_food", menu=["짜장면"], quantity=[2]),
+             {"kind": "add", "goal": goal("com.sampleapp", "order_food", menu=["짜장면", "음료"], quantity=[2, 1])}, ("ready", [], None)),
+            # 질문은 설정 v3.0(코드 v3.4 명세의 기준)부터 공통 문장이고, 보기는 PR #17부터 할 일 ID 대신 이름이다
+            ("v1.31 5.7 「엄마한테 연락하고 싶어」", "idle", None, None,
+             {"kind": "new", "goal": goal("com.kakao.talk", None, recipient="엄마"), "candidates": ["send_message", "voice_call"]},
+             ("clarify", ["task"], {"about": "task", "question": "어떤 걸 도와드릴까요?", "options": ["카카오톡 메시지 보내기", "카카오톡 전화 걸기"]})),
+            ("v1.31 5.9 「다른 메뉴로 바꾸고 싶어」", "guiding", None, food, {"kind": "modify", "goal": food, "change_target": "menu"},
+             ("clarify", ["menu"], {"about": "menu", "question": "어떤 메뉴로 바꾸실까요?"})),
+            ("v1.31 5.11 「와이파이 켜 줘」", "clarifying", "recipient", goal("com.kakao.talk", "send_photo"), oos("와이파이 켜기"), rejected),
+        ):
+            with self.subTest(name):
+                inp = {"phase": phase, "goal": before, "asked": asked}
+                wire = json.loads(to_wire({"change_target": None, "out_of_scope": None, "notices": [], **llm}))
+                if wire["goal"]:
+                    del wire["goal"]["version"]  # 모델 출력에는 없는 칸
+                out = ai02.respond(inp, ai02.finish(json.dumps(wire), inp), META)
+                self.assertEqual((out["status"], out["missing"], out["clarify"]), want)
+
+
 class ContractRuleTest(unittest.TestCase):
     def test_ready_add_without_change_is_schema_invalid(self):
         guiding = INPUTS["guiding"]

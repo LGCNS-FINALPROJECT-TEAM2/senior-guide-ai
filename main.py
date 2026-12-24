@@ -309,15 +309,19 @@ def pick_request(body, headers, *, trial_file=None):
         return bad_request()
 
     if trial_file is not None:
-        phrases = set()
+        recorded_candidates = []
         for candidate in candidates:
-            for field in ("text", "desc", "label"):
-                text = candidate.get(field)
-                if isinstance(text, str):
-                    phrases.update(_PICK_TRIAL_MATCH.findall(text))
+            texts = [candidate.get(field) for field in ("text", "desc", "label")]
+            texts = [text for text in texts if isinstance(text, str) and text.strip()]
+            phrases = sorted({phrase for text in texts for phrase in _PICK_TRIAL_MATCH.findall(text)})
+            # PickInput validates role against the C2 Candidate enum before recording.
+            recorded_candidates.append({
+                "idx": candidate["idx"], "role": candidate["role"],
+                "phrases": phrases or (["목록 밖"] if texts else []),
+            })
         try:
             with PICK_TRIAL_LOCK:
-                trial_file.write(json.dumps({"trace_id": headers.x_trace_id, "phrases": sorted(phrases)}, ensure_ascii=False) + "\n")
+                trial_file.write(json.dumps({"trace_id": headers.x_trace_id, "candidates": recorded_candidates}, ensure_ascii=False) + "\n")
                 trial_file.flush()
         except (OSError, ValueError) as exc:
             log.warning("AI_PICK_TRIAL_FILE write failed (%s)", type(exc).__name__)

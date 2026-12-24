@@ -57,7 +57,8 @@ class Screen(unittest.TestCase):
 
     def pick_trial_request(self, client, trace_id, *texts):
         body = dict(self.body, external_ai=False, candidates=[
-            {"idx": idx, "role": "BUTTON", "text": text} for idx, text in enumerate(texts)
+            text if isinstance(text, dict) else {"idx": idx, "role": "BUTTON", "text": text}
+            for idx, text in enumerate(texts)
         ])
         headers = {
             "X-Trace-Id": trace_id, "X-Job-Id": "trial-job",
@@ -163,7 +164,7 @@ class Screen(unittest.TestCase):
         ]
         with TemporaryDirectory() as directory:
             path = Path(directory) / "trial.jsonl"
-            prior = {"trace_id": "old", "phrases": ["홈"]}
+            prior = {"trace_id": "old", "candidates": [{"idx": 7, "role": "TEXT", "phrases": ["홈"]}]}
             path.write_text(json.dumps(prior, ensure_ascii=False) + "\n", encoding="utf-8")
             with patch.dict(os.environ, AI_PICK_TRIAL_FILE=str(path)), TestClient(main.app) as client, \
                     self.assertNoLogs("uvicorn.error", "WARNING"):
@@ -173,9 +174,14 @@ class Screen(unittest.TestCase):
                 self.assertEqual(self.pick_trial_request(client, "excluded", *excluded).status_code, 200)
                 serialized = path.read_text(encoding="utf-8")
                 self.assertEqual([json.loads(line) for line in serialized.splitlines()], [prior] + [
-                    {"trace_id": f"screen-{idx}", "phrases": [phrase] if isinstance(phrase, str) else phrase}
+                    {"trace_id": f"screen-{idx}", "candidates": [
+                        {"idx": 0, "role": "BUTTON", "phrases": [phrase] if isinstance(phrase, str) else phrase},
+                    ]}
                     for idx, (_, phrase) in enumerate(examples)
-                ] + [{"trace_id": "excluded", "phrases": []}])
+                ] + [{"trace_id": "excluded", "candidates": [
+                    {"idx": idx, "role": "BUTTON", "phrases": ["목록 밖"] if text else []}
+                    for idx, text in enumerate(excluded)
+                ]}])
                 for original in [text for text, phrase in examples if text != phrase] + excluded:
                     if original:
                         self.assertNotIn(original, serialized)
@@ -183,6 +189,29 @@ class Screen(unittest.TestCase):
                     self.assertNotIn(amount, serialized)
             self.assertTrue(trial_file.closed)
         self.create.assert_not_called()
+
+    def test_pick_trial_candidate_order_and_roles(self):
+        candidates = [
+            {"idx": 9, "role": "BUTTON", "text": "배달팁 무료", "desc": "홈 / 배달팁", "label": "홈"},
+            {"idx": 3, "role": "TEXT", "text": "홈플러스 1만원"},
+            {"idx": 5, "role": "INPUT", "text": "  ", "desc": None, "label": ""},
+            {"idx": 17, "role": "TAB", "text": "장바구니 2"},
+            {"idx": 12, "role": "IMAGE", "desc": "장바구니 보기"},
+            {"idx": 0, "role": "OTHER", "label": "검색 결과"},
+        ]
+        expected = [["배달팁", "홈"], ["목록 밖"], [], ["장바구니"], ["장바구니 보기"], ["검색"]]
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "trial.jsonl"
+            with patch.dict(os.environ, AI_PICK_TRIAL_FILE=str(path)), TestClient(main.app) as client:
+                self.assertEqual(self.pick_trial_request(client, "roles", *candidates).status_code, 200)
+                self.assertEqual(self.pick_trial_request(client, "empty").status_code, 400)
+                self.assertEqual(self.pick_trial_request(client, "invalid", {"idx": 1, "role": "UNKNOWN"}).status_code, 400)
+                self.assertEqual(path.read_text(encoding="utf-8").splitlines(), [
+                    json.dumps({"trace_id": "roles", "candidates": [
+                        {"idx": candidate["idx"], "role": candidate["role"], "phrases": phrases}
+                        for candidate, phrases in zip(candidates, expected)
+                    ]}, ensure_ascii=False),
+                ])
 
     def test_pick_trial_write_failure(self):
         with TemporaryDirectory() as directory:
@@ -206,7 +235,8 @@ class Screen(unittest.TestCase):
                     responses = list(pool.map(lambda idx: self.pick_trial_request(client, f"parallel-{idx}", "담기"), range(32)))
                 self.assertTrue(all(response.status_code == 200 for response in responses))
                 self.assertCountEqual([json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()], [
-                    {"trace_id": f"parallel-{idx}", "phrases": ["담기"]} for idx in range(32)
+                    {"trace_id": f"parallel-{idx}", "candidates": [{"idx": 0, "role": "BUTTON", "phrases": ["담기"]}]}
+                    for idx in range(32)
                 ])
 
     def test_pick_trial_long_input(self):

@@ -99,6 +99,22 @@ class Screen(unittest.TestCase):
         self.body["candidates"][2].update(label="출발", text="결제하기")
         self.assertIsNone(self.run_case()["pick"])
 
+    def test_judgement_log(self):
+        """바꾸기 전 모델 판단을 번호와 숫자로만 남긴다. 화면 글자는 남기지 않는다"""
+        for change, history, action in [(dict(confidence=.72), [], "UNKNOWN"), (dict(second=4), [], "UNKNOWN"),
+                                        ({}, [{"picked": "출발"}] * 2, "UNKNOWN"), ({}, [], "TAP")]:
+            with self.subTest(change=change, history=history), patch.dict(self.out, change, choose_what="비밀 글자"):
+                self.body["history"] = history
+                with self.assertLogs("uvicorn.error", "INFO") as logs:
+                    self.assertEqual(self.run_case()["action"], action)
+                self.assertEqual([r.getMessage() for r in logs.records], [
+                    f"ai04 pick trace_id=t request_id=r action=TAP pick=3 second={self.out['second']} "
+                    f"confidence={self.out['confidence']} out_action={action}"])
+                shown = [c[k] for c in main.ai04.prepare(self.body) for k in ("display", "label", "text", "desc") if c.get(k)]
+                self.assertIn("출발", shown)
+                for text in shown + ["비밀 글자"]:
+                    self.assertNotIn(text, logs.output[0])
+
     def test_backend_limit_and_retry(self):
         self.body["candidates"] = [dict(idx=i, role="BUTTON", text=str(i), src="A11Y", rid=None, cls=None,
                                         enabled=True, selected=False, editable=False, scrollable=False,

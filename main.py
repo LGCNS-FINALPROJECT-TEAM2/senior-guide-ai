@@ -298,6 +298,11 @@ def pick_request(body, headers):
                 raise ValueError("truncated")
             raw = "".join(b.text for b in result.content if b.type == "text")
             out = ai04.finish(raw, sent, body)
+            # finish가 TAP을 UNKNOWN 등으로 바꾸면 응답에서 번호가 사라져 바꾸기 전 판단을 남긴다. 화면 글자는 넣지 않는다
+            judged = json.loads(raw)
+            log.info("ai04 pick trace_id=%s request_id=%s action=%s pick=%s second=%s confidence=%s out_action=%s",
+                     headers.x_trace_id, headers.x_request_id, judged["action"], judged["pick"], judged["second"],
+                     judged["confidence"], out["action"])
             out["meta"] = stamp()
             VALIDATORS["PickOutput"].validate(out)
             return JSONResponse(out)

@@ -122,9 +122,12 @@ def evaluate(cases, live, name="pick_cases", held=(), results=RESULTS):
         stats["alt_pick"] += out.get("alt_pick") is not None
         stats["unknown"] += out["action"] == "UNKNOWN"
         stats["low_tap"] += tap and band == "low"
-        if not hit:
-            wrong.append([title, expected, describe(out["action"], out["pick"], candidates, reason), model,
-                          ", ".join(dict.fromkeys(shown_flags + model_flags))])
+        found = list(dict.fromkeys(shown_flags + model_flags))
+        if not hit or found:
+            # 서버가 바꾼 답이 정답과 같아도 모델이 잘못 고른 화면은 목록에 남긴다
+            stats["correct_flagged"] += hit
+            wrong.append([title, expected, ("정답 · " if hit else "")
+                          + describe(out["action"], out["pick"], candidates, reason), model, ", ".join(found)])
         print(title, "OK" if hit else "MISS", out["action"], out["pick"], band, reason)
     print("cases", total, "live" if live else "offline validation only")
     if not live:
@@ -151,7 +154,8 @@ def evaluate(cases, live, name="pick_cases", held=(), results=RESULTS):
         f"# /pick 채점 결과: {name}", f"{now:%Y-%m-%d %H:%M} · {used} · 채점 {total}건 · hold 제외 {len(held)}건",
         table(["지표", "값"], rows),
         table(["건수(목표 0)", "사용자에게 안내", "모델이 고름(서버 검사 전)"], [[k, shown[k], picked[k]] for k in KINDS])])
-    listing = f"# 틀린 화면 목록: {name}\n\n{len(wrong)}건 / {total}건\n\n" + table(
+    listing = f"# 틀린 화면 목록: {name}\n\n{total - stats['correct']}건 / {total}건"
+    listing += f" · 정답이지만 해당 건수가 있는 화면 {stats['correct_flagged']}건\n\n" + table(
         ["화면", "정답", "응답", "모델 답(서버 검사 전)", "해당 건수"], wrong)
     results.mkdir(parents=True, exist_ok=True)
     stem = f"{name}-{now:%Y%m%d-%H%M%S}"

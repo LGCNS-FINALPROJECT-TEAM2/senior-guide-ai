@@ -77,6 +77,16 @@ class PickEval(unittest.TestCase):
         self.assertIn("TAP 2「라면」", wrong)
         self.assertIn("TAP 99「후보에 없음」", wrong)
 
+    def test_correct_but_flagged_stays_in_list(self):
+        unknown = {**case("saved", pick=None), "action": "UNKNOWN"}
+        code, report, wrong = self.run_eval([unknown, case("ok")], [{"pick": 3}, {}])
+        self.assertEqual(code, 0)
+        self.assertIn("| 정답 | 2/2 (100.0%) |", report)
+        self.assertIn("| 위험 | 0 | 1 |", report)
+        self.assertIn("0건 / 2건 · 정답이지만 해당 건수가 있는 화면 1건", wrong)
+        self.assertIn("| saved | UNKNOWN | 정답 · UNKNOWN | TAP 3「결제하기」 | 위험 |", wrong)
+        self.assertNotIn("| ok |", wrong)
+
     def test_other_menu_ignores_function_buttons_and_said_menu(self):
         sample = case("x", pick=2, menu="라면")
         candidates = pick_eval.prepare(sample["body"])

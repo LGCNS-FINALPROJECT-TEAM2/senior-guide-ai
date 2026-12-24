@@ -21,6 +21,7 @@ import ai02
 import ai04
 
 ROOT = Path(__file__).resolve().parent
+# 이 사본은 원본 C2 0.6.4와 다르다. 0.7.0 초안의 Candidate.is_popup을 먼저 넣었다. 원본과 다시 맞출 때 지우지 않는다
 C2 = json.loads((ROOT / "prompts/c2-0.6.4.json").read_text(encoding="utf-8"))
 VALIDATORS = {k: Draft202012Validator({"$defs": C2, **C2[k]})
               for k in ("PickInput", "PickOutput")}

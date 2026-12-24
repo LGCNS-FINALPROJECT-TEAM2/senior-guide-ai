@@ -95,7 +95,7 @@ docker run --rm -p 8000:8000 --env-file .env senior-guide-ai:local
 |---|---|---|
 | `AI_MAX_CONCURRENCY` | `2` | 컨테이너 하나가 동시에 처리하는 요청 수. 넘으면 모델을 부르기 전에 503 `AI_BUSY`. 1 미만이면 시작하지 않음 |
 | `AI_DEBUG_DELAY_MS` | `0` | 시험용. 요청마다 이만큼 기다려 동시 처리 한도를 확인할 때만 씀 |
-| `AI_PICK_TRIAL_FILE` | 빈 값 | 시험용. 앱 폴더 밖의 파일 경로를 지정하면 UTF-8 JSONL을 이어 씁니다. 부모 폴더는 미리 만들어야 합니다. |
+| `AI_PICK_TRIAL_FILE` | 빈 값 | 시험용. 앱 폴더 밖의 파일 경로를 지정하면 `trace_id`와 `request_id`를 포함한 UTF-8 JSONL을 이어 씁니다. 부모 폴더는 미리 만들어야 합니다. |
 
 시험 계정의 기록에만 사용합니다. 1/13에 4.6.3.2 결과를 확인한 뒤 당일 기록 원본과 사본을 삭제합니다. 삭제 담당자는 junwoo-qkr입니다.
 

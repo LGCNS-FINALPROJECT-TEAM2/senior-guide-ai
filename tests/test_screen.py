@@ -55,14 +55,14 @@ class Screen(unittest.TestCase):
                 self.assertIsNone(out["alt_pick"])
                 self.assertEqual((out.get("blocked") or {}).get("reason"), case.get("blocked"))
 
-    def pick_trial_request(self, client, trace_id, *texts):
+    def pick_trial_request(self, client, trace_id, *texts, request_id="trial-request"):
         body = dict(self.body, external_ai=False, candidates=[
             text if isinstance(text, dict) else {"idx": idx, "role": "BUTTON", "text": text}
             for idx, text in enumerate(texts)
         ])
         headers = {
             "X-Trace-Id": trace_id, "X-Job-Id": "trial-job",
-            "X-Request-Id": "trial-request", "X-Attempt": "1", "X-Timeout-Ms": "15000",
+            "X-Request-Id": request_id, "X-Attempt": "1", "X-Timeout-Ms": "15000",
         }
         return client.post("/ai/v1/pick", json=body, headers=headers)
 
@@ -174,11 +174,11 @@ class Screen(unittest.TestCase):
                 self.assertEqual(self.pick_trial_request(client, "excluded", *excluded).status_code, 200)
                 serialized = path.read_text(encoding="utf-8")
                 self.assertEqual([json.loads(line) for line in serialized.splitlines()], [prior] + [
-                    {"trace_id": f"screen-{idx}", "candidates": [
+                    {"trace_id": f"screen-{idx}", "request_id": "trial-request", "candidates": [
                         {"idx": 0, "role": "BUTTON", "phrases": [phrase] if isinstance(phrase, str) else phrase},
                     ]}
                     for idx, (_, phrase) in enumerate(examples)
-                ] + [{"trace_id": "excluded", "candidates": [
+                ] + [{"trace_id": "excluded", "request_id": "trial-request", "candidates": [
                     {"idx": idx, "role": "BUTTON", "phrases": ["목록 밖"] if text else []}
                     for idx, text in enumerate(excluded)
                 ]}])
@@ -207,7 +207,7 @@ class Screen(unittest.TestCase):
                 self.assertEqual(self.pick_trial_request(client, "empty").status_code, 400)
                 self.assertEqual(self.pick_trial_request(client, "invalid", {"idx": 1, "role": "UNKNOWN"}).status_code, 400)
                 self.assertEqual(path.read_text(encoding="utf-8").splitlines(), [
-                    json.dumps({"trace_id": "roles", "candidates": [
+                    json.dumps({"trace_id": "roles", "request_id": "trial-request", "candidates": [
                         {"idx": candidate["idx"], "role": candidate["role"], "phrases": phrases}
                         for candidate, phrases in zip(candidates, expected)
                     ]}, ensure_ascii=False),
@@ -232,10 +232,10 @@ class Screen(unittest.TestCase):
             path = Path(directory) / "trial.jsonl"
             with patch.dict(os.environ, AI_PICK_TRIAL_FILE=str(path)), TestClient(main.app) as client:
                 with ThreadPoolExecutor(max_workers=8) as pool:
-                    responses = list(pool.map(lambda idx: self.pick_trial_request(client, f"parallel-{idx}", "담기"), range(32)))
+                    responses = list(pool.map(lambda idx: self.pick_trial_request(client, "parallel", "담기", request_id=f"request-{idx}"), range(32)))
                 self.assertTrue(all(response.status_code == 200 for response in responses))
                 self.assertCountEqual([json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()], [
-                    {"trace_id": f"parallel-{idx}", "candidates": [{"idx": 0, "role": "BUTTON", "phrases": ["담기"]}]}
+                    {"trace_id": "parallel", "request_id": f"request-{idx}", "candidates": [{"idx": 0, "role": "BUTTON", "phrases": ["담기"]}]}
                     for idx in range(32)
                 ])
 

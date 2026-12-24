@@ -906,7 +906,7 @@
      "package": "com.korail.talk",
      "task": "book_ticket",
      "slots": {
-      "departure": "서울역",
+      "departure": "서울",
       "arrival": "부산"
      }
     },
@@ -921,12 +921,12 @@
      {
       "slot": "departure",
       "op": "add",
-      "value": "서울역"
+      "value": "서울"
      }
     ],
     "missing": [],
     "clarify": null,
-    "confirm": "코레일 기차표 예매, 맞으세요? 서울역 · 부산",
+    "confirm": "코레일 기차표 예매, 맞으세요? 서울 · 부산",
     "out_of_scope": null,
     "notices": []
    }
@@ -947,7 +947,7 @@
     "version": null,
     "task": "book_ticket",
     "slots": {
-     "departure": "서울역",
+     "departure": "서울",
      "arrival": "부산"
     }
    },
@@ -961,7 +961,7 @@
      "package": "com.korail.talk",
      "task": "book_ticket",
      "slots": {
-      "departure": "서울역",
+      "departure": "서울",
       "arrival": "부산",
       "date": "2026-11-30"
      }
@@ -982,7 +982,7 @@
     ],
     "missing": [],
     "clarify": null,
-    "confirm": "모레(11월 30일) 서울역에서 부산 가는 표 끊으시려는 거죠?",
+    "confirm": "모레(11월 30일) 서울에서 부산 가는 표 끊으시려는 거죠?",
     "out_of_scope": null,
     "notices": []
    }
@@ -1003,7 +1003,7 @@
     "version": null,
     "task": "book_ticket",
     "slots": {
-     "departure": "서울역",
+     "departure": "서울",
      "arrival": "부산"
     }
    },
@@ -1017,7 +1017,7 @@
      "package": "com.korail.talk",
      "task": "book_ticket",
      "slots": {
-      "departure": "서울역",
+      "departure": "서울",
       "arrival": "부산",
       "date": "2026-11-29",
       "time": "14:00"
@@ -1044,7 +1044,7 @@
     ],
     "missing": [],
     "clarify": null,
-    "confirm": "내일(11월 29일) 오후 2시 서울역에서 부산 가는 표 끊으시려는 거죠?",
+    "confirm": "내일(11월 29일) 오후 2시 서울에서 부산 가는 표 끊으시려는 거죠?",
     "out_of_scope": null,
     "notices": []
    }

@@ -119,4 +119,4 @@ python -m unittest discover -s tests -p test_screen.py
 python eval/pick_eval.py
 ```
 
-마지막 명령은 합성 사례 10건의 계약과 정답 형식만 검사합니다. 서버가 로컬 8000번 포트에 떠 있을 때 `python eval/pick_eval.py --live`를 실행하면 실제 모델 호출 비용이 발생합니다. 오답이나 HTTP 실패가 있으면 종료 코드 1을 반환합니다.
+마지막 명령은 개발 셋 16건의 계약과 정답 형식만 검사합니다. 서버가 로컬 8000번 포트에 떠 있을 때 `python eval/pick_eval.py --live`를 실행하면 실제 모델 호출 비용이 발생합니다. 오답이나 HTTP 실패가 있으면 종료 코드 1을 반환합니다.

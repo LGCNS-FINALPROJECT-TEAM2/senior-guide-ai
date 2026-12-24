@@ -33,12 +33,18 @@ class Screen(unittest.TestCase):
         self.assertEqual(response.status_code, code, response.body)
         return json.loads(response.body)
 
+    def test_development_set_composition(self):
+        """답 종류 6가지가 모두 있고 시험 셋 앱(배민)은 없다"""
+        self.assertEqual({c["action"] for c in self.cases}, set(main.ai04.SCHEMA["properties"]["action"]["enum"]))
+        self.assertNotIn("order_food", {c["body"]["goal"]["task"] for c in self.cases})
+        self.assertEqual(len({c["name"] for c in self.cases}), len(self.cases))
+
     def test_development_round_trip(self):
         for case in self.cases:
             with self.subTest(name=case["name"]):
                 self.body = case["body"]
-                self.out.update(action=case["action"], pick=case["pick"],
-                                blocked={"reason": "sold_out"} if case.get("blocked") else None)
+                self.out.update(action=case["action"], pick=case["pick"], done=case["action"] == "DONE",
+                                blocked={"reason": case["blocked"]} if case.get("blocked") else None)
                 out = self.run_case()
                 self.assertEqual((out["action"], out["pick"]), (case["action"], case["pick"]))
                 self.assertIsNone(out["alt_pick"])
@@ -92,6 +98,22 @@ class Screen(unittest.TestCase):
         self.body["history"] = []
         self.body["candidates"][2].update(label="출발", text="결제하기")
         self.assertIsNone(self.run_case()["pick"])
+
+    def test_judgement_log(self):
+        """바꾸기 전 모델 판단을 번호와 숫자로만 남긴다. 화면 글자는 남기지 않는다"""
+        for change, history, action in [(dict(confidence=.72), [], "UNKNOWN"), (dict(second=4), [], "UNKNOWN"),
+                                        ({}, [{"picked": "출발"}] * 2, "UNKNOWN"), ({}, [], "TAP")]:
+            with self.subTest(change=change, history=history), patch.dict(self.out, change, choose_what="비밀 글자"):
+                self.body["history"] = history
+                with self.assertLogs("uvicorn.error", "INFO") as logs:
+                    self.assertEqual(self.run_case()["action"], action)
+                self.assertEqual([r.getMessage() for r in logs.records], [
+                    f"ai04 pick trace_id=t request_id=r action=TAP pick=3 second={self.out['second']} "
+                    f"confidence={self.out['confidence']} out_action={action}"])
+                shown = [c[k] for c in main.ai04.prepare(self.body) for k in ("display", "label", "text", "desc") if c.get(k)]
+                self.assertIn("출발", shown)
+                for text in shown + ["비밀 글자"]:
+                    self.assertNotIn(text, logs.output[0])
 
     def test_backend_limit_and_retry(self):
         self.body["candidates"] = [dict(idx=i, role="BUTTON", text=str(i), src="A11Y", rid=None, cls=None,
@@ -201,6 +223,43 @@ class Screen(unittest.TestCase):
                 self.out.update(pick=pick)
                 out = self.run_case()
                 self.assertEqual((out["action"], out["pick"]), (action, pick if action == "TAP" else None))
+
+    def test_same_label_picked_by_user(self):
+        """같은 글자 버튼이 여럿이면 PICK_BY_USER. 그중 하나라도 금지이거나 반복 선택이면 UNKNOWN"""
+        for change, history, action in [
+                ({}, [], "PICK_BY_USER"),
+                (dict(enabled=False), [], "UNKNOWN"),
+                (dict(rid="btn_delete"), [], "UNKNOWN"),
+                ({}, [{"picked": "닫기"}] * 2, "UNKNOWN")]:
+            for pick in (0, 1):
+                with self.subTest(change=change, history=history, pick=pick):
+                    self.screen(["닫기", "닫기", "가게 보기"])
+                    self.body["candidates"][1 - pick].update(change)  # 고르지 않은 쪽을 바꾼다
+                    self.body["history"] = history
+                    self.out.update(pick=pick)
+                    out = self.run_case()
+                    self.assertEqual((out["action"], out["pick"], out["scroll"], out["alt_pick"]),
+                                     (action, None, None, None))
+
+    def test_only_same_label_picked_by_user(self):
+        """「닫기」 둘뿐이면 모델이 TAP을 내도 PICK_BY_USER를 내도 PICK_BY_USER. 금지가 섞이거나 반복이면 UNKNOWN"""
+        for change, history, action in [
+                ({}, [], "PICK_BY_USER"),
+                (dict(enabled=False), [], "UNKNOWN"),
+                (dict(rid="btn_delete"), [], "UNKNOWN"),
+                ({}, [{"picked": "닫기"}] * 2, "UNKNOWN")]:
+            for model in (dict(action="TAP", pick=0), dict(action="PICK_BY_USER", pick=None)):
+                with self.subTest(change=change, history=history, model=model):
+                    self.screen(["닫기", "닫기"])
+                    self.body["candidates"][1].update(change)
+                    self.body["history"] = history
+                    self.out.update(model)
+                    out = self.run_case()
+                    self.assertEqual((out["action"], out["pick"], out["scroll"], out["alt_pick"]),
+                                     (action, None, None, None))
+        self.screen(["", ""])  # 글자 없는 칸뿐이면 고르라고 안내하지 않는다
+        self.body["history"] = []
+        self.assertEqual(self.run_case()["action"], "UNKNOWN")
 
     def test_schedule_items_picked_by_user(self):
         """결정 4: 버스 · 항공편 · 상영 시간 후보가 여럿이면 말했더라도 PICK_BY_USER"""

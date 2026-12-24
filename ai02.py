@@ -147,6 +147,16 @@ def drop_unknown_slots(out, fixes):
         del goal["slots"][n]
 
 
+def plain_stations(out, fixes):
+    """역 이름 끝의 「역」을 뗀다(서울역 → 서울). 커넥톰은 글자가 같은 버튼을 찾는데 코레일톡 버튼에는 「역」이 없다"""
+    slots = (out["goal"] or {}).get("slots") or {}
+    for n in ("departure", "arrival"):
+        v = slots.get(n)
+        if isinstance(v, str) and len(v.strip()) > 2 and v.strip().endswith("역"):
+            slots[n] = v.strip()[:-1].strip()
+            fixes.append("station_suffix_dropped")
+
+
 def apps_for(task, inp):
     """그 일을 할 수 있는 앱. 깔린 앱 정보가 있으면 그 안에서만 찾는다(SFR-055). null · 없음 = 정보 없음이라 거르지 않는다(C2 installed_apps)"""
     installed = inp.get("installed_apps")
@@ -243,6 +253,7 @@ def finish(raw, inp):
     keep_asked_task(out, inp, fixes)
     fill_only_app(out, inp, fixes)
     drop_unknown_slots(out, fixes)
+    plain_stations(out, fixes)
     check_llm(out, inp)
     out["fixes"] = fixes
     return out

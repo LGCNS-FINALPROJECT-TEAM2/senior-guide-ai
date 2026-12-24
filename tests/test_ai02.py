@@ -300,6 +300,35 @@ class ContractRuleTest(unittest.TestCase):
         self.assertEqual(out["status"], "out_of_scope")
         self.assertEqual(out["goal"], asking["goal"])  # C2 0.6.0 예외 · 예시 ok07
 
+    def test_station_suffix_dropped(self):
+        """「서울역」 · 「서울」 어느 쪽으로 말해도 같은 값을 내보낸다"""
+        def run(slots):
+            goal = {"package": "com.korail.talk", "task": "book_ticket", "slots": [{"name": k, "value": v} for k, v in slots.items()]}
+            return finish({**BASE, "goal": goal}, "idle")
+
+        for dep, arr in (("서울역", "대전역"), ("서울 역", " 대전역 "), ("서울", "대전")):
+            with self.subTest(dep=dep, arr=arr):
+                out = run({"departure": dep, "arrival": arr})
+                self.assertEqual(out["goal"]["slots"], {"departure": "서울", "arrival": "대전"})
+        self.assertEqual(run({"arrival": "대전역"})["fixes"], ["station_suffix_dropped"])
+        self.assertEqual(run({"arrival": "대전"})["fixes"], [])
+        # 역 이름이 아닌 slot은 그대로 둔다
+        out = finish({**BASE, "goal": {**PHOTO, "slots": [{"name": "recipient", "value": "김서역"}]}}, "idle")
+        self.assertEqual(out["goal"]["slots"], {"recipient": "김서역"})
+
+    def test_station_change_reports_plain_name(self):
+        """안내 중 도착역을 「부산역」으로 바꿔도 목표 · 바뀐 값 · 확인 문장에 「부산」이 나간다"""
+        inp = {"text": "부산역으로 바꿔 줘", "today": "2026-12-24", "phase": "guiding", "asked": None, "step": "search",
+               "goal": {"package": "com.korail.talk", "version": None, "task": "book_ticket",
+                        "slots": {"departure": "서울", "arrival": "대전"}}}
+        goal = {"package": "com.korail.talk", "app_name": None, "task": "book_ticket",
+                "slots": [{"name": "departure", "value": "서울역"}, {"name": "arrival", "value": "부산역"}]}
+        llm = ai02.finish(json.dumps({**BASE, "kind": "modify", "change_target": "arrival", "goal": goal}, ensure_ascii=False), inp)
+        out = ai02.respond(inp, llm, META)
+        self.assertEqual((out["goal"]["slots"]["departure"], out["goal"]["slots"]["arrival"]), ("서울", "부산"))
+        self.assertEqual(out["changes"], [{"slot": "arrival", "op": "set", "value": "부산", "before": "대전"}])
+        self.assertNotIn("역", out["confirm"])
+
 
 class RespondTest(unittest.TestCase):
     def test_merges_llm_reason_into_code_fields(self):

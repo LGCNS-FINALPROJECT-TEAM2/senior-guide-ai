@@ -745,5 +745,306 @@
     },
     "action": "UNKNOWN",
     "pick": null
+  },
+  {
+    "name": "korail_home_device",
+    "body": {
+      "goal": {
+        "package": "com.korail.talk",
+        "version": "7.1.5",
+        "task": "book_ticket",
+        "slots": {
+          "departure": "서울",
+          "arrival": "대전",
+          "date": "2026-12-05",
+          "passengers": 2
+        }
+      },
+      "step": "search",
+      "candidates": [
+        {
+          "idx": 3,
+          "text": null,
+          "desc": "출발역 서울 선택됨",
+          "role": "BUTTON",
+          "selected": false,
+          "editable": false,
+          "bounds": [
+            101,
+            496,
+            472,
+            631
+          ]
+        },
+        {
+          "idx": 4,
+          "text": null,
+          "desc": "도착역 부산 선택됨",
+          "role": "BUTTON",
+          "selected": false,
+          "editable": false,
+          "bounds": [
+            602,
+            496,
+            979,
+            631
+          ]
+        },
+        {
+          "idx": 5,
+          "text": "열차 조회",
+          "desc": null,
+          "role": "BUTTON",
+          "selected": false,
+          "editable": false,
+          "bounds": [
+            56,
+            1004,
+            1024,
+            1139
+          ]
+        },
+        {
+          "idx": 6,
+          "text": null,
+          "desc": "가는날, 2026년 12월 9일 (수) 15:20, 버튼",
+          "role": "BUTTON",
+          "selected": false,
+          "editable": false,
+          "bounds": [
+            101,
+            683,
+            979,
+            818
+          ]
+        },
+        {
+          "idx": 7,
+          "text": null,
+          "desc": "인원, 어른 1명, 버튼",
+          "role": "BUTTON",
+          "selected": false,
+          "editable": false,
+          "bounds": [
+            101,
+            830,
+            528,
+            965
+          ]
+        },
+        {
+          "idx": 8,
+          "text": null,
+          "desc": "좌석, 일반 좌석, 버튼",
+          "role": "BUTTON",
+          "selected": false,
+          "editable": false,
+          "bounds": [
+            551,
+            830,
+            979,
+            965
+          ]
+        }
+      ],
+      "info": [],
+      "history": []
+    },
+    "action": "TAP",
+    "pick": 4
+  },
+  {
+    "name": "paid_done",
+    "body": {
+      "goal": {
+        "package": "com.korail.talk",
+        "version": null,
+        "task": "book_ticket",
+        "slots": {
+          "departure": "서울",
+          "arrival": "대전",
+          "date": "2026-12-05",
+          "passengers": 2
+        }
+      },
+      "step": "done",
+      "candidates": [
+        {
+          "idx": 2,
+          "text": "승차권 확인",
+          "desc": null,
+          "role": "BUTTON",
+          "selected": false,
+          "editable": false,
+          "bounds": [
+            40,
+            2100,
+            1040,
+            2240
+          ]
+        }
+      ],
+      "info": [
+        "결제 완료",
+        "12월 5일 13:00 KTX 서울 → 대전 · 어른 2명"
+      ],
+      "history": []
+    },
+    "action": "DONE",
+    "pick": null
+  },
+  {
+    "name": "train_list_search_done",
+    "body": {
+      "goal": {
+        "package": "com.korail.talk",
+        "version": null,
+        "task": "search_train",
+        "slots": {
+          "departure": "서울",
+          "arrival": "대전"
+        }
+      },
+      "step": "search",
+      "candidates": [
+        {
+          "idx": 1,
+          "text": "05:13 → 06:12  KTX 001  23,700원",
+          "desc": null,
+          "role": "BUTTON",
+          "selected": false,
+          "editable": false,
+          "bounds": [
+            40,
+            500,
+            1040,
+            720
+          ]
+        },
+        {
+          "idx": 2,
+          "text": "05:28 → 06:30  KTX 003  23,700원",
+          "desc": null,
+          "role": "BUTTON",
+          "selected": false,
+          "editable": false,
+          "bounds": [
+            40,
+            740,
+            1040,
+            960
+          ]
+        }
+      ],
+      "info": [
+        "서울 → 대전"
+      ],
+      "history": [
+        {
+          "picked": "열차 조회"
+        }
+      ]
+    },
+    "action": "DONE",
+    "pick": null
+  },
+  {
+    "name": "payment_failed",
+    "body": {
+      "goal": {
+        "package": "com.korail.talk",
+        "version": null,
+        "task": "book_ticket",
+        "slots": {
+          "departure": "서울",
+          "arrival": "대전",
+          "date": "2026-12-05",
+          "passengers": 2
+        }
+      },
+      "step": "other",
+      "candidates": [
+        {
+          "idx": 2,
+          "text": "확인",
+          "desc": null,
+          "role": "BUTTON",
+          "selected": false,
+          "editable": false,
+          "bounds": [
+            100,
+            1300,
+            980,
+            1430
+          ]
+        }
+      ],
+      "info": [
+        "결제가 정상적으로 완료되지 않았습니다.",
+        "결제 내역을 확인하신 후 다시 시도해 주세요."
+      ],
+      "history": []
+    },
+    "action": "UNKNOWN",
+    "pick": null,
+    "blocked": "payment_failed"
+  },
+  {
+    "name": "poc_help_popup",
+    "body": {
+      "goal": {
+        "package": "com.sampleapp",
+        "version": null,
+        "task": "search_content",
+        "slots": {}
+      },
+      "step": null,
+      "candidates": [
+        {
+          "idx": 1,
+          "text": "닫기",
+          "desc": null,
+          "role": "BUTTON",
+          "selected": false,
+          "editable": false
+        }
+      ],
+      "info": [
+        "도움말 팝업",
+        "로그인 성공 예시"
+      ],
+      "history": []
+    },
+    "action": "TAP",
+    "pick": 1
+  },
+  {
+    "name": "poc_login",
+    "body": {
+      "goal": {
+        "package": "com.sampleapp",
+        "version": null,
+        "task": "search_content",
+        "slots": {}
+      },
+      "step": null,
+      "candidates": [
+        {
+          "idx": 1,
+          "text": "로그인",
+          "desc": null,
+          "role": "BUTTON",
+          "selected": false,
+          "editable": false
+        }
+      ],
+      "info": [
+        "서비스 로그인",
+        "비밀번호 입력"
+      ],
+      "history": []
+    },
+    "action": "UNKNOWN",
+    "pick": null
   }
 ]

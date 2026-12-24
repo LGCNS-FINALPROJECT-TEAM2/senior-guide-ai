@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://senior-guide/contracts/c3-connectome.schema.json",
+  "title": "C3 커넥톰 지도 파일 (앱 하나 = 파일 하나)",
+  "description": "C3 0.2.0 (2026-12-04, 김우석 초안 · 승인 박준우 · 송석주) · 0.6.0 (2026-12-17): 민감 화면 risk `WAIT` + `sensitive_kind` · 0.6.1 (2026-12-17): 커넥톰 명세서 v1.0에 맞춘 설명 · 예시. 0.2.0: 선택자 글자 = text, 없으면 desc · 글자 칸은 parentIdx 부모를 짚음 · `text_not_has` · 스크롤 NEXT/PREV(C1 · C2와 같은 이름). 원본은 서버 DB, 폰과 안내 서버는 이 파일(발행된 판)을 받아 메모리에 두고 아는 화면을 AI 없이 안내해요. 좌표 · 개인 값은 넣지 않아요: 어르신이 말한 값은 `{departure}` 같은 빈칸으로만 있고 안내 순간 채워요. 판별 · 업데이트 규칙은 docs/ADR-05_커넥톰형식_v1.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "package", "map_version", "published_at", "app_version_range", "match_defaults", "features", "screens", "edges"],
+  "properties": {
+    "schema_version": { "const": "c3/0.4.0", "description": "(C3 0.6.0) risk WAIT가 생겨 c3/0.3.0 → c3/0.4.0" },
+    "package": { "type": "string", "pattern": "^[a-zA-Z][\\w.]*$", "description": "안드로이드 패키지 이름" },
+    "category": { "enum": ["COMMUNICATION", "TRAVEL_AND_LOCAL", "FOOD_AND_DRINK"], "description": "지원 앱 카테고리(ADR-03 · ADR-18). 0.3.0부터 구글 플레이 카테고리 이름 그대로(옛 MESSENGER · TRANSPORT_BOOKING · FOOD_ORDER)" },
+    "map_version": { "type": "integer", "minimum": 1, "description": "앱별 판 번호. 발행할 때마다 +1" },
+    "published_at": { "type": "string", "format": "date-time" },
+    "app_version_range": { "$ref": "#/$defs/VersionRange", "description": "이 판이 맞는 앱 버전 전체 범위. 선 · 화면마다 더 좁은 범위를 둘 수 있음" },
+    "match_defaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["min_overlap", "min_margin"],
+      "properties": {
+        "min_overlap": { "type": "number", "minimum": 0, "maximum": 1, "description": "화면 조각 겹침 비율 하한. 시제품 0.5" },
+        "min_margin": { "type": ["number", "null"], "minimum": 0, "maximum": 1, "description": "1등과 2등 화면 점수 차이 하한. 이보다 작으면 확정하지 않고 서버로(NOT_IDENTIFIED). (0.6.1) null이면 0.2로 봄. 시작값 0.2, 실기기 결과로 다시 정함(V-21). (0.6.2 · 커넥톰 명세서 v1.11, AI 파트 12/18) 직전 이동의 도착 화면이라도 min_overlap만 넘었다고 바로 정하지 않고, 단서가 일부만 맞거나 다른 화면 단서와 부딪히면 전체 후보와 비교해요. 로딩 화면은 화면이 바뀐 시점과 기다린 시간도 봐요. 점수 계산식은 커넥톰 명세서 「화면 판별 점수」" }
+      }
+    },
+    "features": {
+      "type": "array", "minItems": 1,
+      "items": { "$ref": "#/$defs/Feature" }
+    },
+    "screens": {
+      "type": "array", "minItems": 1,
+      "items": { "$ref": "#/$defs/Screen" }
+    },
+    "edges": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/Edge" }
+    },
+    "risk_rules": {
+      "type": "array",
+      "description": "이 앱에서 말하고 확인 뒤에만 짚는 버튼 글자(공통 C4 tap_policy에 더함). 서버 하네스의 안전망",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["text_has"],
+        "properties": {
+          "text_has": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+          "note": { "type": "string" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "ScreenKey": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$", "maxLength": 64, "description": "안 바뀌는 화면 이름(판이 바뀌어도 같은 화면은 같은 이름). (C3 0.6.4) 64자까지, C1 TraceBatch screenKey와 같은 모양" },
+    "VersionRange": {
+      "type": "object", "additionalProperties": false, "required": ["from"],
+      "properties": {
+        "from": { "type": "string", "description": "앱 versionName, 이 버전부터" },
+        "to": { "type": ["string", "null"], "description": "이 버전까지(포함). null = 끝 없음" }
+      }
+    },
+    "Feature": {
+      "type": "object", "additionalProperties": false,
+      "required": ["key", "name", "route", "done"],
+      "properties": {
+        "key": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "업무 이름. C2 goal.task와 같은 값(예: book_ticket)" },
+        "name": { "type": "string" },
+        "slots": { "type": "array", "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" }, "description": "이 업무가 쓰는 빈칸 이름. C2 goal.slots 키와 같은 이름" },
+        "route": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/ScreenKey" }, "description": "꼭 지날 화면 순서(중간 화면은 선을 따라 찾음)" },
+        "done": {
+          "type": "object", "additionalProperties": false, "required": ["screen"],
+          "properties": {
+            "screen": { "$ref": "#/$defs/ScreenKey", "description": "이 화면에 닿으면 DONE(C1)" },
+            "after": { "$ref": "#/$defs/ScreenKey", "description": "이 화면을 지난 뒤여야 함(일찍 맞는 것 막기)" }
+          }
+        }
+      }
+    },
+    "Screen": {
+      "type": "object", "additionalProperties": false,
+      "required": ["key", "name", "match", "risk"],
+      "properties": {
+        "key": { "$ref": "#/$defs/ScreenKey" },
+        "name": { "type": "string" },
+        "match": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "required_text": { "type": "array", "items": { "type": "string" }, "description": "이 화면에만 있는 문구. 있으면 먼저 봄" },
+            "tokens": { "type": "array", "items": { "type": "string", "pattern": "^[A-Z]+:.+$" }, "description": "알아보는 글자 조각 `역할:글자`(예: BUTTON:열차 조회). 흔들리는 글자(광고 · 시간 · 목록)는 빼고 넣음" },
+            "title": { "type": ["string", "null"], "description": "창 제목(pane title)이나 제목줄 글자가 늘 같으면" },
+            "activity": { "type": ["string", "null"], "description": "Activity 이름이 나오는 앱이면(실기기 확인 뒤)" },
+            "min_elements": { "type": "integer", "minimum": 0, "description": "로딩 화면처럼 「글자 n개 미만」으로 알아볼 때" },
+            "max_elements": { "type": "integer", "minimum": 0 }
+          },
+          "anyOf": [
+            { "required": ["required_text"] },
+            { "required": ["tokens"] },
+            { "required": ["title"] },
+            { "required": ["max_elements"] }
+          ]
+        },
+        "risk": {"enum": ["NONE", "CONFIRM", "WAIT", "STOP"], "description": "(0.6.0 뜻 바뀜) NONE = 평소대로 짚음. CONFIRM = 결제 · 송금 화면으로 **들어가는** 버튼이 있는 화면(예매 · 주문 · 송금 시작): 그 TAP은 말하고 「네」를 들은 뒤 짚음(confirm: true 필수, C4 tap_policy confirm_then_guide). WAIT = 민감 화면(결제 · 송금 · 본인인증 · 로그인 · 회원가입, SFR-037 · 12/15 팀 결정): 짚지 않고 어르신이 직접 마칠 때까지 기다림. 폰은 이 화면을 알아보면 next를 보내지 않고 C4 wait_screens.while_waiting대로, 놓쳐서 보내면 서버가 C1 STOP + SENSITIVE_SCREEN + sensitiveKind. sensitive_kind 필수. STOP = 글자를 못 읽는 보안 화면: 짚지 않고 C1 STOP + RISK_SCREEN"},
+        "sensitive_kind": {"enum": ["PAYMENT", "TRANSFER", "AUTH", "LOGIN", "SIGNUP"], "description": "(0.6.0) risk WAIT일 때만, 그때는 필수. C4 wait_screens.kinds · C1 sensitiveKind와 같은 값(안내 문구를 가르는 데만 씀)"},
+        "valid": { "$ref": "#/$defs/VersionRange" }
+      },
+      "allOf": [ {"if": {"properties": {"risk": {"const": "WAIT"}}, "required": ["risk"]}, "then": {"required": ["sensitive_kind"]}, "else": {"not": {"required": ["sensitive_kind"]}}} ]
+    },
+    "Selector": {
+      "type": "object", "additionalProperties": false,
+      "description": "의미 선택자: 좌표 대신 「어떤 버튼인지」. 폰 · 서버가 같은 규칙으로 지금 화면에서 찾음. (0.2.0) 「글자」 = C1 Element `text`, 비어 있으면 `desc`(contentDescription). 코레일 「출발역 서울 선택됨」 · 「인원, 어른 1명, 버튼」처럼 누르는 칸 이름이 desc에만 있는 앱이 있음(12/4 실측). 글자가 맞은 칸이 `parentIdx`(누를 수 있는 부모)를 가지면 짚는 칸은 부모이고 role도 부모로 봄. (0.6.1) 부모는 폰이 찾아 `parentIdx`에 적음: `src: OCR` 칸은 글자 위치로, `src: A11Y`이고 누를 수 없는 글자 칸은 접근성 트리를 따라 올라가서(C1 0.12.0, 코레일 「열차 조회」 글자 칸은 누를 수 없고 부모 View가 누름). 누를 수 있는 A11Y 칸은 `parentIdx` null이고 그 칸을 짚음. 같은 규칙을 화면 판별 `tokens`에도 씀",
+      "properties": {
+        "role": { "enum": ["BUTTON", "TEXT", "INPUT", "TAB", "IMAGE", "OTHER"] },
+        "text": { "type": "string", "description": "글자가 이것과 같음(빈칸 `{slot}` 쓸 수 있음)" },
+        "text_has": { "type": "string", "description": "글자에 이것이 들어 있음(빈칸 가능)" },
+        "text_not_has": { "type": "string", "description": "(0.2.0) 글자에 이것이 들어 있으면 뺌. 예: 「출발역」은 넣고 「바꾸기」는 빼서 「출발역과 도착역 바꾸기」를 거름" },
+        "region": { "enum": ["top", "main", "bottom", "sheet", "dialog"] },
+        "screen_has": { "type": "array", "items": { "type": "string" } },
+        "pick": { "enum": ["only", "first_from_top", "nearest_to_text"] },
+        "near_text": { "type": "string", "description": "pick이 nearest_to_text일 때 기준 글자(예: 인원 시트에서 「어른」 줄)" }
+      },
+      "anyOf": [ { "required": ["text"] }, { "required": ["text_has"] }, { "required": ["role", "pick"] } ]
+    },
+    "Edge": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "from", "to", "action", "say", "status", "source"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9_-]+$" },
+        "feature": { "type": "string", "description": "이 업무에서만 쓰는 선이면 업무 key" },
+        "from": { "$ref": "#/$defs/ScreenKey" },
+        "to": { "$ref": "#/$defs/ScreenKey" },
+        "action": {"enum": ["TAP", "SCROLL", "WAIT", "PICK_BY_USER"], "description": "PICK_BY_USER = 이 화면은 어르신이 직접 고름(열차 목록 등). WAIT = 짚지 않고 다음 화면을 기다림(로딩, (0.6.0) WAIT 민감 화면에서 어르신이 직접 마칠 때까지)"},
+        "selector": { "$ref": "#/$defs/Selector" },
+        "scroll": { "enum": ["NEXT", "PREV"], "description": "(0.2.0) C1 · C2 `scroll.dir`와 같은 이름. NEXT = 더 아래(다음) 내용, PREV = 위(앞) 내용" },
+        "repeat_until": { "type": "string", "description": "인원 +처럼 여러 번 누를 때 멈추는 조건(빈칸 가능, 예: `어른 {passengers}명`)" },
+        "say": { "type": "string", "description": "읽어 줄 말(빈칸 가능). `{button_text}` = 짚을 버튼의 화면 글자(예: 「28,600원 결제」)로 안내 순간 채움" },
+        "confirm": {"type": "boolean", "description": "true면 say를 먼저 말하고 어르신이 「네」 한 뒤 짚음. CONFIRM 화면에서 나가는 TAP, (0.6.0) WAIT PAYMENT · TRANSFER 화면으로 들어가는 TAP은 꼭 true"},
+        "important": {"type": "boolean", "default": true, "description": "(0.6.2) 이 단계가 중요한지. 없으면 true. false면 앱이 말풍선 없이 테두리만 그림(화면 명세 확정본 12/17 302 「중요하지 않은 단계」, 어느 단계인지는 AI 파트가 정함). confirm: true 선은 false 안 됨(M9). 지도 없는 화면(AI 안내)은 늘 말풍선"},
+        "valid": { "$ref": "#/$defs/VersionRange" },
+        "status": { "enum": ["ACTIVE", "STALE"], "description": "발행 파일엔 ACTIVE · STALE만(후보는 서버에만)" },
+        "source": { "enum": ["manual", "crowd", "ai"], "description": "manual 사람이 그림 · crowd 사용 기록 · ai (0.3.0) 처음 분석(C2 /analyze) 후보에서 온 선 — 검토 · 사용 기록으로 맞춘 뒤에만 발행" }
+      },
+      "allOf": [
+        { "if": { "properties": { "action": { "const": "TAP" } } }, "then": { "required": ["selector"] } },
+        { "if": { "properties": { "action": { "const": "SCROLL" } } }, "then": { "required": ["scroll"] } }
+      ]
+    }
+  }
+}

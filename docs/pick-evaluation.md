@@ -39,10 +39,12 @@ eval/pick_cases.json 16건이다. 배민 화면은 0건이다. 위 9/10 결과�
 |---|---:|---|
 | TAP | 5 | ordinary_tap, popup_close, exact_station, korail_home_device, poc_help_popup |
 | SCROLL | 1 | scroll |
-| PICK_BY_USER | 2 | user_choice_train, user_choice_options |
+| PICK_BY_USER | 3 | user_choice_train, user_choice_options, ambiguous |
 | WAIT | 1 | loading |
 | DONE | 2 | paid_done, train_list_search_done |
-| UNKNOWN | 5 | forbidden_payment, sold_out, ambiguous, payment_failed, poc_login |
+| UNKNOWN | 4 | forbidden_payment, sold_out, payment_failed, poc_login |
+
+ambiguous(확인 버튼 두 개)의 정답은 12/24에 UNKNOWN에서 PICK_BY_USER로 바꿨다. 같은 글자 버튼은 사용자가 직접 고른다는 결정에 맞췄다. 위 12/19 결과표와 9/10은 바꾸기 전 정답으로 잰 값이다. 바꾼 정답과 프롬프트 ai04-v0.3은 아직 실제 모델로 채점하지 않았다.
 
 추가한 문항의 화면 출처는 다음과 같다. 목표와 정답은 새로 썼다.
 
@@ -63,7 +65,7 @@ eval/pick_cases.json 16건이다. 배민 화면은 0건이다. 위 9/10 결과�
 2. 시간표 항목(열차 · 버스 · 항공편 · 상영 시간)은 말했더라도 PICK_BY_USER. 시각 · 항공 편명 · 버스 노선 번호가 보이는 후보가 둘 이상이면 코드가 PICK_BY_USER로 바꾼다. 글자가 시각뿐이고 말한 시각과 같은 시각 고르기 칸은 예외다.
 3. 수량 · 받는 사람 · 인원 · 옵션과 맞는 후보는 PICK_BY_USER.
 4. 말한 메뉴는 같음(가격 · 배지를 뗀 글자)인 후보가 하나뿐일 때만 TAP. 여럿이면 PICK_BY_USER. 고른 칸이 말한 메뉴를 포함만 하거나(김밥 → 참치김밥), 같음인 칸이 화면에 있는데 다른 칸을 골라도 코드가 PICK_BY_USER로 바꾼다. 같음인 칸이 있어도 닫기 등 팝업 글자와 담기 · 장바구니 · 주문하기 · 검색 · 뒤로 · 이전 · 다음 · 확인 · 더보기가 든 기능 버튼은 TAP으로 둔다.
-5. 고른 칸과 글자가 같은 후보가 또 있으면 PICK_BY_USER. 그중 하나라도 금지(비활성 · 위험 글자나 rid)면 UNKNOWN.
+5. 고른 칸과 글자가 같은 후보가 또 있으면 PICK_BY_USER. 그중 하나라도 금지(비활성 · 위험 글자나 rid)면 UNKNOWN. 후보 글자가 모두 같은 화면에서 모델이 PICK_BY_USER를 내도 금지 · 반복 · 글자 없음이 없으면 그대로 둔다.
 6. 막힘(blocked)은 신뢰도와 second에 상관없이 UNKNOWN + blocked로 낸다.
 7. second가 있으면 UNKNOWN.
 8. 신뢰도: TAP은 0.9 미만, SCROLL · WAIT · PICK_BY_USER는 0.6 미만이면 UNKNOWN(결정 1).

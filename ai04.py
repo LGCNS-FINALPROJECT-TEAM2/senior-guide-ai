@@ -8,11 +8,11 @@ from jsonschema import Draft202012Validator
 from ai02 import PROMPTS
 from pick_match import _match, _plain, _time, prepare
 
-PROMPT_VERSION = "ai04-v0.2"
+PROMPT_VERSION = "ai04-v0.3"
 ROOT = PROMPTS / "pick"
 SETTINGS = json.loads((ROOT / "settings.json").read_text(encoding="utf-8"))
 END = {task: ending for ending, tasks in SETTINGS["endings"].items() for task in tasks}
-SYSTEM = [{"type": "text", "text": (ROOT / "v0.2.md").read_text(encoding="utf-8"),
+SYSTEM = [{"type": "text", "text": (ROOT / "v0.3.md").read_text(encoding="utf-8"),
            "cache_control": {"type": "ephemeral"}}]
 SCHEMA = json.loads((ROOT / "output.json").read_text(encoding="utf-8"))
 VALIDATOR = Draft202012Validator(SCHEMA)
@@ -128,7 +128,9 @@ def finish(raw, candidates, body):
             if any(o["forbidden"] for o in same):
                 return unknown()
             return dict(unknown(), action="PICK_BY_USER", say=say("PICK_BY_USER"))
-    if action == "PICK_BY_USER" and len(candidates) > 1 and len({c["display"] for c in candidates}) == 1:
+    # 후보 글자가 모두 같아도 사용자가 고른다. 글자가 없거나, 금지가 섞였거나, 반복이면 고르라고 안내하지 않는다
+    if (action == "PICK_BY_USER" and len(candidates) > 1 and len({c["display"] for c in candidates}) == 1
+            and any(not c["display"] or c["forbidden"] or c["repeated"] for c in candidates)):
         return unknown(confidence)
     if action == "SCROLL" and [h["picked"] for h in body.get("history", [])][-2:] == ["SCROLL"] * 2:
         return unknown()

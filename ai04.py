@@ -8,12 +8,17 @@ from jsonschema import Draft202012Validator
 from ai02 import PROMPTS
 from pick_match import _match, _plain, _time, popup_close, prepare, target
 
-PROMPT_VERSION = "ai04-v0.4"
+PROMPT_VERSION = "ai04-v0.5"
 ROOT = PROMPTS / "pick"
 SETTINGS = json.loads((ROOT / "settings.json").read_text(encoding="utf-8"))
 END = {task: ending for ending, tasks in SETTINGS["endings"].items() for task in tasks}
 SYSTEM = [{"type": "text", "text": (ROOT / "v0.4.md").read_text(encoding="utf-8"),
            "cache_control": {"type": "ephemeral"}}]
+# 메뉴가 있는 할 일에만 고르는 규칙 가운데에 넣는다(끝에 붙이면 신뢰도가 낮게 나왔다). 코레일 등 다른 할 일의 프롬프트는 그대로 둔다
+FOOD_AFTER = "- 요청하지 않은 상품을 더 담는 버튼은 고르지 않는다. 넘기는 버튼을 고른다.\n"
+assert FOOD_AFTER in SYSTEM[0]["text"]
+FOOD = [{**SYSTEM[0], "text": SYSTEM[0]["text"].replace(
+    FOOD_AFTER, FOOD_AFTER + (ROOT / "food.md").read_text(encoding="utf-8"))}]
 SCHEMA = json.loads((ROOT / "output.json").read_text(encoding="utf-8"))
 VALIDATOR = Draft202012Validator(SCHEMA)
 UNSAFE = re.compile(r"무조건|반드시|절대|100%|실패하면|큰일|비밀번호|인증번호|송금|결제|로그인")
@@ -44,7 +49,7 @@ def request(body):
     context = {"step": body["step"], "ending": END.get(goal["task"], "완료 판단 보류"), "candidates": structure}
     screen = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c").replace(">", "\\u003e")
     content = json.dumps(context, ensure_ascii=False) + "\n<screen_text>" + screen + "</screen_text>"
-    return {"max_tokens": 300, "thinking": {"type": "disabled"}, "system": SYSTEM,
+    return {"max_tokens": 300, "thinking": {"type": "disabled"}, "system": FOOD if "menu" in goal["slots"] else SYSTEM,
             "output_config": {"effort": "low", "format": {"type": "json_schema", "schema": SCHEMA}},
             "messages": [{"role": "user", "content": content}]}, candidates
 
@@ -114,6 +119,10 @@ def finish(raw, candidates, body):
         # 여럿이면 PICK_BY_USER(12/19 통합안 2절 ①, 설계 v0.1 6절 규칙 6). 0.9 미만이면 아래 신뢰도 검사에서 UNKNOWN(결정 1)
         menu = body["goal"]["slots"].get("menu")
         menus = menu if isinstance(menu, list) else [menu]
+        # 말한 메뉴를 다 담기 전에는 장바구니로 보내지 않는다. shortcut: 화면 글자가 「N개」뿐일 때만 센다. 담은 개수가 따로 오면 그 값으로 바꾼다
+        counts = [int(m[1]) for t in body.get("info") or [] if (m := re.fullmatch(r"(\d+)개", t.strip()))]
+        if menu and "장바구니 보기" in c["display"] and counts and max(counts) < len(menus):
+            return unknown(confidence)
         if "menu" in c["matches"]:
             value = next(v for v in menus if _match(v, c["display"]))
             if sum(_match(value, o["display"]) for o in candidates) > 1:

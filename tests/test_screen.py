@@ -235,6 +235,22 @@ class Screen(unittest.TestCase):
                 out = self.run_case()
                 self.assertEqual((out["action"], out["pick"]), (action, pick if action == "TAP" else None))
 
+    def test_food_rules_only_for_menu_goal(self):
+        self.run_case()
+        self.assertEqual(self.create.call_args.kwargs["system"], main.ai04.SYSTEM)
+        self.body["goal"] = dict(self.body["goal"], task="order_food", slots={"menu": None})
+        self.run_case()
+        self.assertEqual(self.create.call_args.kwargs["system"], main.ai04.FOOD)
+
+    def test_cart_waits_until_every_menu_is_added(self):
+        cart = dict(idx=3, text="장바구니 보기", desc=None, role="BUTTON", selected=False, enabled=True, bounds=[0, 0, 100, 50])
+        self.out.update(pick=3, confidence=.95)
+        for menu, info, action in ((["김밥", "라면"], ["1개"], "UNKNOWN"), (["김밥", "라면"], ["2개"], "TAP"),
+                                   ("김밥", ["0개"], "UNKNOWN"), (["김밥"], ["1개"], "TAP"), (["김밥", "라면"], [], "TAP")):
+            with self.subTest(menu=menu, info=info):
+                self.body.update(goal=dict(self.body["goal"], task="order_food", slots={"menu": menu}), candidates=[cart], info=info)
+                self.assertEqual(self.run_case()["action"], action)
+
     def test_same_label_picked_by_user(self):
         """같은 글자 버튼이 여럿이면 PICK_BY_USER. 그중 하나라도 금지이거나 반복 선택이면 UNKNOWN"""
         for change, history, action in [

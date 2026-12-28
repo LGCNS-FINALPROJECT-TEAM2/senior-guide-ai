@@ -3240,7 +3240,7 @@
     ],
     "missing": [],
     "clarify": null,
-    "confirm": "코레일 기차표 예매, 맞으세요? 서울 · 대구 · 11월 29일 · 15시 · 3",
+    "confirm": "코레일 기차표 예매, 맞으세요? 서울 · 대구 · 11월 29일 · 15시 · 3명",
     "out_of_scope": null,
     "notices": []
    }

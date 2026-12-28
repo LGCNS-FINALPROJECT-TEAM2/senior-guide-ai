@@ -346,10 +346,12 @@ def reason_part(item):
             "alternative": None if item["reason"] == "one_at_a_time" else alternative_for(item["request"])}
 
 
-def fmt(v):
+def fmt(v, slot=None):
     if isinstance(v, list):
-        return ", ".join(map(fmt, v))
+        return ", ".join(fmt(x, slot) for x in v)
     v = str(v)
+    if slot == "passengers" and v.isdecimal():  # 2 → 2명. 「2명」으로 온 값은 그대로 둔다
+        return f"{v}명"
     if re.fullmatch(r"\d{4}-\d{2}-\d{2}", v):  # 2026-12-30 → 12월 30일
         return f"{int(v[5:7])}월 {int(v[8:])}일"
     if re.fullmatch(r"\d{2}:\d{2}", v):  # 17:30 → 17시 30분
@@ -360,15 +362,15 @@ def fmt(v):
 def confirm_text(goal, kind, changes=()):
     if kind == "cancel":
         return SETTINGS["cancel_confirm"]
-    removed = [f"{fmt(c['before'])} 빼기" for c in changes if c["op"] == "remove"] if kind != "new" else []
+    removed = [f"{fmt(c['before'], c['slot'])} 빼기" for c in changes if c["op"] == "remove"] if kind != "new" else []
     if goal["task"] is None:
         return f"{goal['app_name'] or SETTINGS['app_names'][goal['package']].split(' · ')[0]} 열기, 맞으세요?"
     if goal["package"] is None:
         # 목록에 없는 앱: 할 일 이름 「배민 음식 주문」에서 맨 앞 앱 이름만 바꿔 쓴다
         name = next(ts[goal["task"]] for ts in SETTINGS["task_names"].values() if goal["task"] in ts).split(" ", 1)[1]
-        return f"{goal['app_name']} {name}, 맞으세요? {' · '.join([fmt(v) for v in goal['slots'].values() if v is not None] + removed)}".strip()
+        return f"{goal['app_name']} {name}, 맞으세요? {' · '.join([fmt(v, n) for n, v in goal['slots'].items() if v is not None] + removed)}".strip()
     names, _ = task_slots(goal["package"], goal["task"])
-    heard = [fmt(goal["slots"][n]) for n in names if goal["slots"].get(n) is not None]
+    heard = [fmt(goal["slots"][n], n) for n in names if goal["slots"].get(n) is not None]
     template = SETTINGS["confirm"][goal["package"]][goal["task"]]
     # 템플릿은 뺀 값과 자리가 없는 slot을 말하지 못한다
     uncovered = kind != "new" and any(c["op"] == "remove" or "{" + c["slot"] + "}" not in template for c in changes)
@@ -378,7 +380,7 @@ def confirm_text(goal, kind, changes=()):
         heard += removed
         question = f"{SETTINGS['task_names'][goal['package']][goal['task']]}, 맞으세요?"
         return f"{question} {' · '.join(heard)}" if heard else question
-    return " ".join(template.format(**{n: fmt(goal["slots"][n]) for n in names}).split())
+    return " ".join(template.format(**{n: fmt(goal["slots"][n], n) for n in names}).split())
 
 
 def options_for(about, goal, candidates, inp):
@@ -428,7 +430,9 @@ def assemble(inp, llm):
         if options:
             clarify["options"] = options
     same_goal = (inp["goal"] and goal and (app_of(inp["goal"]), inp["goal"]["task"]) == (app_of(goal), goal["task"]))
-    changes = diff_slots(inp["goal"]["slots"], goal["slots"]) if same_goal and kind != "cancel" and not oos else []
+    # 되묻는 중에는 앱 · 할 일이 바뀌어도 값 차이를 모두 적는다. 안내 중 새 일은 비운다(C2 0.7.0 초안 S5)
+    compare = same_goal or (goal and inp["phase"] == "clarifying")
+    changes = diff_slots(inp["goal"]["slots"], goal["slots"]) if compare and kind != "cancel" and not oos else []
     if status == "ready" and kind in ("add", "modify") and not changes:
         # C2 IntentOutput: ready인 덧붙이기 · 바꾸기는 changes가 1개 이상. AI가 1차, 서버가 다시 검사한다
         raise ValueError(f"kind={kind}인데 바뀐 값이 없다")

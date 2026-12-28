@@ -8,11 +8,11 @@ from jsonschema import Draft202012Validator
 from ai02 import PROMPTS
 from pick_match import _match, _plain, _time, popup_close, prepare, target
 
-PROMPT_VERSION = "ai04-v0.5"
+PROMPT_VERSION = "ai04-v0.6"
 ROOT = PROMPTS / "pick"
 SETTINGS = json.loads((ROOT / "settings.json").read_text(encoding="utf-8"))
 END = {task: ending for ending, tasks in SETTINGS["endings"].items() for task in tasks}
-SYSTEM = [{"type": "text", "text": (ROOT / "v0.4.md").read_text(encoding="utf-8"),
+SYSTEM = [{"type": "text", "text": (ROOT / "v0.5.md").read_text(encoding="utf-8"),
            "cache_control": {"type": "ephemeral"}}]
 # 메뉴가 있는 할 일에만 고르는 규칙 가운데에 넣는다(끝에 붙이면 신뢰도가 낮게 나왔다). 코레일 등 다른 할 일의 프롬프트는 그대로 둔다
 FOOD_AFTER = "- 요청하지 않은 상품을 더 담는 버튼은 고르지 않는다. 넘기는 버튼을 고른다.\n"

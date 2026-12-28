@@ -69,7 +69,7 @@ if __name__ == "__main__":
     os.chdir(ROOT)
     os.environ.update(PYTHON_DOTENV_DISABLED="1", ANTHROPIC_API_KEY="offline-test-only")
     if args.group == "unit":
-        check([("test_ai02", 17), ("test_timeout", 4),
+        check([("test_ai02", 17), ("test_ai05", 12), ("test_timeout", 4),
                ("test_pick_match", 11), ("test_screen", 20), ("test_pick_eval", 5)])
     else:
         check_http()

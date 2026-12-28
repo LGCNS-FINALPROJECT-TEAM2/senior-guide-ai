@@ -11,7 +11,7 @@ from jsonschema import Draft202012Validator
 from ai02 import STR, nullable, obj
 from pick_match import forbidden
 
-PROMPT_VERSION = "ai05-v0.1"
+PROMPT_VERSION = "ai05-v0.2"
 STEPS = ["search", "cart", "consent", "payment", "done", "other"]
 ROLES = ["BUTTON", "TEXT", "INPUT", "TAB", "IMAGE", "OTHER"]
 RISKS = ["none", "confirm", "stop"]
@@ -20,6 +20,11 @@ FORBIDDEN_KEYS = {"text", "goal", "user_id", "user", "phone", "account", "device
 CANDIDATE_KEYS = ("idx", "text", "desc", "role", "enabled", "selected", "checked", "editable", "scrollable", "bounds")
 LIMITS = {"name": 60, "purpose": 200, "label": 80, "does": 120, "why": 120}
 DYNAMIC = re.compile(r"\d")  # 시간 · 날짜 · 가격 · 수량처럼 바뀌는 글자는 틀 요소가 아니다
+# shortcut: C4 진입 버튼의 문구만 검사한다. 서버가 버튼별 정책을 넘기면 그 판정을 쓴다.
+CONFIRM_BUTTON = re.compile(
+    r"(?:(?:[\d,]+\s*원)\s*)?(?:결제|주문|예매|송금|이체|삭제)(?:\s*하기)?"
+    r"(?:\s*[,·]?\s*버튼)?"
+)
 
 INT = {"type": "integer"}
 SCHEMA = obj(
@@ -41,7 +46,8 @@ SYSTEM = """너는 어르신 폰 안내용 앱 화면 분석기다. 사진 한 �
 - 후보 bounds는 사진 픽셀 좌표로 맞춰 두었다.
 - label · name · purpose에는 틀 요소 글자만 쓴다. 이름 · 번호 · 금액 · 날짜 같은 개인 값이나 내용은 옮기지 않는다.
 - frame은 늘 같은 자리의 고정 요소만 true. 시간 · 날짜 · 가격 · 수량처럼 바뀌는 글자는 false.
-- risk: 결제 · 송금 · 인증 · 삭제를 확정하는 화면은 stop, 동의 · 확정 전 확인이 필요하면 confirm, 아니면 none.
+- risk: 직접 처리할 결제 · 송금 · 로그인 · 인증 화면이나 읽을 수 없는 보안 화면은 stop.
+- 일반 화면에서 예매 · 주문 · 결제 · 송금 진입 또는 즉시 삭제 버튼은 confirm. 로그인 · 본인인증 화면으로 들어가는 버튼만 있으면 none.
 - danger: 누르면 돈이 나가거나 되돌릴 수 없는 칸만 true.
 - 확신이 없는 칸은 unsure에 이유와 함께 넣는다. 모르면 지어내지 말고 비운다.
 - 출력은 주어진 JSON 스키마만."""
@@ -113,6 +119,13 @@ def finish(raw: str, body: dict) -> dict:
     if errors:
         raise ValueError(f"LLM output schema: {errors[0].message}")
     by_idx = {c["idx"]: c for c in body["candidates"]}
+    confirm_targets = set()
+    for candidate in by_idx.values():
+        target = by_idx.get(candidate.get("parent_idx"), candidate)
+        if (candidate.get("enabled") is not False and target.get("enabled") is not False
+                and target["role"] in ("BUTTON", "TAB")
+                and any(CONFIRM_BUTTON.fullmatch((candidate.get(key) or "").strip()) for key in ("text", "desc"))):
+            confirm_targets.update((candidate["idx"], target["idx"]))
     unsure = [{"idx": u["idx"], "why": _cut(u["why"], "why")} for u in out["unsure"]
               if u["idx"] is None or u["idx"] in by_idx]
     uncertain = {u["idx"] for u in unsure if u["idx"] is not None}
@@ -129,15 +142,15 @@ def finish(raw: str, body: dict) -> dict:
                 continue
         label = _cut(e["label"], "label")
         frame = e["frame"] and not DYNAMIC.search(label + shown)
-        danger = e["danger"] or forbidden(by_idx.get(e["idx"], {}), label)
+        danger = e["danger"] or e["idx"] in confirm_targets
         elements.append({**e, "box": box, "label": (label if frame else "항목") if e["idx"] not in uncertain else "",
                          "does": _cut(e["does"], "does") if frame and e["idx"] not in uncertain else None,
                          "danger": danger, "frame": frame and e["idx"] not in uncertain})
     s = out["screen"]
     risk = RISKS.index(s["risk"])
-    if s["step"] == "payment" or any(re.search("결제하기|송금|로그인|본인인증", e["label"]) for e in elements):
+    if s["step"] == "payment":
         risk = 2
-    elif s["step"] == "consent" or any(e["danger"] for e in elements):
+    elif s["step"] == "consent" or confirm_targets:
         risk = max(risk, 1)
     edges = []
     # shortcut: C3 exact-text selectors only. Add coordinate and region selectors after server interoperability tests.
@@ -149,6 +162,7 @@ def finish(raw: str, body: dict) -> dict:
             shown = c.get("text") or c.get("desc")
             if (not shown or not shown.strip() or any(ch in shown for ch in "{}")
                     or c["role"] not in ("BUTTON", "TAB")
+                    or forbidden(c, shown)
                     or sum((v.get("text") or v.get("desc")) == shown for v in by_idx.values()) != 1):
                 continue
             edges.append({"action": "TAP", "target": {"role": c["role"], "text": shown, "pick": "only"}})

@@ -29,11 +29,11 @@ C2 = json.loads((ROOT / "prompts/c2-0.6.4.json").read_text(encoding="utf-8"))
 VALIDATORS = {k: Draft202012Validator({"$defs": C2, **C2[k]})
               for k in ("PickInput", "PickOutput", "AnalyzeInput", "AnalyzeOutput")}
 
-VISION_MODEL = os.environ.get("AI_VISION_MODEL")
 
 # 키는 환경 변수 ANTHROPIC_API_KEY 하나로만 읽는다(홈서버 --env-file · k8s Secret 주입과 같은 코드).
 # 로컬 개발만 저장소 루트 .env를 쓰며, 이미 있는 환경 변수는 덮어쓰지 않는다
 load_dotenv(ROOT / ".env")
+VISION_MODEL = os.environ.get("AI_VISION_MODEL")
 API_KEY = os.environ.get("ANTHROPIC_API_KEY")
 if not API_KEY:
     # 키 없이 떠서 요청마다 500을 내지 않고, 컨테이너 시작에서 바로 멈춘다

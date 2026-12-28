@@ -93,9 +93,34 @@ class Finish(unittest.TestCase):
         risk = lambda **kw: ai05.finish(llm(**kw), body())["screen"]["risk"]
         self.assertEqual(risk(step="payment"), "stop")
         self.assertEqual(risk(step="consent"), "confirm")
-        self.assertEqual(risk(elements=[el(1, danger=True)]), "confirm")
+        self.assertEqual(risk(elements=[el(1, danger=True)]), "none")
         self.assertEqual(risk(step="consent", risk="stop"), "stop")
         self.assertEqual(risk(), "none")
+
+    def test_risk_uses_actionable_candidates_even_if_model_omits_them(self):
+        train = dict(el(1), goes_to_step="search")
+        for label, enabled, field, role, expected in (
+            ("결제하기", True, "text", "BUTTON", "confirm"),
+            ("25,000원 결제하기, 버튼", True, "desc", "BUTTON", "confirm"),
+            ("주문하기", True, "text", "BUTTON", "confirm"),
+            ("예매", True, "text", "BUTTON", "confirm"),
+            ("로그인", True, "text", "BUTTON", "none"),
+            ("본인인증", True, "text", "BUTTON", "none"),
+            ("다음", False, "text", "BUTTON", "none"),
+            ("품절", True, "text", "BUTTON", "none"),
+            ("결제하기", False, "text", "BUTTON", "none"),
+            ("결제하기", True, "text", "TEXT", "none"),
+        ):
+            with self.subTest(label=label, enabled=enabled, field=field, role=role):
+                request = body()
+                request["candidates"].append({"idx": 3, field: label, "enabled": enabled, "role": role})
+                for elements in ([train], [train, el(3, label)]):
+                    result = ai05.finish(llm(elements), request)
+                    self.assertEqual(result["screen"]["risk"], expected)
+                    self.assertEqual([edge["target"]["text"] for edge in result["edges"]],
+                                     [] if expected == "confirm" else ["열차 조회"])
+                    if len(elements) == 2:
+                        self.assertEqual(result["elements"][1]["danger"], expected == "confirm")
 
     def test_unsure_and_cut(self):
         out = ai05.finish(llm([el(1, "가" * 200)], unsure=[{"idx": 9, "why": "x"}, {"idx": None, "why": "y" * 300}]), body())

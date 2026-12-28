@@ -1978,7 +1978,23 @@
    "code": {
     "status": "ready",
     "goal_version": null,
-    "changes": [],
+    "changes": [
+     {
+      "slot": "arrival",
+      "op": "add",
+      "value": "부산"
+     },
+     {
+      "slot": "date",
+      "op": "add",
+      "value": "2026-11-29"
+     },
+     {
+      "slot": "time",
+      "op": "add",
+      "value": "15:00"
+     }
+    ],
     "missing": [],
     "clarify": null,
     "confirm": "코레일 기차표 예매, 맞으세요? 부산 · 11월 29일 · 15시",

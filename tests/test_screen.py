@@ -1,10 +1,15 @@
 """Local model doubles. No API calls."""
 import json
 import os
+import time
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest.mock import patch
+
+from fastapi.testclient import TestClient
 
 with patch.dict(os.environ, ANTHROPIC_API_KEY="offline"):
     import main
@@ -49,6 +54,201 @@ class Screen(unittest.TestCase):
                 self.assertEqual((out["action"], out["pick"]), (case["action"], case["pick"]))
                 self.assertIsNone(out["alt_pick"])
                 self.assertEqual((out.get("blocked") or {}).get("reason"), case.get("blocked"))
+
+    def pick_trial_request(self, client, trace_id, *texts, request_id="trial-request"):
+        body = dict(self.body, external_ai=False, candidates=[
+            text if isinstance(text, dict) else {"idx": idx, "role": "BUTTON", "text": text}
+            for idx, text in enumerate(texts)
+        ])
+        headers = {
+            "X-Trace-Id": trace_id, "X-Job-Id": "trial-job",
+            "X-Request-Id": request_id, "X-Attempt": "1", "X-Timeout-Ms": "15000",
+        }
+        return client.post("/ai/v1/pick", json=body, headers=headers)
+
+    def test_pick_trial_disabled(self):
+        with TemporaryDirectory() as directory:
+            for value in (None, ""):
+                with self.subTest(value=value), patch.dict(os.environ):
+                    if value is None:
+                        os.environ.pop("AI_PICK_TRIAL_FILE", None)
+                    else:
+                        os.environ["AI_PICK_TRIAL_FILE"] = value
+                    with TestClient(main.app) as client:
+                        self.assertIsNone(main.app.state.pick_trial_file)
+                        self.assertEqual(self.pick_trial_request(client, "disabled", "담기").status_code, 200)
+                    self.assertEqual(list(Path(directory).iterdir()), [])
+
+    def test_pick_trial_invalid_path(self):
+        with TemporaryDirectory() as directory:
+            outside = Path(directory)
+            paths = [
+                ("trial.jsonl", "outside the app directory"),
+                (str(main.ROOT / "tests" / ".." / "trial.jsonl"), "outside the app directory"),
+                (str(outside / "missing" / "trial.jsonl"), "FileNotFoundError"),
+                (str(outside), "Cannot open AI_PICK_TRIAL_FILE"),
+            ]
+            for path, message in paths:
+                with self.subTest(path=path), patch.dict(os.environ, AI_PICK_TRIAL_FILE=path):
+                    with self.assertRaisesRegex((RuntimeError, ValueError), message), TestClient(main.app):
+                        self.fail("invalid trial path started the app")
+            self.assertFalse((outside / "missing").exists())
+
+    def test_pick_trial_file(self):
+        examples = [
+            ("최소주문 12,000원", "최소주문"),
+            ("최소주문 12000원", "최소주문"),
+            ("12,000원 담기", "담기"),
+            ("배달팁 0원~3,000원", "배달팁"),
+            ("장바구니 보기", "장바구니 보기"),
+            ("최소주문 1만원", "최소주문"),
+            ("배달팁 3천원", "배달팁"),
+            ("배달팁 0~3,000원", "배달팁"),
+            ("최소주문 12,000원 이상", "최소주문"),
+            ("최소주문 1만 2천원", "최소주문"),
+            ("최소주문 1만2,000원", "최소주문"),
+            ("배달팁 0원 ~ 3천원 이상", "배달팁"),
+            ("배달팁 1만원~2만원", "배달팁"),
+            ("배달팁 3천원~4천원", "배달팁"),
+            ("배달팁 3천~4천원", "배달팁"),
+            ("배달팁 0원-3,000원", "배달팁"),
+            ("최소주문 12,000원 이하", "최소주문"),
+            ("배달팁 1만~2만원", "배달팁"),
+            ("배달팁 1만 2천원 ~ 2만원 이하", "배달팁"),
+            ("배달팁 0-3,000원", "배달팁"),
+            ("배달팁 1만원～2만원", "배달팁"),
+            ("배달팁 1만원–2만원", "배달팁"),
+            ("최소주문 1만원 이하", "최소주문"),
+            ("배달팁 무료", "배달팁"),
+            ("장바구니 2", "장바구니"),
+            ("검색 ", "검색"),
+            ("최소주문 이상", "최소주문"),
+            ("최소주문 1.200원", "최소주문"),
+            ("검색 결과 0~3,000원", "검색"),
+            ("최소주문 12,000", "최소주문"),
+            ("최소주문 1만원부터", "최소주문"),
+            ("배달팁 3천원 할인", "배달팁"),
+            ("최소주문 이하", "최소주문"),
+            ("최소주문 1만~", "최소주문"),
+            ("배달팁 ~3,000원", "배달팁"),
+            ("배달팁 3-4", "배달팁"),
+            ("검색 결과 12,000원 이하", "검색"),
+            ("최소주문 1,20원", "최소주문"),
+            ("010-1234원 담기", "담기"),
+            ("검색 결과", "검색"),
+            ("최소주문12,000원", "최소주문"),
+            ("(필수)", "필수"),
+            ("담기!", "담기"),
+            ("장바구니2", "장바구니"),
+            ("가게 검색", "가게 검색"),
+            ("가게 검색 결과", "가게 검색"),
+            ("홈 / 검색", ["검색","홈"]),
+            ("_홈_", "홈"),
+            ("９검색９", "검색"),
+            ("만원 담기", "담기"),
+        ]
+        excluded = [
+            "홈플러스",
+            "가게 이름 44,000원",
+            "5,000원",
+            "",
+            "홈플러스 1만원",
+            "가게이름 3천원",
+            "홈플러스 1만원~2만원",
+            "가게이름 0원-3,000원",
+            "검색결과",
+            "장바구니보기",
+            "우리홈",
+            "home홈",
+            "12,000원담기",
+        ]
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "trial.jsonl"
+            prior = {"trace_id": "old", "candidates": [{"idx": 7, "role": "TEXT", "phrases": ["홈"]}]}
+            path.write_text(json.dumps(prior, ensure_ascii=False) + "\n", encoding="utf-8")
+            with patch.dict(os.environ, AI_PICK_TRIAL_FILE=str(path)), TestClient(main.app) as client, \
+                    self.assertNoLogs("uvicorn.error", "WARNING"):
+                trial_file = main.app.state.pick_trial_file
+                for idx, (original, phrase) in enumerate(examples):
+                    self.assertEqual(self.pick_trial_request(client, f"screen-{idx}", original).status_code, 200)
+                self.assertEqual(self.pick_trial_request(client, "excluded", *excluded).status_code, 200)
+                serialized = path.read_text(encoding="utf-8")
+                self.assertEqual([json.loads(line) for line in serialized.splitlines()], [prior] + [
+                    {"trace_id": f"screen-{idx}", "request_id": "trial-request", "candidates": [
+                        {"idx": 0, "role": "BUTTON", "phrases": [phrase] if isinstance(phrase, str) else phrase},
+                    ]}
+                    for idx, (_, phrase) in enumerate(examples)
+                ] + [{"trace_id": "excluded", "request_id": "trial-request", "candidates": [
+                    {"idx": idx, "role": "BUTTON", "phrases": ["목록 밖"] if text else []}
+                    for idx, text in enumerate(excluded)
+                ]}])
+                for original in [text for text, phrase in examples if text != phrase] + excluded:
+                    if original:
+                        self.assertNotIn(original, serialized)
+                for amount in ("12,000", "12000", "1만원", "3천원", "3,000", "44,000", "5,000", "1.200"):
+                    self.assertNotIn(amount, serialized)
+            self.assertTrue(trial_file.closed)
+        self.create.assert_not_called()
+
+    def test_pick_trial_candidate_order_and_roles(self):
+        candidates = [
+            {"idx": 9, "role": "BUTTON", "text": "배달팁 무료", "desc": "홈 / 배달팁", "label": "홈"},
+            {"idx": 3, "role": "TEXT", "text": "홈플러스 1만원"},
+            {"idx": 5, "role": "INPUT", "text": "  ", "desc": None, "label": ""},
+            {"idx": 17, "role": "TAB", "text": "장바구니 2"},
+            {"idx": 12, "role": "IMAGE", "desc": "장바구니 보기"},
+            {"idx": 0, "role": "OTHER", "label": "검색 결과"},
+        ]
+        expected = [["배달팁", "홈"], ["목록 밖"], [], ["장바구니"], ["장바구니 보기"], ["검색"]]
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "trial.jsonl"
+            with patch.dict(os.environ, AI_PICK_TRIAL_FILE=str(path)), TestClient(main.app) as client:
+                self.assertEqual(self.pick_trial_request(client, "roles", *candidates).status_code, 200)
+                self.assertEqual(self.pick_trial_request(client, "empty").status_code, 400)
+                self.assertEqual(self.pick_trial_request(client, "invalid", {"idx": 1, "role": "UNKNOWN"}).status_code, 400)
+                self.assertEqual(path.read_text(encoding="utf-8").splitlines(), [
+                    json.dumps({"trace_id": "roles", "request_id": "trial-request", "candidates": [
+                        {"idx": candidate["idx"], "role": candidate["role"], "phrases": phrases}
+                        for candidate, phrases in zip(candidates, expected)
+                    ]}, ensure_ascii=False),
+                ])
+
+    def test_pick_trial_write_failure(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "trial.jsonl"
+            with patch.dict(os.environ, AI_PICK_TRIAL_FILE=str(path)), TestClient(main.app) as client:
+                for method in ("write", "flush"):
+                    with self.subTest(method=method), patch.object(
+                        main.app.state.pick_trial_file, method, side_effect=OSError("private 12,000원")
+                    ), self.assertLogs("uvicorn.error", "WARNING") as logs:
+                        self.assertEqual(self.pick_trial_request(client, "failure", "최소주문 12,000원").status_code, 200)
+                    self.assertEqual([r.getMessage() for r in logs.records], [
+                        "AI_PICK_TRIAL_FILE write failed (OSError)"
+                    ])
+                self.assertNotIn("12,000", path.read_text(encoding="utf-8"))
+
+    def test_pick_trial_concurrent_rows(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "trial.jsonl"
+            with patch.dict(os.environ, AI_PICK_TRIAL_FILE=str(path)), TestClient(main.app) as client:
+                with ThreadPoolExecutor(max_workers=8) as pool:
+                    responses = list(pool.map(lambda idx: self.pick_trial_request(client, "parallel", "담기", request_id=f"request-{idx}"), range(32)))
+                self.assertTrue(all(response.status_code == 200 for response in responses))
+                self.assertCountEqual([json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()], [
+                    {"trace_id": "parallel", "request_id": f"request-{idx}", "candidates": [{"idx": 0, "role": "BUTTON", "phrases": ["담기"]}]}
+                    for idx in range(32)
+                ])
+
+    def test_pick_trial_long_input(self):
+        self.assertEqual(main._PICK_TRIAL_MATCH.findall("장바구니보기" * 2000 + " 홈 / 검색"), ["홈", "검색"])
+        inputs = (
+            "1" * 10000, "1,000" * 2000, "1," * 5000, "1" + " " * 10000, " " * 10000,
+            "1만 2천 ~ " * 1300, "1천–" * 3500, "1만" + " " * 10000 + "2천-",
+        )
+        for text in inputs:
+            start = time.perf_counter()
+            self.assertIsNone(main._PICK_TRIAL_MATCH.search(text))
+            self.assertLess(time.perf_counter() - start, 1)
 
     def test_external_off(self):
         self.body["external_ai"] = False

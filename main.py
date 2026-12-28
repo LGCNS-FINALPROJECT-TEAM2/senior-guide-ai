@@ -1,7 +1,9 @@
 import json
 import logging
 from collections import Counter
+from contextlib import asynccontextmanager
 import os
+import re
 import threading
 import time
 from datetime import date
@@ -11,7 +13,7 @@ from typing import Annotated, Literal
 import anthropic
 import httpx2
 from dotenv import load_dotenv
-from fastapi import FastAPI, Header
+from fastapi import FastAPI, Header, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 from jsonschema import Draft202012Validator, ValidationError
@@ -49,8 +51,38 @@ DEBUG_DELAY_MS = int(os.environ.get("AI_DEBUG_DELAY_MS", "0"))
 # 동기 엔드포인트는 스레드에서 돌아 전역 카운터 대신 세마포어로 센다
 SLOTS = threading.BoundedSemaphore(MAX_CONCURRENCY)
 
-app = FastAPI(title="Dotori AI")
 log = logging.getLogger("uvicorn.error")
+PICK_TRIAL_LOCK = threading.Lock()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    configured = os.environ.get("AI_PICK_TRIAL_FILE", "").strip()
+    app.state.pick_trial_file = None
+    if not configured:
+        yield
+        return
+
+    try:
+        path = Path(configured).resolve()
+        if path.is_relative_to(ROOT):
+            raise ValueError("AI_PICK_TRIAL_FILE must resolve outside the app directory")
+        trial_file = path.open("a", encoding="utf-8")
+    except (OSError, RuntimeError) as exc:
+        raise RuntimeError(f"Cannot open AI_PICK_TRIAL_FILE ({type(exc).__name__})") from None
+
+    app.state.pick_trial_file = trial_file
+    try:
+        yield
+    finally:
+        app.state.pick_trial_file = None
+        try:
+            trial_file.close()
+        except OSError as exc:
+            log.warning("AI_PICK_TRIAL_FILE close failed (%s)", type(exc).__name__)
+
+
+app = FastAPI(title="Dotori AI", lifespan=lifespan)
 
 
 class C2Headers(BaseModel):
@@ -254,7 +286,19 @@ def answer(body: IntentInput, headers: C2Headers) -> Response:
     return JSONResponse(out)
 
 
-def pick_request(body, headers):
+PICK_TRIAL_PHRASES = frozenset({
+    "뒤로가기", "검색", "장바구니", "가게 검색", "전체",
+    "최소주문", "알뜰배달", "배달팁", "홈", "닫기",
+    "담기", "수량", "필수", "장바구니 보기", "옵션 변경",
+    "주문하기",
+})
+
+# Unicode word characters other than decimal digits and underscores block a match.
+_PICK_TRIAL_ALTERNATIVES = "|".join(map(re.escape, sorted(PICK_TRIAL_PHRASES, key=len, reverse=True)))
+_PICK_TRIAL_MATCH = re.compile(rf"(?<![^\W\d_])(?:{_PICK_TRIAL_ALTERNATIVES})(?![^\W\d_])")
+
+
+def pick_request(body, headers, *, trial_file=None):
     start = time.perf_counter()
     try:
         VALIDATORS["PickInput"].validate(body)
@@ -263,6 +307,24 @@ def pick_request(body, headers):
             return bad_request()
     except (ValidationError, ValueError):
         return bad_request()
+
+    if trial_file is not None:
+        recorded_candidates = []
+        for candidate in candidates:
+            texts = [candidate.get(field) for field in ("text", "desc", "label")]
+            texts = [text for text in texts if isinstance(text, str) and text.strip()]
+            phrases = sorted({phrase for text in texts for phrase in _PICK_TRIAL_MATCH.findall(text)})
+            # PickInput validates role against the C2 Candidate enum before recording.
+            recorded_candidates.append({
+                "idx": candidate["idx"], "role": candidate["role"],
+                "phrases": phrases or (["목록 밖"] if texts else []),
+            })
+        try:
+            with PICK_TRIAL_LOCK:
+                trial_file.write(json.dumps({"trace_id": headers.x_trace_id, "request_id": headers.x_request_id, "candidates": recorded_candidates}, ensure_ascii=False) + "\n")
+                trial_file.flush()
+        except (OSError, ValueError) as exc:
+            log.warning("AI_PICK_TRIAL_FILE write failed (%s)", type(exc).__name__)
 
     def run():
         model = ai02.MODEL
@@ -314,5 +376,5 @@ def pick_request(body, headers):
 
 
 @app.post("/ai/v1/pick")
-def pick(body: dict, headers: Annotated[C2Headers, Header()]) -> Response:
-    return pick_request(body, headers)
+def pick(body: dict, headers: Annotated[C2Headers, Header()], request: Request) -> Response:
+    return pick_request(body, headers, trial_file=getattr(request.app.state, "pick_trial_file", None))

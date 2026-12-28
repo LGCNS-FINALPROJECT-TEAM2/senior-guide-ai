@@ -329,6 +329,37 @@ class ContractRuleTest(unittest.TestCase):
         self.assertEqual(out["changes"], [{"slot": "arrival", "op": "set", "value": "부산", "before": "대전"}])
         self.assertNotIn("역", out["confirm"])
 
+    def test_changes_while_clarifying(self):
+        """앞의 두 건은 백엔드 PR #41의 contracts/examples/v070-ai ok10 · ok11과 같다. ok10의 changes가 비면 bad13이다"""
+        korail, baemin = "com.korail.talk", "com.sampleapp"
+        ask_app = {"phase": "clarifying", "asked": "package", "step": None,
+                   "goal": {"package": None, "version": None, "task": "book_ticket", "slots": {"arrival": "대전"}}}
+        ask_task = {**ask_app, "asked": "task", "goal": {**ask_app["goal"], "package": korail, "task": None}}
+        guiding = {**ask_app, "phase": "guiding", "asked": None, "step": "search", "goal": {**ask_app["goal"], "package": korail}}
+        removed = {"slot": "arrival", "op": "remove", "before": "대전"}
+        menu = {"slot": "menu", "op": "add", "value": "짜장면"}
+
+        def turn(inp, text, package, task, slots, kind="new"):
+            goal = {"package": package, "app_name": None, "task": task, "slots": [{"name": k, "value": v} for k, v in slots.items()]}
+            inp = {**inp, "text": text, "today": "2026-12-03"}
+            return ai02.respond(inp, ai02.finish(json.dumps({**BASE, "kind": kind, "goal": goal}, ensure_ascii=False), inp), META)
+
+        for name, args, status, changes in (
+            ("ok10 앱을 답하며 값을 바꿈", (ask_app, "코레일톡으로 부산", korail, "book_ticket", {"arrival": "부산"}), "ready",
+             [{"slot": "arrival", "op": "set", "value": "부산", "before": "대전"}]),
+            ("ok11 다른 앱의 일로 바꿈", (ask_task, "아니 배민에서 짜장면 시켜 줘", baemin, "order_food", {"menu": "짜장면"}), "ready",
+             [removed, menu]),
+            ("앱만 답함", (ask_app, "코레일톡", korail, "book_ticket", {"arrival": "대전"}), "ready", []),
+            ("앱이 바뀌고 할 일을 다시 물음", (ask_task, "아니 카톡으로 아들한테", "com.kakao.talk", None, {"recipient": "아들"}), "clarify",
+             [removed, {"slot": "recipient", "op": "add", "value": "아들"}]),
+            ("안내 중 완전히 새 일", (guiding, "배민에서 짜장면 시켜 줘", baemin, "order_food", {"menu": "짜장면"}), "ready", []),
+        ):
+            with self.subTest(name):
+                out = turn(*args)
+                self.assertEqual((out["status"], out["changes"]), (status, changes))
+        with self.assertRaises(ValueError):  # 안내 중 바꾸기인데 앱이 바뀐 답은 지금처럼 거절한다
+            turn(guiding, "배민에서 짜장면으로 바꿔 줘", baemin, "order_food", {"menu": "짜장면"}, kind="modify")
+
 
 class RespondTest(unittest.TestCase):
     def test_merges_llm_reason_into_code_fields(self):

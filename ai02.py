@@ -147,6 +147,16 @@ def drop_unknown_slots(out, fixes):
         del goal["slots"][n]
 
 
+def plain_stations(out, fixes):
+    """역 이름 끝의 「역」을 뗀다(서울역 → 서울). 커넥톰은 글자가 같은 버튼을 찾는데 코레일톡 버튼에는 「역」이 없다"""
+    slots = (out["goal"] or {}).get("slots") or {}
+    for n in ("departure", "arrival"):
+        v = slots.get(n)
+        if isinstance(v, str) and len(v.strip()) > 2 and v.strip().endswith("역"):
+            slots[n] = v.strip()[:-1].strip()
+            fixes.append("station_suffix_dropped")
+
+
 def apps_for(task, inp):
     """그 일을 할 수 있는 앱. 깔린 앱 정보가 있으면 그 안에서만 찾는다(SFR-055). null · 없음 = 정보 없음이라 거르지 않는다(C2 installed_apps)"""
     installed = inp.get("installed_apps")
@@ -243,6 +253,7 @@ def finish(raw, inp):
     keep_asked_task(out, inp, fixes)
     fill_only_app(out, inp, fixes)
     drop_unknown_slots(out, fixes)
+    plain_stations(out, fixes)
     check_llm(out, inp)
     out["fixes"] = fixes
     return out
@@ -417,7 +428,9 @@ def assemble(inp, llm):
         if options:
             clarify["options"] = options
     same_goal = (inp["goal"] and goal and (app_of(inp["goal"]), inp["goal"]["task"]) == (app_of(goal), goal["task"]))
-    changes = diff_slots(inp["goal"]["slots"], goal["slots"]) if same_goal and kind != "cancel" and not oos else []
+    # 되묻는 중에는 앱 · 할 일이 바뀌어도 값 차이를 모두 적는다. 안내 중 새 일은 비운다(C2 0.7.0 초안 S5)
+    compare = same_goal or (goal and inp["phase"] == "clarifying")
+    changes = diff_slots(inp["goal"]["slots"], goal["slots"]) if compare and kind != "cancel" and not oos else []
     if status == "ready" and kind in ("add", "modify") and not changes:
         # C2 IntentOutput: ready인 덧붙이기 · 바꾸기는 changes가 1개 이상. AI가 1차, 서버가 다시 검사한다
         raise ValueError(f"kind={kind}인데 바뀐 값이 없다")

@@ -132,7 +132,7 @@ class PickMatch(unittest.TestCase):
     def test_no_app_names(self):
         root = pathlib.Path(__file__).resolve().parent.parent
         banned = ("코레일", "배민", "배달의민족", "요기요", "쿠팡", "korail", "baemin", "yogiyo", "coupang")
-        for rel in ("prompts/pick/v0.3.md", "prompts/pick/settings.json", "pick_match.py"):
+        for rel in ("prompts/pick/v0.4.md", "prompts/pick/settings.json", "pick_match.py"):
             text = (root / rel).read_text(encoding="utf-8").lower()
             for word in banned:
                 self.assertNotIn(word, text, f"{rel}에 앱 이름 {word}")

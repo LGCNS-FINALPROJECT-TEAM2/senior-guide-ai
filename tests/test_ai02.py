@@ -8,6 +8,8 @@ from jsonschema import ValidationError
 import ai02
 
 SCENARIOS = json.loads(Path(__file__).with_name("AI-02_시나리오_v0.6.json").read_text(encoding="utf-8"))
+# 검증 문항: 이 문항을 보고 프롬프트를 고치지 않는다
+VALIDATION = json.loads(Path(__file__).with_name("AI-02_검증문항_v0.1.json").read_text(encoding="utf-8"))
 INPUTS = {p: next(s["input"] for s in SCENARIOS if s["input"]["phase"] == p) for p in ("idle", "clarifying", "guiding")}
 C2_KEYS = {"kind", "status", "goal", "changes", "unresolved", "missing", "clarify", "confirm", "out_of_scope", "notices", "meta"}
 META = {"latency_ms": 0, "input_tokens": 0, "output_tokens": 0}
@@ -38,7 +40,9 @@ class ScenarioTest(unittest.TestCase):
     def test_expected_llm_output_assembles_to_expected_code(self):
         scored = [s for s in SCENARIOS if s["scored"]]
         self.assertEqual(len(scored), 70)
-        for sc in scored:
+        self.assertEqual(len({v["input"]["text"] for v in VALIDATION} - {s["input"]["text"] for s in SCENARIOS}), 100)
+        self.assertEqual(sum(v["senior"] is not None for v in VALIDATION), 30)
+        for sc in scored + VALIDATION:
             with self.subTest(sc["id"]):
                 inp, e = sc["input"], sc["expected"]["code"]
                 llm = ai02.finish(to_wire(sc["expected"]["llm"]), inp)

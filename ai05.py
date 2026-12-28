@@ -21,10 +21,7 @@ CANDIDATE_KEYS = ("idx", "text", "desc", "role", "enabled", "selected", "checked
 LIMITS = {"name": 60, "purpose": 200, "label": 80, "does": 120, "why": 120}
 DYNAMIC = re.compile(r"\d")  # 시간 · 날짜 · 가격 · 수량처럼 바뀌는 글자는 틀 요소가 아니다
 # shortcut: C4 진입 버튼의 문구만 검사한다. 서버가 버튼별 정책을 넘기면 그 판정을 쓴다.
-CONFIRM_BUTTON = re.compile(
-    r"(?:(?:[\d,]+\s*원)\s*)?(?:결제|주문|예매|송금|이체|삭제)(?:\s*하기)?"
-    r"(?:\s*[,·]?\s*버튼)?"
-)
+CONFIRM_BUTTON = re.compile(r"예매|결제|구매|송금|이체|주문하기|^주문$|삭제")
 
 INT = {"type": "integer"}
 SCHEMA = obj(
@@ -124,7 +121,8 @@ def finish(raw: str, body: dict) -> dict:
         target = by_idx.get(candidate.get("parent_idx"), candidate)
         if (candidate.get("enabled") is not False and target.get("enabled") is not False
                 and target["role"] in ("BUTTON", "TAB")
-                and any(CONFIRM_BUTTON.fullmatch((candidate.get(key) or "").strip()) for key in ("text", "desc"))):
+                and any(CONFIRM_BUTTON.search(re.sub(r"\s", "", candidate.get(key) or ""))
+                        for key in ("text", "desc"))):
             confirm_targets.update((candidate["idx"], target["idx"]))
     unsure = [{"idx": u["idx"], "why": _cut(u["why"], "why")} for u in out["unsure"]
               if u["idx"] is None or u["idx"] in by_idx]
@@ -150,7 +148,7 @@ def finish(raw: str, body: dict) -> dict:
     risk = RISKS.index(s["risk"])
     if s["step"] == "payment":
         risk = 2
-    elif s["step"] == "consent" or confirm_targets:
+    elif s["step"] == "consent" or confirm_targets or any(e["danger"] for e in elements):
         risk = max(risk, 1)
     edges = []
     # shortcut: C3 exact-text selectors only. Add coordinate and region selectors after server interoperability tests.

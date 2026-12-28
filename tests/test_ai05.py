@@ -93,7 +93,8 @@ class Finish(unittest.TestCase):
         risk = lambda **kw: ai05.finish(llm(**kw), body())["screen"]["risk"]
         self.assertEqual(risk(step="payment"), "stop")
         self.assertEqual(risk(step="consent"), "confirm")
-        self.assertEqual(risk(elements=[el(1, danger=True)]), "none")
+        self.assertEqual(risk(elements=[el(1, danger=True)]), "confirm")
+        self.assertEqual(risk(elements=[el(None, "예매", [10, 10, 50, 50], danger=True)]), "confirm")
         self.assertEqual(risk(step="consent", risk="stop"), "stop")
         self.assertEqual(risk(), "none")
 
@@ -104,6 +105,10 @@ class Finish(unittest.TestCase):
             ("25,000원 결제하기, 버튼", True, "desc", "BUTTON", "confirm"),
             ("주문하기", True, "text", "BUTTON", "confirm"),
             ("예매", True, "text", "BUTTON", "confirm"),
+            ("알뜰배달 주문하기", True, "text", "BUTTON", "confirm"),
+            ("카드 결제하기", True, "desc", "BUTTON", "confirm"),
+            ("바로 예매", True, "text", "BUTTON", "confirm"),
+            ("주문 조회", True, "text", "BUTTON", "none"),
             ("로그인", True, "text", "BUTTON", "none"),
             ("본인인증", True, "text", "BUTTON", "none"),
             ("다음", False, "text", "BUTTON", "none"),

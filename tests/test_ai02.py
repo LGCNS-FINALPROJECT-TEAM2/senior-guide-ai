@@ -385,6 +385,32 @@ class ContractRuleTest(unittest.TestCase):
         with self.assertRaises(ValueError):  # 안내 중 바꾸기인데 앱이 바뀐 답은 지금처럼 거절한다
             turn(guiding, "배민에서 짜장면으로 바꿔 줘", baemin, "order_food", {"menu": "짜장면"}, kind="modify")
 
+    def test_remove_counts_same_quantity(self):
+        """수량이 같은 메뉴를 하나 빼도 menu · quantity remove가 모두 나온다. 서버 GoalChanges가 개수까지 비교한다(4.5.2.1 D-3)"""
+        def turn(before, after, kind="modify"):
+            inp = {**INPUTS["guiding"], "text": "콜라 빼 줘", "step": "cart",
+                   "goal": {"package": "com.sampleapp", "version": None, "task": "order_food", "slots": before}}
+            llm = {**BASE, "kind": kind, "goal": {"package": "com.sampleapp", "task": "order_food", "slots": after}}
+            out = ai02.respond(inp, ai02.finish(to_wire(llm), inp), META)
+            return out["changes"], out["confirm"]
+
+        def gone(slot, value):
+            return {"slot": slot, "op": "remove", "before": value}
+
+        two = {"menu": ["치킨", "콜라"], "quantity": [1, 1]}
+        for name, before, after, changes, confirm in (
+            ("값 하나", two, {"menu": "치킨", "quantity": 1}, [gone("menu", "콜라"), gone("quantity", 1)], "치킨 · 1 · 콜라 빼기"),
+            ("하나짜리 목록", two, {"menu": ["치킨"], "quantity": [1]}, [gone("menu", "콜라"), gone("quantity", 1)], "치킨 · 1 · 콜라 빼기"),
+            ("수량이 다름", {**two, "quantity": [1, 2]}, {"menu": "치킨", "quantity": 1},
+             [gone("menu", "콜라"), gone("quantity", 2)], "치킨 · 1 · 콜라 빼기"),
+            ("셋 중 둘", {"menu": ["치킨", "콜라", "피자"], "quantity": [1, 1, 1]}, {"menu": "피자", "quantity": 1},
+             [gone("menu", "치킨"), gone("menu", "콜라"), gone("quantity", 1), gone("quantity", 1)], "피자 · 1 · 치킨 빼기 · 콜라 빼기"),
+            ("수량만 줄임", {**two, "quantity": [2, 2]}, {**two, "quantity": [2, 1]},
+             [{"slot": "quantity", "op": "add", "value": 1}, gone("quantity", 2)], "치킨, 콜라 · 2, 1"),
+        ):
+            with self.subTest(name):
+                self.assertEqual(turn(before, after), (changes, f"배민 음식 주문, 맞으세요? {confirm}"))
+
 
 class RespondTest(unittest.TestCase):
     def test_merges_llm_reason_into_code_fields(self):

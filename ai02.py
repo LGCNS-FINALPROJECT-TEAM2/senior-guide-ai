@@ -307,6 +307,12 @@ def paired_adds(sa, sb):
     return out
 
 
+def minus(xs, ys):
+    """xs에서 ys에 있는 값을 개수만큼 뺀 나머지. [1, 1]에서 [1]을 빼면 [1]"""
+    left = [norm(y) for y in ys]
+    return [x for x in xs if norm(x) not in left or left.remove(norm(x))]
+
+
 def diff_slots(sa, sb):
     """명세 규칙 14: 입력 slots와 출력 slots의 차이"""
     out = paired_adds(sa, sb)
@@ -318,8 +324,8 @@ def diff_slots(sa, sb):
             continue
         if isinstance(x, list) or isinstance(y, list):
             lx, ly = as_list(x), as_list(y)
-            out += [{"slot": k, "op": "add", "value": v} for v in ly if not any(same(v, w) for w in lx)]
-            out += [{"slot": k, "op": "remove", "before": v} for v in lx if not any(same(v, w) for w in ly)]
+            out += [{"slot": k, "op": "add", "value": v} for v in minus(ly, lx)]
+            out += [{"slot": k, "op": "remove", "before": v} for v in minus(lx, ly)]
         elif x is None:
             out.append({"slot": k, "op": "add", "value": y})
         elif y is None:
@@ -360,6 +366,9 @@ def fmt(v, slot=None):
 
 
 def confirm_text(goal, kind, changes=()):
+    # 메뉴와 함께 빠졌거나 남은 수량을 말하면 「1 빼기」는 따로 말하지 않는다
+    if goal and (goal["slots"].get("quantity") is not None or any((c["slot"], c["op"]) == ("menu", "remove") for c in changes)):
+        changes = [c for c in changes if (c["slot"], c["op"]) != ("quantity", "remove")]
     if kind == "cancel":
         return SETTINGS["cancel_confirm"]
 

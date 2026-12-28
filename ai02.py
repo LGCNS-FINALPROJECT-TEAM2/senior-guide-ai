@@ -428,7 +428,9 @@ def assemble(inp, llm):
         if options:
             clarify["options"] = options
     same_goal = (inp["goal"] and goal and (app_of(inp["goal"]), inp["goal"]["task"]) == (app_of(goal), goal["task"]))
-    changes = diff_slots(inp["goal"]["slots"], goal["slots"]) if same_goal and kind != "cancel" and not oos else []
+    # 되묻는 중에는 앱 · 할 일이 바뀌어도 값 차이를 모두 적는다. 안내 중 새 일은 비운다(C2 0.7.0 초안 S5)
+    compare = same_goal or (goal and inp["phase"] == "clarifying")
+    changes = diff_slots(inp["goal"]["slots"], goal["slots"]) if compare and kind != "cancel" and not oos else []
     if status == "ready" and kind in ("add", "modify") and not changes:
         # C2 IntentOutput: ready인 덧붙이기 · 바꾸기는 changes가 1개 이상. AI가 1차, 서버가 다시 검사한다
         raise ValueError(f"kind={kind}인데 바뀐 값이 없다")

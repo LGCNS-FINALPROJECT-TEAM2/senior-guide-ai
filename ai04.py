@@ -105,6 +105,10 @@ def finish(raw, candidates, body):
             raise ValueError("pick")
         if c["forbidden"] or c["repeated"] or not c["display"]:
             return unknown()
+        # 이미 목표와 같은 역이 든 칸은 강조하지 않는다. shortcut: 「출발역 서울 선택됨」 모양만 거른다. 칸의 현재 값이 후보에 따로 오면 그 값으로 바꾼다
+        m = re.fullmatch(r"(출발|도착)역?\s+(.+?)\s*선택됨", c["display"])
+        if m and _match(body["goal"]["slots"].get({"출발": "departure", "도착": "arrival"}[m[1]]), m[2]):
+            return unknown()
         if (re.search(r"\d{1,2}:\d{2}.*\d{1,2}:\d{2}", c["display"])
                 or re.search(r"일반실|특실|자유석|좌석 선택", c["display"])):
             return dict(unknown(), action="PICK_BY_USER", say=say("PICK_BY_USER"))
@@ -119,10 +123,19 @@ def finish(raw, candidates, body):
         # 여럿이면 PICK_BY_USER(12/19 통합안 2절 ①, 설계 v0.1 6절 규칙 6). 0.9 미만이면 아래 신뢰도 검사에서 UNKNOWN(결정 1)
         menu = body["goal"]["slots"].get("menu")
         menus = menu if isinstance(menu, list) else [menu]
-        # 말한 메뉴를 다 담기 전에는 장바구니로 보내지 않는다. shortcut: 화면 글자가 「N개」뿐일 때만 센다. 담은 개수가 따로 오면 그 값으로 바꾼다
-        counts = [int(m[1]) for t in body.get("info") or [] if (m := re.fullmatch(r"(\d+)개", t.strip()))]
-        if menu and "장바구니 보기" in c["display"] and counts and max(counts) < len(menus):
-            return unknown(confidence)
+        if menu and "장바구니 보기" in c["display"]:
+            # 버튼과 자식의 개수가 우선이다. shortcut: 연결 정보가 없으면 「N개」만 적힌 화면 글자를 쓴다.
+            cart = target(c)
+            counts = [int(m[1]) for item in candidates if target(item) == cart
+                      for text in (item.get("text"), item.get("desc"))
+                      if (m := re.fullmatch(r"(?:장바구니 보기\s*)?(\d+)\s*개", (text or "").strip()))]
+            if not counts:
+                labels = list(body.get("info") or [])
+                labels.extend(text for item in candidates if item.get("parent_idx") is None
+                              for text in (item.get("text"), item.get("desc")) if text)
+                counts = [int(m[1]) for text in labels if (m := re.fullmatch(r"(\d+)\s*개", text.strip()))]
+            if counts and max(counts) < len(menus):
+                return unknown(confidence)
         if "menu" in c["matches"]:
             value = next(v for v in menus if _match(v, c["display"]))
             if sum(_match(value, o["display"]) for o in candidates) > 1:

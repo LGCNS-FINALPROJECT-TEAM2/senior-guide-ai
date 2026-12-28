@@ -168,11 +168,11 @@ class ClarifyTest(unittest.TestCase):
             (korail, "modify", {"arrival": "부산", "date": "2026-12-30"}, {"arrival": "대구", "date": "2026-12-31"},
              "코레일 기차표 예매, 맞으세요? 대구 · 12월 31일"),
             (korail, "modify", ticket, {**ticket, "arrival": "대구", "date": "2026-12-31", "passengers": 3},
-             "코레일 기차표 예매, 맞으세요? 서울 · 대구 · 12월 31일 · 9시 · 3"),
+             "코레일 기차표 예매, 맞으세요? 서울 · 대구 · 12월 31일 · 9시 · 3명"),
             (baemin, "add", food, {**food, "menu": ["짜장면", "콜라"], "quantity": [1, 2]},
              "배민 음식 주문, 맞으세요? 짜장면, 콜라 · 왕손 · 1, 2"),
             (korail, "modify", ticket, {**ticket, "date": None},
-             "코레일 기차표 예매, 맞으세요? 서울 · 부산 · 9시 · 2 · 12월 30일 빼기"),
+             "코레일 기차표 예매, 맞으세요? 서울 · 부산 · 9시 · 2명 · 12월 30일 빼기"),
             (kakao, "modify", {"recipient": ["손녀", "아들"]}, {"recipient": "손녀"},
              "카카오톡 사진 보내기, 맞으세요? 손녀 · 아들 빼기"),
         ):
@@ -181,6 +181,19 @@ class ClarifyTest(unittest.TestCase):
                 llm = {**BASE, "kind": kind, "goal": {**goal, "slots": after}}
                 code = ai02.assemble({**INPUTS["guiding"], "goal": {**goal, "slots": before}}, llm)
                 self.assertEqual(code["confirm"], want)
+
+    def test_confirm_passengers_unit(self):
+        goal = {"package": "com.korail.talk", "app_name": None, "task": "book_ticket"}
+        unlisted = {"package": None, "app_name": "버스앱", "task": "book_ticket"}
+        removed = [{"slot": "passengers", "op": "remove", "before": 2}]
+        for g, kind, slots, changes, want in (
+            (goal, "new", {"time": "15:00", "passengers": 2}, (), "코레일 기차표 예매, 맞으세요? 15시 · 2명"),
+            (goal, "new", {"time": "15:00", "passengers": "2명"}, (), "코레일 기차표 예매, 맞으세요? 15시 · 2명"),
+            (goal, "modify", {"time": "15:00"}, removed, "코레일 기차표 예매, 맞으세요? 15시 · 2명 빼기"),
+            (unlisted, "new", {"time": "15:00", "passengers": 2}, (), "버스앱 기차표 예매, 맞으세요? 15시 · 2명"),
+        ):
+            with self.subTest(want=want, slots=slots):
+                self.assertEqual(ai02.confirm_text({**g, "slots": slots}, kind, changes), want)
 
     def test_asks_app_when_package_is_null(self):
         llm = finish({**BASE, "goal": {"package": None, "task": "cancel_order", "slots": [

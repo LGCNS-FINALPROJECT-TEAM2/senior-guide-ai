@@ -371,7 +371,13 @@ def confirm_text(goal, kind, changes=()):
         changes = [c for c in changes if (c["slot"], c["op"]) != ("quantity", "remove")]
     if kind == "cancel":
         return SETTINGS["cancel_confirm"]
-    removed = [f"{fmt(c['before'], c['slot'])} 빼기" for c in changes if c["op"] == "remove"] if kind != "new" else []
+
+    def say(v, slot):
+        # shortcut: 「12시 전」 「12시 정각」도 「12시 이후」로 나온다. slots.time에 이후 · 전 · 정각을 나눠 담으면 바꾼다
+        after = slot == "time" and (goal["package"], goal["task"]) == ("com.korail.talk", "book_ticket")
+        return fmt(v, slot) + (" 이후" if after else "")
+
+    removed = [f"{say(c['before'], c['slot'])} 빼기" for c in changes if c["op"] == "remove"] if kind != "new" else []
     if goal["task"] is None:
         return f"{goal['app_name'] or SETTINGS['app_names'][goal['package']].split(' · ')[0]} 열기, 맞으세요?"
     if goal["package"] is None:
@@ -379,7 +385,7 @@ def confirm_text(goal, kind, changes=()):
         name = next(ts[goal["task"]] for ts in SETTINGS["task_names"].values() if goal["task"] in ts).split(" ", 1)[1]
         return f"{goal['app_name']} {name}, 맞으세요? {' · '.join([fmt(v, n) for n, v in goal['slots'].items() if v is not None] + removed)}".strip()
     names, _ = task_slots(goal["package"], goal["task"])
-    heard = [fmt(goal["slots"][n], n) for n in names if goal["slots"].get(n) is not None]
+    heard = [say(goal["slots"][n], n) for n in names if goal["slots"].get(n) is not None]
     template = SETTINGS["confirm"][goal["package"]][goal["task"]]
     # 템플릿은 뺀 값과 자리가 없는 slot을 말하지 못한다
     uncovered = kind != "new" and any(c["op"] == "remove" or "{" + c["slot"] + "}" not in template for c in changes)
@@ -389,7 +395,7 @@ def confirm_text(goal, kind, changes=()):
         heard += removed
         question = f"{SETTINGS['task_names'][goal['package']][goal['task']]}, 맞으세요?"
         return f"{question} {' · '.join(heard)}" if heard else question
-    return " ".join(template.format(**{n: fmt(goal["slots"][n], n) for n in names}).split())
+    return " ".join(template.format(**{n: say(goal["slots"][n], n) for n in names}).split())
 
 
 def options_for(about, goal, candidates, inp):

@@ -12,7 +12,7 @@
      ]
     }
    },
-   "step": "search",
+   "step": "other",
    "candidates": [
     {
      "idx": 52,
@@ -107,7 +107,7 @@
      ]
     }
    },
-   "step": "search",
+   "step": "other",
    "candidates": [
     {
      "idx": 14,
@@ -150,7 +150,7 @@
      ]
     }
    },
-   "step": "search",
+   "step": "other",
    "candidates": [
     {
      "idx": 93,
@@ -227,7 +227,7 @@
      ]
     }
    },
-   "step": "search",
+   "step": "other",
    "candidates": [
     {
      "idx": 111,
@@ -244,6 +244,23 @@
       260,
       1038,
       395
+     ]
+    },
+    {
+     "idx": 200,
+     "text": "닫기",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "bounds": [
+      900,
+      2039,
+      1035,
+      2174
      ]
     },
     {
@@ -321,8 +338,8 @@
    "history": [],
    "external_ai": true
   },
-  "action": "TAP",
-  "pick": 111,
+  "action": "PICK_BY_USER",
+  "pick": null,
   "case": "B"
  },
  {
@@ -338,7 +355,7 @@
      ]
     }
    },
-   "step": "search",
+   "step": "other",
    "candidates": [
     {
      "idx": 109,
@@ -449,7 +466,7 @@
      ]
     }
    },
-   "step": "search",
+   "step": "other",
    "candidates": [
     {
      "idx": 25,
@@ -509,7 +526,7 @@
      ]
     }
    },
-   "step": "search",
+   "step": "other",
    "candidates": [
     {
      "idx": 53,
@@ -569,7 +586,7 @@
      ]
     }
    },
-   "step": "search",
+   "step": "other",
    "candidates": [
     {
      "idx": 97,
@@ -648,7 +665,7 @@
      ]
     }
    },
-   "step": "search",
+   "step": "other",
    "candidates": [
     {
      "idx": 94,
@@ -725,7 +742,7 @@
      ]
     }
    },
-   "step": "cart",
+   "step": "other",
    "candidates": [
     {
      "idx": 49,
@@ -788,7 +805,7 @@
      ]
     }
    },
-   "step": "search",
+   "step": "other",
    "candidates": [
     {
      "idx": 25,
@@ -849,7 +866,7 @@
      ]
     }
    },
-   "step": "search",
+   "step": "other",
    "candidates": [
     {
      "idx": 99,
@@ -946,7 +963,7 @@
      ]
     }
    },
-   "step": "search",
+   "step": "other",
    "candidates": [
     {
      "idx": 93,
@@ -1024,7 +1041,7 @@
      ]
     }
    },
-   "step": "cart",
+   "step": "other",
    "candidates": [
     {
      "idx": 9,

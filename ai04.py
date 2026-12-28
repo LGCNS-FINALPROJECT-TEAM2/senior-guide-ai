@@ -6,13 +6,13 @@ import re
 from jsonschema import Draft202012Validator
 
 from ai02 import PROMPTS
-from pick_match import _match, _plain, _time, prepare
+from pick_match import _match, _plain, _time, popup_close, prepare, target
 
-PROMPT_VERSION = "ai04-v0.2"
+PROMPT_VERSION = "ai04-v0.4"
 ROOT = PROMPTS / "pick"
 SETTINGS = json.loads((ROOT / "settings.json").read_text(encoding="utf-8"))
 END = {task: ending for ending, tasks in SETTINGS["endings"].items() for task in tasks}
-SYSTEM = [{"type": "text", "text": (ROOT / "v0.2.md").read_text(encoding="utf-8"),
+SYSTEM = [{"type": "text", "text": (ROOT / "v0.4.md").read_text(encoding="utf-8"),
            "cache_control": {"type": "ephemeral"}}]
 SCHEMA = json.loads((ROOT / "output.json").read_text(encoding="utf-8"))
 VALIDATOR = Draft202012Validator(SCHEMA)
@@ -122,9 +122,21 @@ def finish(raw, candidates, body):
         elif (not (c["popup"] or FUNCTION.search(c["display"])) and any("menu" in o["matches"] for o in candidates)
               or any(isinstance(v, str) and _plain(v) and _plain(v) in _plain(c["display"]) for v in menus)):
             return dict(unknown(), action="PICK_BY_USER", say=say("PICK_BY_USER"))
-        if sum(other["display"] == c["display"] for other in candidates) > 1:
-            return unknown()
-    if action == "PICK_BY_USER" and len(candidates) > 1 and len({c["display"] for c in candidates}) == 1:
+        # 같은 이름 닫기가 여럿이면 폰이 덮는 창 안이라고 알려 준 하나로 정한다. 모델이 창 밖 닫기를 골라도 그 칸으로 바꾼다
+        # shortcut: 옵션 창 · 결제 · 로그인은 모델이 답한 screen_type으로만 거른다. 창 종류가 후보에 오면 그 값으로 바꾼다
+        same = [o for o in candidates if o["display"] == c["display"]]
+        close = None if out["screen_type"] in ("option", "sensitive") else popup_close(same)
+        if close:
+            c, idx = close, close["idx"]
+        # 같은 글자 버튼이 여럿이면 사용자가 고른다. 그중 하나라도 금지면 고르라고 안내하지 않는다
+        elif len(same) > 1:
+            if any(o["forbidden"] for o in same):
+                return unknown()
+            if len({target(o) for o in same}) > 1:
+                return dict(unknown(), action="PICK_BY_USER", say=say("PICK_BY_USER"))
+    # 후보 글자가 모두 같아도 사용자가 고른다. 글자가 없거나, 금지가 섞였거나, 반복이면 고르라고 안내하지 않는다
+    if (action == "PICK_BY_USER" and len(candidates) > 1 and len({c["display"] for c in candidates}) == 1
+            and any(not c["display"] or c["forbidden"] or c["repeated"] for c in candidates)):
         return unknown(confidence)
     if action == "SCROLL" and [h["picked"] for h in body.get("history", [])][-2:] == ["SCROLL"] * 2:
         return unknown()

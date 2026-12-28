@@ -317,6 +317,9 @@
     "type": ["string","null"],
     "maxLength": 100
    },
+   "is_popup": {
+    "type": ["boolean","null"]
+   },
    "label": {
     "type": "string",
     "maxLength": 80

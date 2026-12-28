@@ -168,11 +168,11 @@ class ClarifyTest(unittest.TestCase):
             (korail, "modify", {"arrival": "부산", "date": "2026-12-30"}, {"arrival": "대구", "date": "2026-12-31"},
              "코레일 기차표 예매, 맞으세요? 대구 · 12월 31일"),
             (korail, "modify", ticket, {**ticket, "arrival": "대구", "date": "2026-12-31", "passengers": 3},
-             "코레일 기차표 예매, 맞으세요? 서울 · 대구 · 12월 31일 · 9시 · 3"),
+             "코레일 기차표 예매, 맞으세요? 서울 · 대구 · 12월 31일 · 9시 · 3명"),
             (baemin, "add", food, {**food, "menu": ["짜장면", "콜라"], "quantity": [1, 2]},
              "배민 음식 주문, 맞으세요? 짜장면, 콜라 · 왕손 · 1, 2"),
             (korail, "modify", ticket, {**ticket, "date": None},
-             "코레일 기차표 예매, 맞으세요? 서울 · 부산 · 9시 · 2 · 12월 30일 빼기"),
+             "코레일 기차표 예매, 맞으세요? 서울 · 부산 · 9시 · 2명 · 12월 30일 빼기"),
             (kakao, "modify", {"recipient": ["손녀", "아들"]}, {"recipient": "손녀"},
              "카카오톡 사진 보내기, 맞으세요? 손녀 · 아들 빼기"),
         ):
@@ -181,6 +181,19 @@ class ClarifyTest(unittest.TestCase):
                 llm = {**BASE, "kind": kind, "goal": {**goal, "slots": after}}
                 code = ai02.assemble({**INPUTS["guiding"], "goal": {**goal, "slots": before}}, llm)
                 self.assertEqual(code["confirm"], want)
+
+    def test_confirm_passengers_unit(self):
+        goal = {"package": "com.korail.talk", "app_name": None, "task": "book_ticket"}
+        unlisted = {"package": None, "app_name": "버스앱", "task": "book_ticket"}
+        removed = [{"slot": "passengers", "op": "remove", "before": 2}]
+        for g, kind, slots, changes, want in (
+            (goal, "new", {"time": "15:00", "passengers": 2}, (), "코레일 기차표 예매, 맞으세요? 15시 · 2명"),
+            (goal, "new", {"time": "15:00", "passengers": "2명"}, (), "코레일 기차표 예매, 맞으세요? 15시 · 2명"),
+            (goal, "modify", {"time": "15:00"}, removed, "코레일 기차표 예매, 맞으세요? 15시 · 2명 빼기"),
+            (unlisted, "new", {"time": "15:00", "passengers": 2}, (), "버스앱 기차표 예매, 맞으세요? 15시 · 2명"),
+        ):
+            with self.subTest(want=want, slots=slots):
+                self.assertEqual(ai02.confirm_text({**g, "slots": slots}, kind, changes), want)
 
     def test_asks_app_when_package_is_null(self):
         llm = finish({**BASE, "goal": {"package": None, "task": "cancel_order", "slots": [
@@ -299,6 +312,66 @@ class ContractRuleTest(unittest.TestCase):
         out = ai02.respond(asking, llm, META)
         self.assertEqual(out["status"], "out_of_scope")
         self.assertEqual(out["goal"], asking["goal"])  # C2 0.6.0 예외 · 예시 ok07
+
+    def test_station_suffix_dropped(self):
+        """「서울역」 · 「서울」 어느 쪽으로 말해도 같은 값을 내보낸다"""
+        def run(slots):
+            goal = {"package": "com.korail.talk", "task": "book_ticket", "slots": [{"name": k, "value": v} for k, v in slots.items()]}
+            return finish({**BASE, "goal": goal}, "idle")
+
+        for dep, arr in (("서울역", "대전역"), ("서울 역", " 대전역 "), ("서울", "대전")):
+            with self.subTest(dep=dep, arr=arr):
+                out = run({"departure": dep, "arrival": arr})
+                self.assertEqual(out["goal"]["slots"], {"departure": "서울", "arrival": "대전"})
+        self.assertEqual(run({"arrival": "대전역"})["fixes"], ["station_suffix_dropped"])
+        self.assertEqual(run({"arrival": "대전"})["fixes"], [])
+        # 역 이름이 아닌 slot은 그대로 둔다
+        out = finish({**BASE, "goal": {**PHOTO, "slots": [{"name": "recipient", "value": "김서역"}]}}, "idle")
+        self.assertEqual(out["goal"]["slots"], {"recipient": "김서역"})
+
+    def test_station_change_reports_plain_name(self):
+        """안내 중 도착역을 「부산역」으로 바꿔도 목표 · 바뀐 값 · 확인 문장에 「부산」이 나간다"""
+        inp = {"text": "부산역으로 바꿔 줘", "today": "2026-12-24", "phase": "guiding", "asked": None, "step": "search",
+               "goal": {"package": "com.korail.talk", "version": None, "task": "book_ticket",
+                        "slots": {"departure": "서울", "arrival": "대전"}}}
+        goal = {"package": "com.korail.talk", "app_name": None, "task": "book_ticket",
+                "slots": [{"name": "departure", "value": "서울역"}, {"name": "arrival", "value": "부산역"}]}
+        llm = ai02.finish(json.dumps({**BASE, "kind": "modify", "change_target": "arrival", "goal": goal}, ensure_ascii=False), inp)
+        out = ai02.respond(inp, llm, META)
+        self.assertEqual((out["goal"]["slots"]["departure"], out["goal"]["slots"]["arrival"]), ("서울", "부산"))
+        self.assertEqual(out["changes"], [{"slot": "arrival", "op": "set", "value": "부산", "before": "대전"}])
+        self.assertNotIn("역", out["confirm"])
+
+    def test_changes_while_clarifying(self):
+        """앞의 두 건은 백엔드 PR #41의 contracts/examples/v070-ai ok10 · ok11과 같다. ok10의 changes가 비면 bad13이다"""
+        korail, baemin = "com.korail.talk", "com.sampleapp"
+        ask_app = {"phase": "clarifying", "asked": "package", "step": None,
+                   "goal": {"package": None, "version": None, "task": "book_ticket", "slots": {"arrival": "대전"}}}
+        ask_task = {**ask_app, "asked": "task", "goal": {**ask_app["goal"], "package": korail, "task": None}}
+        guiding = {**ask_app, "phase": "guiding", "asked": None, "step": "search", "goal": {**ask_app["goal"], "package": korail}}
+        removed = {"slot": "arrival", "op": "remove", "before": "대전"}
+        menu = {"slot": "menu", "op": "add", "value": "짜장면"}
+
+        def turn(inp, text, package, task, slots, kind="new"):
+            goal = {"package": package, "app_name": None, "task": task, "slots": [{"name": k, "value": v} for k, v in slots.items()]}
+            inp = {**inp, "text": text, "today": "2026-12-03"}
+            return ai02.respond(inp, ai02.finish(json.dumps({**BASE, "kind": kind, "goal": goal}, ensure_ascii=False), inp), META)
+
+        for name, args, status, changes in (
+            ("ok10 앱을 답하며 값을 바꿈", (ask_app, "코레일톡으로 부산", korail, "book_ticket", {"arrival": "부산"}), "ready",
+             [{"slot": "arrival", "op": "set", "value": "부산", "before": "대전"}]),
+            ("ok11 다른 앱의 일로 바꿈", (ask_task, "아니 배민에서 짜장면 시켜 줘", baemin, "order_food", {"menu": "짜장면"}), "ready",
+             [removed, menu]),
+            ("앱만 답함", (ask_app, "코레일톡", korail, "book_ticket", {"arrival": "대전"}), "ready", []),
+            ("앱이 바뀌고 할 일을 다시 물음", (ask_task, "아니 카톡으로 아들한테", "com.kakao.talk", None, {"recipient": "아들"}), "clarify",
+             [removed, {"slot": "recipient", "op": "add", "value": "아들"}]),
+            ("안내 중 완전히 새 일", (guiding, "배민에서 짜장면 시켜 줘", baemin, "order_food", {"menu": "짜장면"}), "ready", []),
+        ):
+            with self.subTest(name):
+                out = turn(*args)
+                self.assertEqual((out["status"], out["changes"]), (status, changes))
+        with self.assertRaises(ValueError):  # 안내 중 바꾸기인데 앱이 바뀐 답은 지금처럼 거절한다
+            turn(guiding, "배민에서 짜장면으로 바꿔 줘", baemin, "order_food", {"menu": "짜장면"}, kind="modify")
 
 
 class RespondTest(unittest.TestCase):

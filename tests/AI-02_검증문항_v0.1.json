@@ -1565,6 +1565,7 @@
   "level": "중",
   "scored": true,
   "senior": "받아쓰기 오류",
+  "note": "message는 「저녁 먹고 갈게」도 정답",
   "input": {
    "text": "카 톡으로 막내 한테 저녁 먹고 가께 라고 보내 줘",
    "today": "2026-12-28",

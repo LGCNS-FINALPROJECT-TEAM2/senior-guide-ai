@@ -43,6 +43,24 @@ def _close(shown: str) -> bool:
     return low in ("x", "×", "✕") or any(w in low for w in CLOSE)
 
 
+def target(c: dict) -> int:
+    """실제로 눌리는 칸 번호. 글자 칸은 parent_idx가 가리키는 버튼과 한 대상이다"""
+    return c["idx"] if c.get("parent_idx") is None else c["parent_idx"]
+
+
+def popup_close(same: list[dict]) -> dict | None:
+    """이름이 같은 닫기 중 is_popup이 true인 대상이 하나뿐이면 그 칸. 모름(null · 없음)이 섞이거나 금지 · 반복이면 None"""
+    if len(same) < 2 or not _close(same[0]["display"]) or any(type(c.get("is_popup")) is not bool for c in same):
+        return None
+    inside = {target(c) for c in same if c["is_popup"]}
+    if len(inside) != 1:
+        return None
+    hits = [c for c in same if target(c) in inside]
+    if any(not c["is_popup"] or c["forbidden"] or c["repeated"] for c in hits):
+        return None
+    return next((c for c in hits if c["idx"] in inside), hits[0])
+
+
 def _box(c: dict):
     b = c.get("bounds")
     if isinstance(b, list) and len(b) == 4 and all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in b):
@@ -55,6 +73,8 @@ def _area(b) -> float:
 
 
 def _is_overlay(c: dict, b, total: float, close_boxes: list) -> bool:
+    if type(c.get("is_popup")) is bool:  # 폰이 판별한 값이 추정보다 먼저다
+        return c["is_popup"]
     cls = c.get("cls")
     if isinstance(cls, str) and OVERLAY_CLS.search(cls):
         return True
@@ -131,7 +151,8 @@ def prepare(body: dict) -> list[dict]:
     width, height = max((b[2] for b in boxes), default=0), max((b[3] for b in boxes), default=0)
     total = (max(0, width - min((b[0] for b in boxes), default=0))
              * max(0, height - min((b[1] for b in boxes), default=0)))
-    close_boxes = [b for c in cands if (b := _box(c)) and _close(display(c))]
+    # 창 밖 닫기(하단 배너 등)로는 덮는 창을 추정하지 않는다
+    close_boxes = [b for c in cands if (b := _box(c)) and _close(display(c)) and c.get("is_popup") is not False]
 
     def order(c):
         b = _box(c)

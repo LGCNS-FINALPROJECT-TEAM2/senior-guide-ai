@@ -100,6 +100,10 @@ def finish(raw, candidates, body):
             raise ValueError("pick")
         if c["forbidden"] or c["repeated"] or not c["display"]:
             return unknown()
+        # 이미 목표와 같은 역이 든 칸은 강조하지 않는다. shortcut: 「출발역 서울 선택됨」 모양만 거른다. 칸의 현재 값이 후보에 따로 오면 그 값으로 바꾼다
+        m = re.fullmatch(r"(출발|도착)역?\s+(.+?)\s*선택됨", c["display"])
+        if m and _match(body["goal"]["slots"].get({"출발": "departure", "도착": "arrival"}[m[1]]), m[2]):
+            return unknown()
         if (re.search(r"\d{1,2}:\d{2}.*\d{1,2}:\d{2}", c["display"])
                 or re.search(r"일반실|특실|자유석|좌석 선택", c["display"])):
             return dict(unknown(), action="PICK_BY_USER", say=say("PICK_BY_USER"))

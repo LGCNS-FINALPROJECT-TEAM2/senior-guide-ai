@@ -517,6 +517,19 @@ class Screen(unittest.TestCase):
         for action in ("PICK_BY_USER", "UNKNOWN"):  # 모델이 TAP을 내지 않으면 닫기로 바꾸지 않는다
             self.assertEqual(self.close_case([a, b], None, action=action), (action, None))
 
+    def test_station_already_matching_goal(self):
+        """목표와 같은 역이 이미 든 칸은 UNKNOWN. 역이 다르거나 말하지 않은 값이면 TAP 그대로(12/28 채점의 잘못된 TAP)"""
+        cases = json.loads((main.ai04.PROMPTS.parent / "eval/pick_cases.json").read_text(encoding="utf-8"))
+        body = next(c["body"] for c in cases if c["name"] == "korail_home_device")  # 화면: 출발역 서울(3), 도착역 부산(4)
+        for slots, pick, action in (({}, 3, "UNKNOWN"), ({"departure": "서울역"}, 3, "UNKNOWN"), ({}, 4, "TAP"),
+                                    ({"arrival": "부산"}, 4, "UNKNOWN"), ({"departure": "용산"}, 3, "TAP"),
+                                    ({"departure": None}, 3, "TAP")):
+            with self.subTest(slots=slots, pick=pick):
+                goal = {**body["goal"], "slots": {**body["goal"]["slots"], **slots}}
+                sent = main.ai04.request({**body, "goal": goal})[1]
+                out = main.ai04.finish(json.dumps({**self.out, "pick": pick, "confidence": .9}), sent, {**body, "goal": goal})
+                self.assertEqual((out["action"], out["pick"]), (action, pick if action == "TAP" else None))
+
     def test_button_and_its_text_are_one(self):
         """버튼과 parent_idx로 이어진 같은 글자 칸은 한 대상. 금지가 섞이면 UNKNOWN"""
         child = dict(idx=112, role="TEXT", parent_idx=111)

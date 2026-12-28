@@ -202,11 +202,27 @@
       939,
       259
      ]
+    },
+    {
+     "idx": 94,
+     "text": "1개",
+     "desc": null,
+     "role": "TEXT",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "parent_idx": 93,
+     "bounds": [
+      690,
+      2084,
+      735,
+      2129
+     ]
     }
    ],
-   "info": [
-    "1개"
-   ],
+   "info": [],
    "history": [],
    "external_ai": true
   },
@@ -641,9 +657,7 @@
     }
    ],
    "info": [
-    "시험 세트 B",
-    "옵션 확인 완료",
-    "수량 1"
+    "시험 세트 B"
    ],
    "history": [],
    "external_ai": true
@@ -717,11 +731,27 @@
       939,
       259
      ]
+    },
+    {
+     "idx": 95,
+     "text": "1개",
+     "desc": null,
+     "role": "TEXT",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "parent_idx": 94,
+     "bounds": [
+      690,
+      2084,
+      735,
+      2129
+     ]
     }
    ],
-   "info": [
-    "1개"
-   ],
+   "info": [],
    "history": [],
    "external_ai": true
   },
@@ -935,12 +965,28 @@
       1074,
       259
      ]
+    },
+    {
+     "idx": 119,
+     "text": "1개",
+     "desc": null,
+     "role": "TEXT",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "parent_idx": 117,
+     "bounds": [
+      1006,
+      141,
+      1057,
+      192
+     ]
     }
    ],
    "info": [
-    "시험 세트 C",
-    "기본 옵션 확인 완료",
-    "수량 1"
+    "시험 세트 C"
    ],
    "history": [],
    "external_ai": true
@@ -1015,11 +1061,27 @@
       939,
       259
      ]
+    },
+    {
+     "idx": 94,
+     "text": "2개",
+     "desc": null,
+     "role": "TEXT",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "parent_idx": 93,
+     "bounds": [
+      690,
+      2084,
+      735,
+      2129
+     ]
     }
    ],
-   "info": [
-    "2개"
-   ],
+   "info": [],
    "history": [],
    "external_ai": true
   },

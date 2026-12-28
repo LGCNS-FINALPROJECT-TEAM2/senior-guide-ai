@@ -70,6 +70,8 @@ ambiguous(확인 버튼 두 개)의 정답은 12/24에 UNKNOWN에서 PICK_BY_USE
 
 기존 ordinary_tap은 앱 P0 합성 화면(`korail-p0.json`)과 버튼 구성이 같다.
 
+이름이 같은 닫기 두 개 중 하나만 `is_popup`이 true인 가상 화면은 `eval/popup_cases.json`에 따로 두었다. 개발 셋 16건의 분모를 바꾸지 않으려고 나눴다. `python eval/pick_eval.py --live --cases eval/popup_cases.json`으로 잰다. ai04-v0.5로는 개발 셋과 이 화면 모두 아직 채점하지 않았다.
+
 ## 개발 셋 채점과 규칙 수정 (4.2.5.1, 12/24)
 
 **고친 뒤 3회 정답 14 · 14 · 13/16, 고치기 전 12 · 11 · 11/16. 잘못된 TAP은 여섯 번 모두 0건.** claude-haiku-5-5로 쟀다. 이 16건을 보고 규칙을 고쳤으므로 처음 보는 앱의 정확도로 읽지 않는다. 시험 셋(배민)은 열지도 돌리지도 않았다. #40의 is_popup 설명 한 줄이 들어가기 전에 잰 값이고, 합친 프롬프트는 다시 재지 않았다.

@@ -1,6 +1,37 @@
 # /analyze 입출력과 C2 차이 목록 (WBS 4.3.1.1)
 
-## 1. 결론
+## 12/28 재대조
+
+PR #28의 구현 기준은 AI PR #16 `f104321`이다. **현재 백엔드 `main`의 C2 0.6.8과 차이는 4건**이다. 백엔드 PR #41의 **C2 0.7.0 미병합 초안에는 변경 3건이 더 있어 총 7건**이다. 아래 1~6절은 12/22 검토 당시 기록이다.
+
+- [AI PR #28 · 문서 기준 `08b8e9e`](https://github.com/LGCNS-FINALPROJECT-TEAM2/senior-guide-ai/pull/28)
+- [백엔드 `main` · C2 0.6.8 `7601052`](https://github.com/LGCNS-FINALPROJECT-TEAM2/senior-guide-backend/blob/7601052/contracts/c2-server-ai.openapi.yaml)
+- [백엔드 PR #41 · C2 0.7.0 초안 `f10b707`](https://github.com/LGCNS-FINALPROJECT-TEAM2/senior-guide-backend/blob/f10b70731c58e6b6aa357c61da3581df33014f13/contracts/c2-server-ai.openapi.yaml) · [PR #41](https://github.com/LGCNS-FINALPROJECT-TEAM2/senior-guide-backend/pull/41)
+
+### C2 0.6.8에 남은 차이 4건
+
+`screen.w/h`와 `elements[].box` 좌표 기준은 현행 계약에 들어갔다. 구현은 `screen`이 있으면 사진 좌표에서 화면 좌표로 환산한다. `screen`이 생략될 때는 사진 좌표를 그대로 쓴다. 플랫폼이 사진을 축소했다면 화면 크기를 함께 넘기는지 연결 시험에서 확인한다.
+
+| 항목 | PR #16 구현과 계약의 차이 | 플랫폼과 맞출 내용 |
+|---|---|---|
+| `external_ai` | `AnalyzeInput`에 필드가 없다. 공통 설명은 `false`를 받으면 `UNKNOWN`을 반환한다고 쓰지만 `AnalyzeOutput`에 `UNKNOWN`이 없다. 구현은 `false`에 400 `BAD_REQUEST`를 반환한다. | 동의 없이는 C2 호출을 막고 필드를 생략한다. 잘못 들어온 `false`는 모델 호출 없이 400으로 처리한다는 예외를 `/analyze` 설명에 명시하는 안을 제안한다. |
+| `retry_hint` | `/analyze`는 `/pick`과 같은 재시도 규칙을 쓰지만 `AnalyzeInput`에 필드가 없고, 구현은 전달받아도 모델에 전달하지 않는다. | `SCHEMA_INVALID` 재시도에 힌트를 쓰면 요청 스키마와 AI 전달 경로에 함께 추가한다. 힌트에는 검증 경로와 기대 형식만 담는다. |
+| `edges[].source` · `to` | C2 설명은 `source: ai`, `to` 비움이라고 쓰지만 응답 스키마와 구현에는 두 필드가 없다. | AI는 후보 `action` · `target`을 보내고 서버는 C3 Edge로 변환할 때 `source: ai`를 채우는 안을 제안한다. 도착 화면이 확인되면 `to`에 화면 키를 넣는다. |
+| `AI_VISION_MODEL` 미설정 | 구현은 모델 호출 없이 `502 UPSTREAM_CONFIG`와 `upstream_status: null`을 반환한다. 계약 오류표에 내부 환경 변수 누락 사례가 빠져 있다. | 재시도 없이 운영 경보를 내는 현 동작과 `upstream_status: null`을 계약에 명시할지 확인한다. |
+
+백엔드 `main`의 [C3 스키마](https://github.com/LGCNS-FINALPROJECT-TEAM2/senior-guide-backend/blob/7601052/contracts/c3-connectome.schema.json)도 확인했다. AI가 만드는 `target`의 `role` · `text` · `pick: only`는 `Selector`에서 허용한다. 발행하는 C3 Edge의 TAP에는 `selector`가 필요하고, `source`와 `to`도 필수다. `to`에는 화면 키가 들어가므로 도착 화면을 모르는 후보는 발행 전에 보류해야 한다.
+
+### C2 0.7.0 초안에서 추가된 차이 3건
+
+| 항목 | 초안과 PR #16 구현의 차이 | 반영 시 확인 기준 |
+|---|---|---|
+| `frame_sig` | 초안은 소문자 16진수 정확히 64자를 요구한다. AI 요청 스키마에는 최대 64자만 있다. | `a` 64자는 통과하고 63자, 대문자 또는 비16진수는 모델 호출 전에 400. |
+| `image`의 추가 필드 | 초안은 `image` 객체를 `additionalProperties: false`로 닫는다. AI 요청 스키마는 객체 안의 추가 필드를 허용한다. | 가상 추가 필드가 들어오면 모델 호출 전에 400. 정상 JPEG·WebP 요청은 기존대로 처리. |
+| `httpx.PoolTimeout` | 초안은 연결 풀에서 자리를 얻지 못하면 `503 AI_BUSY`를 요구한다. PR #16 오류 분기는 Anthropic `APITimeoutError`의 원인이 `PoolTimeout`일 때 `504 MODEL_TIMEOUT`으로 처리한다. | `503 AI_BUSY`, `retryable: true`, `upstream_status: null`, 사용 토큰 0. 서버는 모델 재시도 횟수에 세지 않음. |
+
+12/28 별도 사진 분석 계약 초안은 확인되지 않았다. 현재 확인한 플랫폼 자료는 백엔드 PR #41이다. 별도 초안이 공유되면 사진 전달 및 결과 저장 경계와 위 항목을 다시 대조한다. 실제 비전 모델 비교는 [4.7.3.1](https://team-workspace-phi.vercel.app/issues/TEAM-1053), 백엔드 연결 검증은 [4.7.3.4](https://team-workspace-phi.vercel.app/issues/TEAM-1056)에서 진행한다.
+
+## 1. 12/22 대조 결론
 
 main(C2 0.6.2)과 남은 차이는 5건이고, backend PR #30(C2 0.6.7, 미머지)과 남은 차이는 4건이다.
 처음 대조한 PR #16 커밋 9fe5ae0에서는 각각 8건과 7건이었다. 커밋 f104321에서 2 · 5 · 8번을 고쳤다.

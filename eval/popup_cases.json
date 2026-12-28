@@ -1,0 +1,7 @@
+[
+  {"name": "popup_two_closes", "body": {"goal": {"package": "com.korail.talk", "version": null, "task": "book_ticket", "slots": {"departure": "서울", "arrival": "부산", "date": "2026-12-30", "passengers": 1}}, "step": "search", "candidates": [
+    {"idx": 1, "text": "자세히 보기", "desc": null, "role": "BUTTON", "selected": false, "editable": false, "bounds": [120, 1320, 520, 1440], "is_popup": true},
+    {"idx": 2, "text": "닫기", "desc": null, "role": "BUTTON", "selected": false, "editable": false, "bounds": [560, 1320, 960, 1440], "is_popup": true},
+    {"idx": 3, "text": "닫기", "desc": null, "role": "BUTTON", "selected": false, "editable": false, "bounds": [900, 2080, 1040, 2180], "is_popup": false}
+  ], "info": ["연말 열차 할인 안내", "이벤트 팝업이 화면을 가리고 있습니다", "앱 알림을 켜 보세요"], "history": []}, "action": "TAP", "pick": 2}
+]

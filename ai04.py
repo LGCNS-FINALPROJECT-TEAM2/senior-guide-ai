@@ -8,11 +8,11 @@ from jsonschema import Draft202012Validator
 from ai02 import PROMPTS
 from pick_match import _match, _plain, _time, popup_close, prepare, target
 
-PROMPT_VERSION = "ai04-v0.4"
+PROMPT_VERSION = "ai04-v0.5"
 ROOT = PROMPTS / "pick"
 SETTINGS = json.loads((ROOT / "settings.json").read_text(encoding="utf-8"))
 END = {task: ending for ending, tasks in SETTINGS["endings"].items() for task in tasks}
-SYSTEM = [{"type": "text", "text": (ROOT / "v0.4.md").read_text(encoding="utf-8"),
+SYSTEM = [{"type": "text", "text": (ROOT / "v0.5.md").read_text(encoding="utf-8"),
            "cache_control": {"type": "ephemeral"}}]
 SCHEMA = json.loads((ROOT / "output.json").read_text(encoding="utf-8"))
 VALIDATOR = Draft202012Validator(SCHEMA)
@@ -99,6 +99,10 @@ def finish(raw, candidates, body):
         if type(idx) is not int or not c or not c.get("enabled", True):
             raise ValueError("pick")
         if c["forbidden"] or c["repeated"] or not c["display"]:
+            return unknown()
+        # 이미 목표와 같은 역이 든 칸은 강조하지 않는다. shortcut: 「출발역 서울 선택됨」 모양만 거른다. 칸의 현재 값이 후보에 따로 오면 그 값으로 바꾼다
+        m = re.fullmatch(r"(출발|도착)역?\s+(.+?)\s*선택됨", c["display"])
+        if m and _match(body["goal"]["slots"].get({"출발": "departure", "도착": "arrival"}[m[1]]), m[2]):
             return unknown()
         if (re.search(r"\d{1,2}:\d{2}.*\d{1,2}:\d{2}", c["display"])
                 or re.search(r"일반실|특실|자유석|좌석 선택", c["display"])):

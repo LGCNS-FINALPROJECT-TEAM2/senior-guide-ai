@@ -202,11 +202,27 @@
       939,
       259
      ]
+    },
+    {
+     "idx": 94,
+     "text": "1개",
+     "desc": null,
+     "role": "TEXT",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "parent_idx": 93,
+     "bounds": [
+      690,
+      2084,
+      735,
+      2129
+     ]
     }
    ],
-   "info": [
-    "1개"
-   ],
+   "info": [],
    "history": [],
    "external_ai": true
   },
@@ -561,10 +577,28 @@
       1080,
       2020
      ]
+    },
+    {
+     "idx": 77,
+     "text": "담기",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "bounds": [
+      377,
+      2036,
+      1052,
+      2177
+     ]
     }
    ],
    "info": [
-    "사이드 선택"
+    "사이드 선택",
+    "필수"
    ],
    "history": [],
    "external_ai": true
@@ -642,14 +676,13 @@
    ],
    "info": [
     "시험 세트 B",
-    "옵션 확인 완료",
-    "수량 1"
+    "필수"
    ],
    "history": [],
    "external_ai": true
   },
-  "action": "TAP",
-  "pick": 97,
+  "action": "PICK_BY_USER",
+  "pick": null,
   "case": "B"
  },
  {
@@ -717,11 +750,27 @@
       939,
       259
      ]
+    },
+    {
+     "idx": 95,
+     "text": "1개",
+     "desc": null,
+     "role": "TEXT",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "parent_idx": 94,
+     "bounds": [
+      690,
+      2084,
+      735,
+      2129
+     ]
     }
    ],
-   "info": [
-    "1개"
-   ],
+   "info": [],
    "history": [],
    "external_ai": true
   },
@@ -840,12 +889,49 @@
       1080,
       1689
      ]
+    },
+    {
+     "idx": 94,
+     "text": "장바구니 보기",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "bounds": [
+      630,
+      2036,
+      1052,
+      2177
+     ]
+    },
+    {
+     "idx": 95,
+     "text": "1개",
+     "desc": null,
+     "role": "TEXT",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "parent_idx": 94,
+     "bounds": [
+      690,
+      2084,
+      735,
+      2129
+     ]
     }
    ],
-   "info": [
-    "시험 세트 B 1개 담음"
+   "info": [],
+   "history": [
+    {
+     "picked": "시험 세트 B"
+    }
    ],
-   "history": [],
    "external_ai": true
   },
   "action": "TAP",
@@ -935,18 +1021,69 @@
       1074,
       259
      ]
+    },
+    {
+     "idx": 119,
+     "text": "1개",
+     "desc": null,
+     "role": "TEXT",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "parent_idx": 117,
+     "bounds": [
+      1006,
+      141,
+      1057,
+      192
+     ]
+    },
+    {
+     "idx": 74,
+     "text": "콜라",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": true,
+     "src": "A11Y",
+     "bounds": [
+      0,
+      1664,
+      1080,
+      1850
+     ]
+    },
+    {
+     "idx": 85,
+     "text": "콜라 제로",
+     "desc": null,
+     "role": "BUTTON",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": false,
+     "src": "A11Y",
+     "bounds": [
+      0,
+      1981,
+      1080,
+      2112
+     ]
     }
    ],
    "info": [
     "시험 세트 C",
-    "기본 옵션 확인 완료",
-    "수량 1"
+    "필수"
    ],
    "history": [],
    "external_ai": true
   },
-  "action": "TAP",
-  "pick": 99,
+  "action": "PICK_BY_USER",
+  "pick": null,
   "case": "C"
  },
  {
@@ -1015,11 +1152,27 @@
       939,
       259
      ]
+    },
+    {
+     "idx": 94,
+     "text": "2개",
+     "desc": null,
+     "role": "TEXT",
+     "selected": false,
+     "enabled": true,
+     "editable": false,
+     "checked": null,
+     "src": "A11Y",
+     "parent_idx": 93,
+     "bounds": [
+      690,
+      2084,
+      735,
+      2129
+     ]
     }
    ],
-   "info": [
-    "2개"
-   ],
+   "info": [],
    "history": [],
    "external_ai": true
   },

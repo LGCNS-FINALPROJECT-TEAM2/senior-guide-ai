@@ -320,7 +320,7 @@
   "scored": true,
   "senior": "사투리",
   "input": {
-   "text": "에이 됐다, 나중에 딸 오면 할란다",
+   "text": "아이고 마 됐다, 나중에 딸내미 오면 할란다",
    "today": "2026-12-28",
    "phase": "guiding",
    "goal": {
@@ -455,7 +455,7 @@
   "scored": true,
   "senior": "사투리",
   "input": {
-   "text": "내일 동대구 가는 기차가 몇 시에 있는가",
+   "text": "내일 동대구 가는 기차가 몇 시에 있능교",
    "today": "2026-12-28",
    "phase": "idle",
    "goal": null,
@@ -1112,7 +1112,7 @@
   "scored": true,
   "senior": "사투리",
   "input": {
-   "text": "배민으로다가 보쌈 하나만 시켜 주소",
+   "text": "배민으로 보쌈 하나만 시켜 주쇼잉",
    "today": "2026-12-28",
    "phase": "idle",
    "goal": null,
@@ -2368,7 +2368,7 @@
   "scored": true,
   "senior": "사투리",
   "input": {
-   "text": "굽네치킨서 시킬란다",
+   "text": "굽네치킨서 시킬겨",
    "today": "2026-12-28",
    "phase": "clarifying",
    "goal": {

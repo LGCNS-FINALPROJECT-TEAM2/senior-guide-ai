@@ -1,7 +1,9 @@
 import json
 import logging
 from collections import Counter
+from contextlib import asynccontextmanager
 import os
+import re
 import threading
 import time
 from datetime import date
@@ -11,7 +13,7 @@ from typing import Annotated, Literal
 import anthropic
 import httpx2
 from dotenv import load_dotenv
-from fastapi import FastAPI, Header
+from fastapi import FastAPI, Header, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 from jsonschema import Draft202012Validator, ValidationError
@@ -22,6 +24,7 @@ import ai04
 import ai05
 
 ROOT = Path(__file__).resolve().parent
+# 이 사본은 원본 C2 0.6.4와 다르다. 0.7.0 초안의 Candidate.is_popup을 먼저 넣었다. 원본과 다시 맞출 때 지우지 않는다
 C2 = json.loads((ROOT / "prompts/c2-0.6.4.json").read_text(encoding="utf-8"))
 VALIDATORS = {k: Draft202012Validator({"$defs": C2, **C2[k]})
               for k in ("PickInput", "PickOutput", "AnalyzeInput", "AnalyzeOutput")}
@@ -51,8 +54,38 @@ DEBUG_DELAY_MS = int(os.environ.get("AI_DEBUG_DELAY_MS", "0"))
 # 동기 엔드포인트는 스레드에서 돌아 전역 카운터 대신 세마포어로 센다
 SLOTS = threading.BoundedSemaphore(MAX_CONCURRENCY)
 
-app = FastAPI(title="Dotori AI")
 log = logging.getLogger("uvicorn.error")
+PICK_TRIAL_LOCK = threading.Lock()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    configured = os.environ.get("AI_PICK_TRIAL_FILE", "").strip()
+    app.state.pick_trial_file = None
+    if not configured:
+        yield
+        return
+
+    try:
+        path = Path(configured).resolve()
+        if path.is_relative_to(ROOT):
+            raise ValueError("AI_PICK_TRIAL_FILE must resolve outside the app directory")
+        trial_file = path.open("a", encoding="utf-8")
+    except (OSError, RuntimeError) as exc:
+        raise RuntimeError(f"Cannot open AI_PICK_TRIAL_FILE ({type(exc).__name__})") from None
+
+    app.state.pick_trial_file = trial_file
+    try:
+        yield
+    finally:
+        app.state.pick_trial_file = None
+        try:
+            trial_file.close()
+        except OSError as exc:
+            log.warning("AI_PICK_TRIAL_FILE close failed (%s)", type(exc).__name__)
+
+
+app = FastAPI(title="Dotori AI", lifespan=lifespan)
 
 
 class C2Headers(BaseModel):
@@ -65,9 +98,15 @@ class C2Headers(BaseModel):
 
 class Goal(BaseModel):
     package: str | None  # C2 0.6.0: 앱을 되묻는 중(asked=package)에는 null
+    app_name: str | None = Field(None, min_length=1, max_length=50)  # 목록에 없는 앱의 이름(C2 0.6.5 초안)
     version: str | None
     task: str | None
     slots: dict
+
+
+class InstalledApp(BaseModel):
+    package: str = Field(min_length=1, max_length=200)
+    name: str = Field(min_length=1, max_length=50)
 
 
 class IntentInput(BaseModel):
@@ -79,6 +118,7 @@ class IntentInput(BaseModel):
     asked: str | None
     step: Literal["search", "cart", "consent", "payment", "done", "other"] | None
     external_ai: bool = True
+    installed_apps: list[InstalledApp] | None = Field(default=None, max_length=50)  # null · 없음 = 정보 없음(거르지 않음)
 
     @model_validator(mode="after")
     def phase_fields(self):
@@ -87,7 +127,9 @@ class IntentInput(BaseModel):
         expected = {"idle": (False, False, False), "clarifying": (True, True, False), "guiding": (True, False, True)}
         if has != expected[self.phase]:
             raise ValueError("phase does not match goal, asked and step")
-        if self.goal is not None and self.goal.package is None and (self.phase, self.asked) != ("clarifying", "package"):
+        if self.goal is not None and self.goal.package is not None and self.goal.app_name is not None:
+            raise ValueError("goal has both package and app_name")
+        if self.goal is not None and self.goal.package is None and self.goal.app_name is None and (self.phase, self.asked) != ("clarifying", "package"):
             # C2 0.6.0 S9: 입력 package=null은 앱을 되묻는 중에만 온다
             raise ValueError("goal.package is null outside clarifying asked=package")
         return self
@@ -191,6 +233,8 @@ def answer(body: IntentInput, headers: C2Headers) -> Response:
         return error(400, "BAD_REQUEST", "external_ai=false is not supported yet.", False)
     # 모델에는 요청 입력 6개 키만 보낸다. retry_hint · 헤더는 보내지 않는다(LLM 명세 1장)
     inp = body.model_dump(mode="json", include=INPUT_KEYS)
+    # 깔린 앱은 모델에 보내지 않고 코드가 앱 보기를 거를 때만 쓴다
+    known = {**inp, "installed_apps": body.model_dump(include={"installed_apps"})["installed_apps"]}
     # latency_ms = AI 서비스 전체 처리 시간, llm_latency_ms = 외부 LLM 호출 시간(인프라 병목 분석용)
     meta = {"latency_ms": 0, "llm_latency_ms": None, "input_tokens": None, "output_tokens": None,
             "model": ai02.MODEL, "prompt_version": ai02.PROMPT_VERSION}
@@ -231,8 +275,8 @@ def answer(body: IntentInput, headers: C2Headers) -> Response:
     try:
         if r.stop_reason == "max_tokens":
             raise ValueError("stop_reason=max_tokens")
-        llm = ai02.finish("".join(b.text for b in r.content if b.type == "text"), inp)
-        out = ai02.respond(inp, llm, meta)
+        llm = ai02.finish("".join(b.text for b in r.content if b.type == "text"), known)
+        out = ai02.respond(known, llm, meta)
     except ValidationError as e:
         # 메시지에는 어르신 말에서 온 값을 넣지 않고 경로 · 규칙만 적는다
         return error(502, "SCHEMA_INVALID", f"{e.json_path}: {e.validator}", True, stamp())
@@ -245,11 +289,23 @@ def answer(body: IntentInput, headers: C2Headers) -> Response:
     return JSONResponse(out)
 
 
-def pick_request(body, headers):
-    return screen_request(body, headers, "Pick")
+PICK_TRIAL_PHRASES = frozenset({
+    "뒤로가기", "검색", "장바구니", "가게 검색", "전체",
+    "최소주문", "알뜰배달", "배달팁", "홈", "닫기",
+    "담기", "수량", "필수", "장바구니 보기", "옵션 변경",
+    "주문하기",
+})
+
+# Unicode word characters other than decimal digits and underscores block a match.
+_PICK_TRIAL_ALTERNATIVES = "|".join(map(re.escape, sorted(PICK_TRIAL_PHRASES, key=len, reverse=True)))
+_PICK_TRIAL_MATCH = re.compile(rf"(?<![^\W\d_])(?:{_PICK_TRIAL_ALTERNATIVES})(?![^\W\d_])")
 
 
-def screen_request(body, headers, kind):
+def pick_request(body, headers, *, trial_file=None):
+    return screen_request(body, headers, "Pick", trial_file=trial_file)
+
+
+def screen_request(body, headers, kind, *, trial_file=None):
     start = time.perf_counter()
     vision = kind == "Analyze"
     try:
@@ -265,6 +321,24 @@ def screen_request(body, headers, kind):
             ai05.check(body)
     except (ValidationError, ValueError):
         return bad_request()
+
+    if trial_file is not None:
+        recorded_candidates = []
+        for candidate in candidates:
+            texts = [candidate.get(field) for field in ("text", "desc", "label")]
+            texts = [text for text in texts if isinstance(text, str) and text.strip()]
+            phrases = sorted({phrase for text in texts for phrase in _PICK_TRIAL_MATCH.findall(text)})
+            # PickInput validates role against the C2 Candidate enum before recording.
+            recorded_candidates.append({
+                "idx": candidate["idx"], "role": candidate["role"],
+                "phrases": phrases or (["목록 밖"] if texts else []),
+            })
+        try:
+            with PICK_TRIAL_LOCK:
+                trial_file.write(json.dumps({"trace_id": headers.x_trace_id, "request_id": headers.x_request_id, "candidates": recorded_candidates}, ensure_ascii=False) + "\n")
+                trial_file.flush()
+        except (OSError, ValueError) as exc:
+            log.warning("AI_PICK_TRIAL_FILE write failed (%s)", type(exc).__name__)
 
     def run():
         model = VISION_MODEL if vision else ai02.MODEL
@@ -307,7 +381,15 @@ def screen_request(body, headers, kind):
             if result.stop_reason == "max_tokens":
                 raise ValueError("truncated")
             raw = "".join(b.text for b in result.content if b.type == "text")
-            out = ai05.finish(raw, body) if vision else ai04.finish(raw, sent, body)
+            if vision:
+                out = ai05.finish(raw, body)
+            else:
+                out = ai04.finish(raw, sent, body)
+                # finish가 TAP을 UNKNOWN 등으로 바꾸면 응답에서 번호가 사라져 바꾸기 전 판단을 남긴다. 화면 글자는 넣지 않는다
+                judged = json.loads(raw)
+                log.info("ai04 pick trace_id=%s request_id=%s action=%s pick=%s second=%s confidence=%s out_action=%s",
+                         headers.x_trace_id, headers.x_request_id, judged["action"], judged["pick"], judged["second"],
+                         judged["confidence"], out["action"])
             out["meta"] = stamp()
             VALIDATORS[kind + "Output"].validate(out)
             return JSONResponse(out)
@@ -318,8 +400,8 @@ def screen_request(body, headers, kind):
 
 
 @app.post("/ai/v1/pick")
-def pick(body: dict, headers: Annotated[C2Headers, Header()]) -> Response:
-    return pick_request(body, headers)
+def pick(body: dict, headers: Annotated[C2Headers, Header()], request: Request) -> Response:
+    return pick_request(body, headers, trial_file=getattr(request.app.state, "pick_trial_file", None))
 
 
 @app.post("/ai/v1/analyze")

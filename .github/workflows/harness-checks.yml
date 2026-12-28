@@ -1,0 +1,79 @@
+name: Harness checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  harness-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v7
+        id: checkout
+        continue-on-error: true
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        id: node
+        if: steps.checkout.outcome == 'success'
+        continue-on-error: true
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v6
+        id: python
+        if: steps.checkout.outcome == 'success'
+        continue-on-error: true
+        with:
+          python-version: '3.12'
+      - name: 로컬 가드 검사
+        id: guard
+        if: steps.node.outcome == 'success' && steps.python.outcome == 'success'
+        continue-on-error: true
+        run: python .github/tests/guard_test.py
+      - name: 검사 도구 준비
+        id: tools
+        if: steps.python.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 2
+        run: python -m pip install pre-commit==4.7.0 PyYAML==6.0.3
+      - name: Codex와 Claude 설정 연결 검사
+        id: agents
+        if: steps.node.outcome == 'success' && steps.tools.outcome == 'success'
+        continue-on-error: true
+        run: python .github/tests/agent_config_test.py
+      - name: 커밋 훅 설정과 보호 파일 이름 검사
+        id: hooks
+        if: steps.tools.outcome == 'success'
+        continue-on-error: true
+        run: |
+          python .github/tests/policy_test.py
+          python -m pre_commit validate-config
+          python -m pre_commit run protected-filenames --all-files
+      - name: 브랜치와 PR 제목 회귀 검사
+        id: wbs
+        if: steps.tools.outcome == 'success'
+        continue-on-error: true
+        run: python .github/tests/names_test.py
+      - name: 공통 검사 결과 기록
+        if: ${{ !cancelled() }}
+        env:
+          RESULTS: >-
+            checkout=${{ steps.checkout.outcome }}
+            Node=${{ steps.node.outcome }}
+            Python=${{ steps.python.outcome }}
+            에이전트=${{ steps.agents.outcome }}
+            가드=${{ steps.guard.outcome }}
+            도구설치=${{ steps.tools.outcome }}
+            커밋훅=${{ steps.hooks.outcome }}
+            WBS회귀=${{ steps.wbs.outcome }}
+        run: |
+          for entry in $RESULTS; do
+            echo "- $entry" >> "$GITHUB_STEP_SUMMARY"
+            if [[ "$entry" != *=success ]]; then
+              echo "::warning title=공통 하네스::$entry 단계의 실행 로그를 확인해 주세요."
+            fi
+          done

@@ -133,6 +133,22 @@ class FailureCodeTest(unittest.TestCase):
         self.assertEqual((status, body["error"]["code"], body["error"]["retryable"]), (504, "MODEL_TIMEOUT", False))
 
 
+class IntentOutputTest(unittest.TestCase):
+    def test_invalid_assembled_response_returns_schema_error(self):
+        original_respond = main.ai02.respond
+        for invalid, message in (({"confirm": None}, "$.confirm: type"),
+                                 ({"notices": [{"reason": "unsupported_task"}]}, "$.notices[0]: required")):
+            with self.subTest(invalid=invalid):
+                def respond(inp, llm, meta):
+                    return {**original_respond(inp, llm, meta), **invalid}
+
+                with mock.patch.object(main.ai02, "respond", side_effect=respond):
+                    status, body = call(model_reply)
+                self.assertEqual(status, 502)
+                self.assertEqual((body["error"]["code"], body["error"]["retryable"]), ("SCHEMA_INVALID", True))
+                self.assertEqual(body["error"]["message"], message)
+
+
 class GoalInputTest(unittest.TestCase):
     def test_goal_app_name(self):
         # 목록에 없는 앱의 목표는 package=null로 다시 들어온다. package와 app_name이 둘 다 있으면 400이다

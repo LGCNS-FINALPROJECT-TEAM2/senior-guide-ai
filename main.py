@@ -287,6 +287,10 @@ def answer(body: IntentInput, headers: C2Headers) -> Response:
         # 고정 사유 코드와 건수만 남긴다. 모델이 낸 이름 · 값은 로그에 넣지 않는다
         log.info("ai02 fixes trace_id=%s %s", headers.x_trace_id, dict(Counter(llm["fixes"])))
     stamp()  # out["meta"]는 meta와 같은 객체라 조립 시간까지 들어간다
+    try:
+        ai02.INTENT_OUTPUT_VALIDATOR.validate(out)
+    except ValidationError as e:
+        return error(502, "SCHEMA_INVALID", f"{e.json_path}: {e.validator}", True, meta)
     return JSONResponse(out)
 
 

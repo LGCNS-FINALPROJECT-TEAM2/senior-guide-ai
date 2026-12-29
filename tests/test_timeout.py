@@ -95,7 +95,7 @@ class FailureCodeTest(unittest.TestCase):
                 ("read timeout", raises(httpx2.ReadTimeout), (504, "MODEL_TIMEOUT", False, None, None)),
                 ("write timeout", raises(httpx2.WriteTimeout), (504, "MODEL_TIMEOUT", False, None, None)),
                 ("connect timeout", raises(httpx2.ConnectTimeout), (502, "UPSTREAM_CONNECTION", True, None, None)),
-                ("pool timeout", raises(httpx2.PoolTimeout), (502, "UPSTREAM_CONNECTION", True, None, None)),
+                ("pool timeout", raises(httpx2.PoolTimeout), (503, "AI_BUSY", True, None, None)),
                 ("invalid json", replies("not json"), (502, "SCHEMA_INVALID", True, None, None)),
                 ("schema mismatch", replies("{}"), (502, "SCHEMA_INVALID", True, None, None)),
                 ("rate limit", rejects(429, {"retry-after": "2"}), (502, "UPSTREAM_RATE_LIMITED", True, 2000, 429)),
@@ -107,6 +107,13 @@ class FailureCodeTest(unittest.TestCase):
                     status, body = api(handler)
                     e = body["error"]
                     self.assertEqual((status, e["code"], e["retryable"], e["retry_after_ms"], e["upstream_status"]), expected)
+
+    def test_pool_timeout_uses_no_tokens(self):
+        # C2 0.7.0: 모델을 부르기 전이라 사용량은 0, LLM 호출 시간은 null이다
+        for api in (call, pick):
+            with self.subTest(api=api.__name__):
+                meta = api(raises(httpx2.PoolTimeout))[1]["meta"]
+                self.assertEqual((meta["input_tokens"], meta["output_tokens"], meta["llm_latency_ms"]), (0, 0, None))
 
     def test_max_tokens_is_schema_invalid(self):
         # 글자는 형식에 맞아도 잘린 답이면 쓰지 않는다

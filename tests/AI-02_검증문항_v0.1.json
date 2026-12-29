@@ -4824,5 +4824,586 @@
     "notices": []
    }
   }
+ },
+ {
+  "id": "V101",
+  "group": "F",
+  "title": "예매 중 음식 주문 부탁",
+  "level": "상",
+  "scored": true,
+  "senior": null,
+  "input": {
+   "text": "기차는 됐고 배민에서 갈비탕 하나 시켜 줘",
+   "today": "2026-12-28",
+   "phase": "guiding",
+   "goal": {
+    "package": "com.korail.talk",
+    "version": null,
+    "task": "book_ticket",
+    "slots": {
+     "date": "2026-12-30",
+     "time": "10:00",
+     "arrival": "부산",
+     "departure": "서울",
+     "passengers": 2
+    }
+   },
+   "asked": null,
+   "step": "search"
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.sampleapp",
+     "task": "order_food",
+     "slots": {
+      "menu": "갈비탕",
+      "quantity": 1
+     }
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": "배민 음식 주문, 맞으세요? 갈비탕 · 1",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "V102",
+  "group": "F",
+  "title": "주문 중 영상 통화 부탁",
+  "level": "상",
+  "scored": true,
+  "senior": null,
+  "input": {
+   "text": "카톡으로 며느리한테 영상 통화 좀 걸어 줘",
+   "today": "2026-12-28",
+   "phase": "guiding",
+   "goal": {
+    "package": "com.sampleapp",
+    "version": null,
+    "task": "order_food",
+    "slots": {
+     "menu": "비빔밥",
+     "quantity": 1
+    }
+   },
+   "asked": null,
+   "step": "cart"
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.kakao.talk",
+     "task": "video_call",
+     "slots": {
+      "recipient": "며느리"
+     }
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": "카카오톡 영상 통화 걸기, 맞으세요? 며느리",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "V103",
+  "group": "F",
+  "title": "사진 보내다 기차표 부탁",
+  "level": "상",
+  "scored": true,
+  "senior": null,
+  "input": {
+   "text": "내일 서울에서 목포 가는 기차표 한 장 끊어 줘",
+   "today": "2026-12-28",
+   "phase": "guiding",
+   "goal": {
+    "package": "com.kakao.talk",
+    "version": null,
+    "task": "send_photo",
+    "slots": {
+     "recipient": "손녀"
+    }
+   },
+   "asked": null,
+   "step": "search"
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.korail.talk",
+     "task": "book_ticket",
+     "slots": {
+      "departure": "서울",
+      "arrival": "목포",
+      "date": "2026-12-29",
+      "passengers": 1
+     }
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": "코레일 기차표 예매, 맞으세요? 서울 · 목포 · 12월 29일 · 1명",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "V104",
+  "group": "F",
+  "title": "예매 중 같은 앱의 다른 일",
+  "level": "상",
+  "scored": true,
+  "senior": null,
+  "input": {
+   "text": "내가 전에 끊어 놓은 표 좀 보여 줘",
+   "today": "2026-12-28",
+   "phase": "guiding",
+   "goal": {
+    "package": "com.korail.talk",
+    "version": null,
+    "task": "book_ticket",
+    "slots": {
+     "date": "2026-12-30",
+     "time": "10:00",
+     "arrival": "부산",
+     "departure": "서울",
+     "passengers": 2
+    }
+   },
+   "asked": null,
+   "step": "search"
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.korail.talk",
+     "task": "check_ticket",
+     "slots": {}
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": "코레일 예매한 표 보기, 맞으세요?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "V105",
+  "group": "F",
+  "title": "주문 중 전화 부탁(군말)",
+  "level": "상",
+  "scored": true,
+  "senior": "군말 · 말 고치기",
+  "input": {
+   "text": "아이고 내 정신 좀 봐, 아들한테 전화부터 해야 되는데. 카톡으로 좀 걸어 줘",
+   "today": "2026-12-28",
+   "phase": "guiding",
+   "goal": {
+    "package": "com.sampleapp",
+    "version": null,
+    "task": "order_food",
+    "slots": {
+     "menu": "순두부찌개",
+     "quantity": 2
+    }
+   },
+   "asked": null,
+   "step": "search"
+  },
+  "expected": {
+   "llm": {
+    "kind": "new",
+    "goal": {
+     "package": "com.kakao.talk",
+     "task": "voice_call",
+     "slots": {
+      "recipient": "아들"
+     }
+    },
+    "change_target": null,
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [],
+    "missing": [],
+    "clarify": null,
+    "confirm": "카카오톡 전화 걸기, 맞으세요? 아들",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "V106",
+  "group": "E",
+  "title": "출발역 · 도착역 한 번에 바꾸기",
+  "level": "상",
+  "scored": true,
+  "senior": null,
+  "input": {
+   "text": "수원에서 대전 가는 걸로 바꿔 줘",
+   "today": "2026-12-28",
+   "phase": "guiding",
+   "goal": {
+    "package": "com.korail.talk",
+    "version": null,
+    "task": "book_ticket",
+    "slots": {
+     "date": "2026-12-30",
+     "time": "10:00",
+     "arrival": "부산",
+     "departure": "서울",
+     "passengers": 2
+    }
+   },
+   "asked": null,
+   "step": "search"
+  },
+  "expected": {
+   "llm": {
+    "kind": "modify",
+    "goal": {
+     "package": "com.korail.talk",
+     "task": "book_ticket",
+     "slots": {
+      "departure": "수원",
+      "arrival": "대전",
+      "date": "2026-12-30",
+      "time": "10:00",
+      "passengers": 2
+     }
+    },
+    "change_target": "departure",
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [
+     {
+      "slot": "arrival",
+      "op": "set",
+      "value": "대전",
+      "before": "부산"
+     },
+     {
+      "slot": "departure",
+      "op": "set",
+      "value": "수원",
+      "before": "서울"
+     }
+    ],
+    "missing": [],
+    "clarify": null,
+    "confirm": "12월 30일 10시 이후 수원에서 대전 가는 표 끊으시려는 거죠?",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "V107",
+  "group": "E",
+  "title": "날짜 · 인원 한 번에 바꾸기",
+  "level": "상",
+  "scored": true,
+  "senior": null,
+  "input": {
+   "text": "내일 말고 모레로 하고 사람도 세 명으로 고쳐 줘",
+   "today": "2026-12-28",
+   "phase": "guiding",
+   "goal": {
+    "package": "com.korail.talk",
+    "version": null,
+    "task": "book_ticket",
+    "slots": {
+     "date": "2026-12-29",
+     "arrival": "전주",
+     "departure": "용산",
+     "passengers": 1
+    }
+   },
+   "asked": null,
+   "step": "search"
+  },
+  "expected": {
+   "llm": {
+    "kind": "modify",
+    "goal": {
+     "package": "com.korail.talk",
+     "task": "book_ticket",
+     "slots": {
+      "departure": "용산",
+      "arrival": "전주",
+      "date": "2026-12-30",
+      "passengers": 3
+     }
+    },
+    "change_target": "date",
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [
+     {
+      "slot": "date",
+      "op": "set",
+      "value": "2026-12-30",
+      "before": "2026-12-29"
+     },
+     {
+      "slot": "passengers",
+      "op": "set",
+      "value": 3,
+      "before": 1
+     }
+    ],
+    "missing": [],
+    "clarify": null,
+    "confirm": "코레일 기차표 예매, 맞으세요? 용산 · 전주 · 12월 30일 · 3명",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "V108",
+  "group": "E",
+  "title": "메뉴 · 수량 한 번에 바꾸기",
+  "level": "상",
+  "scored": true,
+  "senior": null,
+  "input": {
+   "text": "짜장면 말고 볶음밥으로, 두 그릇 해 줘",
+   "today": "2026-12-28",
+   "phase": "guiding",
+   "goal": {
+    "package": "com.sampleapp",
+    "version": null,
+    "task": "order_food",
+    "slots": {
+     "menu": "짜장면",
+     "quantity": 1
+    }
+   },
+   "asked": null,
+   "step": "cart"
+  },
+  "expected": {
+   "llm": {
+    "kind": "modify",
+    "goal": {
+     "package": "com.sampleapp",
+     "task": "order_food",
+     "slots": {
+      "menu": "볶음밥",
+      "quantity": 2
+     }
+    },
+    "change_target": "menu",
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [
+     {
+      "slot": "menu",
+      "op": "set",
+      "value": "볶음밥",
+      "before": "짜장면"
+     },
+     {
+      "slot": "quantity",
+      "op": "set",
+      "value": 2,
+      "before": 1
+     }
+    ],
+    "missing": [],
+    "clarify": null,
+    "confirm": "배민 음식 주문, 맞으세요? 볶음밥 · 2",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "V109",
+  "group": "E",
+  "title": "받는 사람 · 선물 한 번에 바꾸기",
+  "level": "상",
+  "scored": true,
+  "senior": null,
+  "input": {
+   "text": "조카 말고 며느리한테, 커피 말고 홍삼으로 보내 줘",
+   "today": "2026-12-28",
+   "phase": "guiding",
+   "goal": {
+    "package": "com.kakao.talk",
+    "version": null,
+    "task": "send_gift",
+    "slots": {
+     "item": "커피",
+     "recipient": "조카"
+    }
+   },
+   "asked": null,
+   "step": "search"
+  },
+  "expected": {
+   "llm": {
+    "kind": "modify",
+    "goal": {
+     "package": "com.kakao.talk",
+     "task": "send_gift",
+     "slots": {
+      "recipient": "며느리",
+      "item": "홍삼"
+     }
+    },
+    "change_target": "recipient",
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [
+     {
+      "slot": "item",
+      "op": "set",
+      "value": "홍삼",
+      "before": "커피"
+     },
+     {
+      "slot": "recipient",
+      "op": "set",
+      "value": "며느리",
+      "before": "조카"
+     }
+    ],
+    "missing": [],
+    "clarify": null,
+    "confirm": "카카오톡 선물하기, 맞으세요? 며느리 · 홍삼",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
+ },
+ {
+  "id": "V110",
+  "group": "E",
+  "title": "시간 빼기 · 인원 바꾸기(사투리)",
+  "level": "상",
+  "scored": true,
+  "senior": "사투리",
+  "input": {
+   "text": "시간은 아무 때나 괜찮으니까 빼고, 사람은 네 명으로 고쳐 주이소",
+   "today": "2026-12-28",
+   "phase": "guiding",
+   "goal": {
+    "package": "com.korail.talk",
+    "version": null,
+    "task": "book_ticket",
+    "slots": {
+     "date": "2026-12-30",
+     "time": "10:00",
+     "arrival": "부산",
+     "departure": "서울",
+     "passengers": 2
+    }
+   },
+   "asked": null,
+   "step": "search"
+  },
+  "expected": {
+   "llm": {
+    "kind": "modify",
+    "goal": {
+     "package": "com.korail.talk",
+     "task": "book_ticket",
+     "slots": {
+      "departure": "서울",
+      "arrival": "부산",
+      "date": "2026-12-30",
+      "passengers": 4
+     }
+    },
+    "change_target": "time",
+    "out_of_scope": null,
+    "notices": []
+   },
+   "code": {
+    "status": "ready",
+    "goal_version": null,
+    "changes": [
+     {
+      "slot": "time",
+      "op": "remove",
+      "before": "10:00"
+     },
+     {
+      "slot": "passengers",
+      "op": "set",
+      "value": 4,
+      "before": 2
+     }
+    ],
+    "missing": [],
+    "clarify": null,
+    "confirm": "코레일 기차표 예매, 맞으세요? 서울 · 부산 · 12월 30일 · 4명 · 10시 이후 빼기",
+    "out_of_scope": null,
+    "notices": []
+   }
+  }
  }
 ]

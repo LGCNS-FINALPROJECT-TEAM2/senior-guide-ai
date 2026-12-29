@@ -8,6 +8,8 @@ from jsonschema import ValidationError
 import ai02
 
 SCENARIOS = json.loads(Path(__file__).with_name("AI-02_시나리오_v0.6.json").read_text(encoding="utf-8"))
+# 검증 문항: 이 문항을 보고 프롬프트를 고치지 않는다
+VALIDATION = json.loads(Path(__file__).with_name("AI-02_검증문항_v0.1.json").read_text(encoding="utf-8"))
 INPUTS = {p: next(s["input"] for s in SCENARIOS if s["input"]["phase"] == p) for p in ("idle", "clarifying", "guiding")}
 C2_KEYS = {"kind", "status", "goal", "changes", "unresolved", "missing", "clarify", "confirm", "out_of_scope", "notices", "meta"}
 META = {"latency_ms": 0, "input_tokens": 0, "output_tokens": 0}
@@ -38,7 +40,9 @@ class ScenarioTest(unittest.TestCase):
     def test_expected_llm_output_assembles_to_expected_code(self):
         scored = [s for s in SCENARIOS if s["scored"]]
         self.assertEqual(len(scored), 70)
-        for sc in scored:
+        self.assertEqual(len({v["input"]["text"] for v in VALIDATION} - {s["input"]["text"] for s in SCENARIOS}), 100)
+        self.assertEqual(sum(v["senior"] is not None for v in VALIDATION), 30)
+        for sc in scored + VALIDATION:
             with self.subTest(sc["id"]):
                 inp, e = sc["input"], sc["expected"]["code"]
                 llm = ai02.finish(to_wire(sc["expected"]["llm"]), inp)
@@ -384,6 +388,32 @@ class ContractRuleTest(unittest.TestCase):
                 self.assertEqual((out["status"], out["changes"]), (status, changes))
         with self.assertRaises(ValueError):  # 안내 중 바꾸기인데 앱이 바뀐 답은 지금처럼 거절한다
             turn(guiding, "배민에서 짜장면으로 바꿔 줘", baemin, "order_food", {"menu": "짜장면"}, kind="modify")
+
+    def test_remove_counts_same_quantity(self):
+        """수량이 같은 메뉴를 하나 빼도 menu · quantity remove가 모두 나온다. 서버 GoalChanges가 개수까지 비교한다(4.5.2.1 D-3)"""
+        def turn(before, after, kind="modify"):
+            inp = {**INPUTS["guiding"], "text": "콜라 빼 줘", "step": "cart",
+                   "goal": {"package": "com.sampleapp", "version": None, "task": "order_food", "slots": before}}
+            llm = {**BASE, "kind": kind, "goal": {"package": "com.sampleapp", "task": "order_food", "slots": after}}
+            out = ai02.respond(inp, ai02.finish(to_wire(llm), inp), META)
+            return out["changes"], out["confirm"]
+
+        def gone(slot, value):
+            return {"slot": slot, "op": "remove", "before": value}
+
+        two = {"menu": ["치킨", "콜라"], "quantity": [1, 1]}
+        for name, before, after, changes, confirm in (
+            ("값 하나", two, {"menu": "치킨", "quantity": 1}, [gone("menu", "콜라"), gone("quantity", 1)], "치킨 · 1 · 콜라 빼기"),
+            ("하나짜리 목록", two, {"menu": ["치킨"], "quantity": [1]}, [gone("menu", "콜라"), gone("quantity", 1)], "치킨 · 1 · 콜라 빼기"),
+            ("수량이 다름", {**two, "quantity": [1, 2]}, {"menu": "치킨", "quantity": 1},
+             [gone("menu", "콜라"), gone("quantity", 2)], "치킨 · 1 · 콜라 빼기"),
+            ("셋 중 둘", {"menu": ["치킨", "콜라", "피자"], "quantity": [1, 1, 1]}, {"menu": "피자", "quantity": 1},
+             [gone("menu", "치킨"), gone("menu", "콜라"), gone("quantity", 1), gone("quantity", 1)], "피자 · 1 · 치킨 빼기 · 콜라 빼기"),
+            ("수량만 줄임", {**two, "quantity": [2, 2]}, {**two, "quantity": [2, 1]},
+             [{"slot": "quantity", "op": "add", "value": 1}, gone("quantity", 2)], "치킨, 콜라 · 2, 1"),
+        ):
+            with self.subTest(name):
+                self.assertEqual(turn(before, after), (changes, f"배민 음식 주문, 맞으세요? {confirm}"))
 
 
 class RespondTest(unittest.TestCase):

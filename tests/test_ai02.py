@@ -62,7 +62,9 @@ class ScenarioTest(unittest.TestCase):
                 self.assertEqual(code["goal_version"], e["goal_version"])
                 self.assertEqual(code["out_of_scope"], e["out_of_scope"])
                 self.assertEqual(code["notices"], e["notices"])
-                self.assertEqual(set(ai02.respond(inp, llm, META)), C2_KEYS)
+                response = ai02.respond(inp, llm, META)
+                self.assertEqual(set(response), C2_KEYS)
+                ai02.INTENT_OUTPUT_VALIDATOR.validate(response)
 
 
 class FinishTest(unittest.TestCase):

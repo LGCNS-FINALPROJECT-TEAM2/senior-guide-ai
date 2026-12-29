@@ -74,6 +74,8 @@ SCHEMA = obj(
     open_only={"type": "boolean"},
 )
 VALIDATOR = Draft202012Validator(SCHEMA)
+INTENT_OUTPUT_VALIDATOR = Draft202012Validator(
+    json.loads((PROMPTS / "c2-0.7.0-intent-output.json").read_text(encoding="utf-8")))
 
 
 def task_slots(package, task):

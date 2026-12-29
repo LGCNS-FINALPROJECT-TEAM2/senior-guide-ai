@@ -1,0 +1,643 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "C2 0.7.0 IntentOutput from senior-guide-backend 236567d1e78d93ab1aa26fbb8444bb5bc75fe5a1:contracts/c2-server-ai.openapi.yaml.",
+  "type": "object",
+  "required": [
+    "kind",
+    "status",
+    "goal",
+    "changes",
+    "unresolved",
+    "missing",
+    "clarify",
+    "confirm",
+    "out_of_scope",
+    "notices",
+    "meta"
+  ],
+  "properties": {
+    "kind": {
+      "type": "string",
+      "enum": [
+        "new",
+        "add",
+        "modify",
+        "cancel"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "ready",
+        "clarify",
+        "out_of_scope"
+      ]
+    },
+    "goal": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/Goal"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Change"
+      }
+    },
+    "unresolved": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "missing": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "clarify": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "about",
+            "question"
+          ],
+          "properties": {
+            "about": {
+              "type": "string"
+            },
+            "question": {
+              "type": "string"
+            },
+            "options": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "confirm": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "out_of_scope": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/OutOfScope"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "reselect_seat": {
+      "type": "boolean"
+    },
+    "notices": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Notice"
+      }
+    },
+    "meta": {
+      "$ref": "#/$defs/Meta"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "ready"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "confirm": {
+            "type": "string"
+          },
+          "missing": {
+            "maxItems": 0
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "ready"
+          },
+          "kind": {
+            "enum": [
+              "new",
+              "add",
+              "modify"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "goal": {
+            "type": "object",
+            "anyOf": [
+              {
+                "required": [
+                  "package"
+                ],
+                "properties": {
+                  "package": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "required": [
+                  "app_name"
+                ],
+                "properties": {
+                  "app_name": {
+                    "type": "string"
+                  }
+                }
+              }
+            ],
+            "additionalProperties": true
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "ready"
+          },
+          "kind": {
+            "enum": [
+              "add",
+              "modify"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "goal": {
+            "type": "object",
+            "required": [
+              "task"
+            ],
+            "properties": {
+              "task": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": true
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "ready"
+          },
+          "kind": {
+            "enum": [
+              "add",
+              "modify"
+            ]
+          }
+        },
+        "not": {
+          "required": [
+            "reselect_seat"
+          ],
+          "properties": {
+            "reselect_seat": {
+              "const": true
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "changes": {
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "reselect_seat"
+        ],
+        "properties": {
+          "reselect_seat": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "kind": {
+            "const": "modify"
+          },
+          "status": {
+            "const": "ready"
+          },
+          "goal": {
+            "type": "object",
+            "required": [
+              "task"
+            ],
+            "properties": {
+              "task": {
+                "const": "book_ticket"
+              }
+            },
+            "additionalProperties": true
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "clarify"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "clarify": {
+            "type": "object"
+          },
+          "missing": {
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "out_of_scope"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "out_of_scope": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "cancel"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "goal": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "goal"
+        ],
+        "properties": {
+          "goal": {
+            "type": "object",
+            "required": [
+              "package"
+            ],
+            "properties": {
+              "package": {
+                "type": "null"
+              }
+            },
+            "additionalProperties": true
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "status"
+        ],
+        "anyOf": [
+          {
+            "required": [
+              "missing"
+            ],
+            "properties": {
+              "status": {
+                "const": "clarify"
+              },
+              "missing": {
+                "contains": {
+                  "const": "package"
+                }
+              }
+            }
+          },
+          {
+            "properties": {
+              "status": {
+                "const": "out_of_scope"
+              }
+            }
+          },
+          {
+            "properties": {
+              "status": {
+                "const": "ready"
+              },
+              "goal": {
+                "required": [
+                  "app_name"
+                ],
+                "properties": {
+                  "app_name": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "$defs": {
+    "Goal": {
+      "type": "object",
+      "required": [
+        "package",
+        "version",
+        "task",
+        "slots"
+      ],
+      "properties": {
+        "package": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "task": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "app_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 50,
+          "pattern": "\\S"
+        },
+        "slots": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "not": {
+        "required": [
+          "package",
+          "app_name"
+        ],
+        "properties": {
+          "package": {
+            "type": "string"
+          },
+          "app_name": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "Change": {
+      "type": "object",
+      "required": [
+        "slot",
+        "op"
+      ],
+      "properties": {
+        "slot": {
+          "type": "string"
+        },
+        "op": {
+          "type": "string",
+          "enum": [
+            "add",
+            "set",
+            "remove"
+          ]
+        },
+        "value": {},
+        "before": {}
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "add"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "value"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "set"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "value",
+              "before"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "remove"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "before"
+            ]
+          }
+        }
+      ]
+    },
+    "OutOfScope": {
+      "type": "object",
+      "required": [
+        "reason",
+        "message"
+      ],
+      "properties": {
+        "reason": {
+          "type": "string",
+          "enum": [
+            "unsupported_app",
+            "unsupported_task",
+            "payment_or_auth",
+            "device_setting",
+            "no_installed_app"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "alternative": {
+          "$ref": "#/$defs/Alternative"
+        }
+      }
+    },
+    "Alternative": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "package",
+            "task"
+          ],
+          "properties": {
+            "package": {
+              "type": "string"
+            },
+            "task": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "Notice": {
+      "type": "object",
+      "required": [
+        "reason",
+        "message"
+      ],
+      "properties": {
+        "reason": {
+          "type": "string",
+          "enum": [
+            "unsupported_app",
+            "unsupported_task",
+            "payment_or_auth",
+            "device_setting",
+            "one_at_a_time"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "alternative": {
+          "$ref": "#/$defs/Alternative"
+        }
+      }
+    },
+    "Meta": {
+      "type": "object",
+      "required": [
+        "latency_ms",
+        "input_tokens",
+        "output_tokens"
+      ],
+      "properties": {
+        "latency_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "llm_latency_ms": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "input_tokens": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "output_tokens": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "model": {
+          "type": "string"
+        },
+        "prompt_version": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

@@ -323,9 +323,15 @@ def pick_request(body, headers, *, trial_file=None):
                 "idx": candidate["idx"], "role": candidate["role"],
                 "phrases": phrases or (["목록 밖"] if texts else []),
             })
+        record = {
+            "trace_id": headers.x_trace_id,
+            "request_id": headers.x_request_id,
+            "seat_selection_completed": any(text.strip() == "좌석 선택 완료" for text in body.get("info", [])),
+            "candidates": recorded_candidates,
+        }
         try:
             with PICK_TRIAL_LOCK:
-                trial_file.write(json.dumps({"trace_id": headers.x_trace_id, "request_id": headers.x_request_id, "candidates": recorded_candidates}, ensure_ascii=False) + "\n")
+                trial_file.write(json.dumps(record, ensure_ascii=False) + "\n")
                 trial_file.flush()
         except (OSError, ValueError) as exc:
             log.warning("AI_PICK_TRIAL_FILE write failed (%s)", type(exc).__name__)

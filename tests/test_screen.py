@@ -174,11 +174,11 @@ class Screen(unittest.TestCase):
                 self.assertEqual(self.pick_trial_request(client, "excluded", *excluded).status_code, 200)
                 serialized = path.read_text(encoding="utf-8")
                 self.assertEqual([json.loads(line) for line in serialized.splitlines()], [prior] + [
-                    {"trace_id": f"screen-{idx}", "request_id": "trial-request", "candidates": [
+                    {"trace_id": f"screen-{idx}", "request_id": "trial-request", "seat_selection_completed": False, "candidates": [
                         {"idx": 0, "role": "BUTTON", "phrases": [phrase] if isinstance(phrase, str) else phrase},
                     ]}
                     for idx, (_, phrase) in enumerate(examples)
-                ] + [{"trace_id": "excluded", "request_id": "trial-request", "candidates": [
+                ] + [{"trace_id": "excluded", "request_id": "trial-request", "seat_selection_completed": False, "candidates": [
                     {"idx": idx, "role": "BUTTON", "phrases": ["목록 밖"] if text else []}
                     for idx, text in enumerate(excluded)
                 ]}])
@@ -207,11 +207,32 @@ class Screen(unittest.TestCase):
                 self.assertEqual(self.pick_trial_request(client, "empty").status_code, 400)
                 self.assertEqual(self.pick_trial_request(client, "invalid", {"idx": 1, "role": "UNKNOWN"}).status_code, 400)
                 self.assertEqual(path.read_text(encoding="utf-8").splitlines(), [
-                    json.dumps({"trace_id": "roles", "request_id": "trial-request", "candidates": [
+                    json.dumps({"trace_id": "roles", "request_id": "trial-request", "seat_selection_completed": False, "candidates": [
                         {"idx": candidate["idx"], "role": candidate["role"], "phrases": phrases}
                         for candidate, phrases in zip(candidates, expected)
                     ]}, ensure_ascii=False),
                 ])
+
+    def test_pick_trial_records_seat_marker_without_screen_text(self):
+        candidate = {"idx": 0, "role": "BUTTON", "text": "예매", "desc": "7호차 12A"}
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "trial.jsonl"
+            with patch.dict(os.environ, AI_PICK_TRIAL_FILE=str(path)), TestClient(main.app) as client:
+                for trace, info in (
+                    ("present", ["7호차 12A", " 좌석 선택 완료 "]),
+                    ("missing", []),
+                    ("partial", ["좌석 선택 완료 전", "7호차 12A"]),
+                ):
+                    with patch.dict(self.body, info=info):
+                        self.assertEqual(self.pick_trial_request(client, trace, candidate).status_code, 200)
+            serialized = path.read_text(encoding="utf-8")
+            records = [json.loads(line) for line in serialized.splitlines()]
+            self.assertEqual([row["seat_selection_completed"] for row in records], [True, False, False])
+            for row in records:
+                self.assertEqual(row["candidates"], [{"idx": 0, "role": "BUTTON", "phrases": ["목록 밖"]}])
+            for text in ("좌석 선택 완료", "예매", "7호차 12A"):
+                self.assertNotIn(text, serialized)
+        self.create.assert_not_called()
 
     def test_pick_trial_write_failure(self):
         with TemporaryDirectory() as directory:
@@ -235,7 +256,7 @@ class Screen(unittest.TestCase):
                     responses = list(pool.map(lambda idx: self.pick_trial_request(client, "parallel", "담기", request_id=f"request-{idx}"), range(32)))
                 self.assertTrue(all(response.status_code == 200 for response in responses))
                 self.assertCountEqual([json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()], [
-                    {"trace_id": "parallel", "request_id": f"request-{idx}", "candidates": [{"idx": 0, "role": "BUTTON", "phrases": ["담기"]}]}
+                    {"trace_id": "parallel", "request_id": f"request-{idx}", "seat_selection_completed": False, "candidates": [{"idx": 0, "role": "BUTTON", "phrases": ["담기"]}]}
                     for idx in range(32)
                 ])
 

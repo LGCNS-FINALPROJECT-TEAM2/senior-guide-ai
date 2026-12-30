@@ -123,3 +123,7 @@ python eval/pick_eval.py
 ```
 
 마지막 명령은 개발 셋 16건의 계약과 정답 형식만 검사합니다. `python eval/pick_eval.py --live`는 서버를 띄우지 않고 `/pick` 처리 함수를 직접 불러 실제 모델로 채점합니다. 환경 변수 `ANTHROPIC_API_KEY`가 필요하고 모델 호출 비용이 발생합니다. 시험 셋은 `--cases eval/test_food.json`을 붙입니다. 결과표와 틀린 화면 목록(`-wrong.md`)은 `eval/results/`에 저장하고 커밋하지 않습니다. 오답이나 오류가 있으면 종료 코드 1을 반환합니다.
+
+## 화면 이미지 분석
+
+`POST /ai/v1/analyze`는 가림 처리한 JPEG 또는 WebP와 C2 화면 후보를 받습니다. 서버가 사진 전송 동의와 민감 화면 여부를 확인한 뒤 호출합니다. `AI_VISION_MODEL`을 설정하지 않으면 외부 호출 없이 502 UPSTREAM_CONFIG를 반환합니다. 실제 모델 및 실기기 연동은 별도로 검증해야 합니다.

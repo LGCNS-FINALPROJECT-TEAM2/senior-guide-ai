@@ -21,16 +21,19 @@ from pydantic import BaseModel, Field, model_validator
 
 import ai02
 import ai04
+import ai05
 
 ROOT = Path(__file__).resolve().parent
 # 이 사본은 원본 C2 0.6.4와 다르다. 0.7.0 초안의 Candidate.is_popup을 먼저 넣었다. 원본과 다시 맞출 때 지우지 않는다
 C2 = json.loads((ROOT / "prompts/c2-0.6.4.json").read_text(encoding="utf-8"))
 VALIDATORS = {k: Draft202012Validator({"$defs": C2, **C2[k]})
-              for k in ("PickInput", "PickOutput")}
+              for k in ("PickInput", "PickOutput", "AnalyzeInput", "AnalyzeOutput")}
+
 
 # 키는 환경 변수 ANTHROPIC_API_KEY 하나로만 읽는다(홈서버 --env-file · k8s Secret 주입과 같은 코드).
 # 로컬 개발만 저장소 루트 .env를 쓰며, 이미 있는 환경 변수는 덮어쓰지 않는다
 load_dotenv(ROOT / ".env")
+VISION_MODEL = os.environ.get("AI_VISION_MODEL")
 API_KEY = os.environ.get("ANTHROPIC_API_KEY")
 if not API_KEY:
     # 키 없이 떠서 요청마다 500을 내지 않고, 컨테이너 시작에서 바로 멈춘다
@@ -305,12 +308,23 @@ _PICK_TRIAL_MATCH = re.compile(rf"(?<![^\W\d_])(?:{_PICK_TRIAL_ALTERNATIVES})(?!
 
 
 def pick_request(body, headers, *, trial_file=None):
+    return screen_request(body, headers, "Pick", trial_file=trial_file)
+
+
+def screen_request(body, headers, kind, *, trial_file=None):
     start = time.perf_counter()
+    vision = kind == "Analyze"
     try:
-        VALIDATORS["PickInput"].validate(body)
+        VALIDATORS[kind + "Input"].validate(body)
         candidates = body["candidates"]
         if any(type(c["idx"]) is not int for c in candidates) or len({c["idx"] for c in candidates}) != len(candidates):
             return bad_request()
+        if not vision and any(type(c[k]) is not bool for c in candidates for k in ("danger", "unsure") if k in c):
+            return bad_request()
+        if vision:
+            if body.get("external_ai", True) is not True:
+                return bad_request()
+            ai05.check(body)
     except (ValidationError, ValueError):
         return bad_request()
 
@@ -341,25 +355,30 @@ def pick_request(body, headers, *, trial_file=None):
             log.warning("AI_PICK_TRIAL_FILE write failed (%s)", type(exc).__name__)
 
     def run():
-        model = ai02.MODEL
-        meta = dict(model=model or "none", prompt_version=ai04.PROMPT_VERSION,
+        model = VISION_MODEL if vision else ai02.MODEL
+        meta = dict(model=model or "none", prompt_version=ai05.PROMPT_VERSION if vision else ai04.PROMPT_VERSION,
                     latency_ms=0, llm_latency_ms=None, input_tokens=0, output_tokens=0)
 
         def stamp():
             meta["latency_ms"] = round((time.perf_counter() - start) * 1000)
             return meta
 
-        if not body.get("external_ai", True) or body["step"] == "payment":
+        if vision and not model:
+            return error(502, "UPSTREAM_CONFIG", "Vision model not configured.", False, stamp())
+        if not vision and (not body.get("external_ai", True) or body["step"] == "payment"):
             meta["model"] = "none"
             return JSONResponse(dict(ai04.unknown(), meta=stamp()))
-        # 모르는 후보 필드는 외부로 전달하지 않는다
-        body["candidates"] = [{k: v for k, v in c.items() if k in C2["Candidate"]["properties"]}
-                              for c in candidates]
-        kwargs, sent = ai04.request(body)
+        if vision:
+            kwargs = ai05.request(body)
+        else:
+            # 모르는 후보 필드는 외부로 전달하지 않는다
+            body["candidates"] = [{k: v for k, v in c.items() if k in C2["Candidate"]["properties"] or k in ("danger", "unsure")}
+                                  for c in candidates]
+            kwargs, sent = ai04.request(body)
         t0 = time.perf_counter()
         remaining = headers.x_timeout_ms / 1000 - (t0 - start) - 0.05
         if remaining <= 0:
-            return error(504, "MODEL_TIMEOUT", "Deadline exceeded.", True, stamp())
+            return timeout(stamp())
         try:
             result = claude.with_options(timeout=remaining).messages.create(model=model, **kwargs)
         except anthropic.APIError as exc:
@@ -368,23 +387,28 @@ def pick_request(body, headers, *, trial_file=None):
         u = result.usage
         meta.update(input_tokens=u.input_tokens + (u.cache_read_input_tokens or 0) + (u.cache_creation_input_tokens or 0),
                     output_tokens=u.output_tokens, llm_latency_ms=round((time.perf_counter()-t0)*1000))
+        if (time.perf_counter() - start) * 1000 > headers.x_timeout_ms:
+            return timeout(stamp())
         if result.stop_reason == "refusal":
             return error(502, "MODEL_REFUSED", "Model refused the request.", False, stamp())
         try:
             if result.stop_reason == "max_tokens":
                 raise ValueError("truncated")
             raw = "".join(b.text for b in result.content if b.type == "text")
-            out = ai04.finish(raw, sent, body)
-            # finish가 TAP을 UNKNOWN 등으로 바꾸면 응답에서 번호가 사라져 바꾸기 전 판단을 남긴다. 화면 글자는 넣지 않는다
-            judged = json.loads(raw)
-            log.info("ai04 pick trace_id=%s request_id=%s action=%s pick=%s second=%s confidence=%s out_action=%s",
-                     headers.x_trace_id, headers.x_request_id, judged["action"], judged["pick"], judged["second"],
-                     judged["confidence"], out["action"])
+            if vision:
+                out = ai05.finish(raw, body)
+            else:
+                out = ai04.finish(raw, sent, body)
+                # finish가 TAP을 UNKNOWN 등으로 바꾸면 응답에서 번호가 사라져 바꾸기 전 판단을 남긴다. 화면 글자는 넣지 않는다
+                judged = json.loads(raw)
+                log.info("ai04 pick trace_id=%s request_id=%s action=%s pick=%s second=%s confidence=%s out_action=%s",
+                         headers.x_trace_id, headers.x_request_id, judged["action"], judged["pick"], judged["second"],
+                         judged["confidence"], out["action"])
             out["meta"] = stamp()
-            VALIDATORS["PickOutput"].validate(out)
+            VALIDATORS[kind + "Output"].validate(out)
             return JSONResponse(out)
         except (ValueError, ValidationError, OverflowError):
-            return error(502, "SCHEMA_INVALID", "Invalid model output for Pick", True, stamp())
+            return error(502, "SCHEMA_INVALID", "Invalid model output for " + kind, True, stamp())
 
     return run_limited(run)
 
@@ -392,3 +416,8 @@ def pick_request(body, headers, *, trial_file=None):
 @app.post("/ai/v1/pick")
 def pick(body: dict, headers: Annotated[C2Headers, Header()], request: Request) -> Response:
     return pick_request(body, headers, trial_file=getattr(request.app.state, "pick_trial_file", None))
+
+
+@app.post("/ai/v1/analyze")
+def analyze(body: dict, headers: Annotated[C2Headers, Header()]) -> Response:
+    return screen_request(body, headers, "Analyze")

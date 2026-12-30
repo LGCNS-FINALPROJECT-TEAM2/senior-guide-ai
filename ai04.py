@@ -8,7 +8,7 @@ from jsonschema import Draft202012Validator
 from ai02 import PROMPTS
 from pick_match import _match, _plain, _time, popup_close, prepare, target
 
-PROMPT_VERSION = "ai04-v0.6"
+PROMPT_VERSION = "ai04-v0.7"
 ROOT = PROMPTS / "pick"
 SETTINGS = json.loads((ROOT / "settings.json").read_text(encoding="utf-8"))
 END = {task: ending for ending, tasks in SETTINGS["endings"].items() for task in tasks}
@@ -19,6 +19,14 @@ FOOD_AFTER = "- 요청하지 않은 상품을 더 담는 버튼은 고르지 않
 assert FOOD_AFTER in SYSTEM[0]["text"]
 FOOD = [{**SYSTEM[0], "text": SYSTEM[0]["text"].replace(
     FOOD_AFTER, FOOD_AFTER + (ROOT / "food.md").read_text(encoding="utf-8"))}]
+SEAT_SELECTION_COMPLETED = "좌석 선택 완료"
+KORAIL_SEAT = [*SYSTEM, {"type": "text", "text": (
+    "info는 누를 수 없는 화면 글자다. ‘좌석 선택 완료’는 사용자가 좌석을 이미 골랐다는 뜻이다. "
+    "좌석 선택을 다시 요구하지 않는다. 다음으로 넘기는 활성 예매 버튼이 하나뿐이면 "
+    "그 번호를 TAP하고 confidence는 0.90 이상으로 쓴다. "
+    "비활성 예매나 ‘좌석 다시 선택’은 다음으로 넘기는 버튼이 아니다. "
+    "이 버튼만 있으면 UNKNOWN을 낸다."
+)}]
 SCHEMA = json.loads((ROOT / "output.json").read_text(encoding="utf-8"))
 VALIDATOR = Draft202012Validator(SCHEMA)
 UNSAFE = re.compile(r"무조건|반드시|절대|100%|실패하면|큰일|비밀번호|인증번호|송금|결제|로그인")
@@ -36,6 +44,12 @@ def unknown(confidence=0):
     return dict(action="UNKNOWN", pick=None, scroll=None, say=None, confidence=confidence, alt_pick=None)
 
 
+def korail_seat_completed(body):
+    goal = body["goal"]
+    return (goal.get("package") == "com.korail.talk" and goal["task"] == "book_ticket"
+            and any(text.strip() == SEAT_SELECTION_COMPLETED for text in body.get("info", [])))
+
+
 def request(body):
     history = [h["picked"] for h in body.get("history", [])]
     candidates = prepare(body)
@@ -49,7 +63,10 @@ def request(body):
     context = {"step": body["step"], "ending": END.get(goal["task"], "완료 판단 보류"), "candidates": structure}
     screen = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c").replace(">", "\\u003e")
     content = json.dumps(context, ensure_ascii=False) + "\n<screen_text>" + screen + "</screen_text>"
-    return {"max_tokens": 300, "thinking": {"type": "disabled"}, "system": FOOD if "menu" in goal["slots"] else SYSTEM,
+    system = FOOD if "menu" in goal["slots"] else SYSTEM
+    if korail_seat_completed(body):
+        system = KORAIL_SEAT
+    return {"max_tokens": 300, "thinking": {"type": "disabled"}, "system": system,
             "output_config": {"effort": "low", "format": {"type": "json_schema", "schema": SCHEMA}},
             "messages": [{"role": "user", "content": content}]}, candidates
 
@@ -101,7 +118,12 @@ def finish(raw, candidates, body):
     c = None
     if action == "TAP":
         c = next((c for c in candidates if c["idx"] == idx), None)
-        if type(idx) is not int or not c or not c.get("enabled", True):
+        if type(idx) is not int or not c:
+            raise ValueError("pick")
+        if c.get("enabled") is False:
+            if (len(candidates) == 1 and c["role"] == "BUTTON"
+                    and c["display"] in ("예매", "바로 예매") and korail_seat_completed(body)):
+                return unknown(confidence)
             raise ValueError("pick")
         if c["forbidden"] or c["repeated"] or not c["display"]:
             return unknown()

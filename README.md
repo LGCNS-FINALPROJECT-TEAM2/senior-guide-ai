@@ -123,3 +123,12 @@ python eval/pick_eval.py
 ```
 
 마지막 명령은 개발 셋 16건의 계약과 정답 형식만 검사합니다. `python eval/pick_eval.py --live`는 서버를 띄우지 않고 `/pick` 처리 함수를 직접 불러 실제 모델로 채점합니다. 환경 변수 `ANTHROPIC_API_KEY`가 필요하고 모델 호출 비용이 발생합니다. 시험 셋은 `--cases eval/test_food.json`을 붙입니다. 결과표와 틀린 화면 목록(`-wrong.md`)은 `eval/results/`에 저장하고 커밋하지 않습니다. 오답이나 오류가 있으면 종료 코드 1을 반환합니다.
+
+## 커넥톰 검사
+
+```powershell
+python eval/connectome_check.py docs/ok01-korail-map_v6.json
+python -m unittest tests.test_connectome_check
+```
+
+커넥톰 JSON의 필수 칸, `action` 등 정해진 값, 화면 연결을 [명세](docs/커넥톰_명세서_v1.13_1222.md) 기준으로 검사합니다. 파일을 여러 개 받아 잘못된 곳을 위치와 함께 한 줄씩 모두 출력하고, 문제가 있으면 종료 코드 1을 반환합니다. `eval/c3-connectome.schema.json`은 백엔드 계약(커밋 `990bd50`)의 사본이므로 계약이 바뀌면 함께 바꿉니다.

@@ -31,6 +31,30 @@ def model_reply(_request):
         "stop_reason": "end_turn", "stop_sequence": None, "usage": {"input_tokens": 10, "output_tokens": 5}})
 
 
+class ModelInputTest(unittest.TestCase):
+    def test_slots_reach_model_in_settings_order(self):
+        """안내 서버가 JSONB에 저장했다 보낸 목표(짧은 이름부터)도 모델에는 설정 순서로, 말하지 않은 값 없이 간다. 모르는 slot은 버리지 않는다"""
+        for package, app_name, task, slots, want in (
+            ("com.korail.talk", None, "book_ticket", {"date": "2026-12-31", "time": "14:00", "arrival": "대전", "departure": None, "passengers": 2},
+             ["arrival", "date", "time", "passengers"]),
+            (None, "버스앱", "book_ticket", {"date": "2026-12-31", "arrival": "대전", "departure": "수원"}, ["departure", "arrival", "date"]),
+            ("com.kakao.talk", None, "send_message", {"etc": "값", "message": "갈게", "recipient": "딸"}, ["recipient", "message", "etc"]),
+        ):
+            sent = []
+
+            def reply(request):
+                sent.append(json.loads(json.loads(request.content)["messages"][0]["content"]))
+                return model_reply(request)
+            client = anthropic.Anthropic(api_key="test-key", max_retries=0,
+                                         http_client=httpx2.Client(transport=httpx2.MockTransport(reply)))
+            goal = {"package": package, "app_name": app_name, "version": None, "task": task, "slots": slots}
+            body = main.IntentInput(text="부산으로 바꿔 줘", today="2026-12-29", phase="guiding", goal=goal, asked=None, step="other")
+            with self.subTest(task=task, package=package), mock.patch.object(main, "claude", client):
+                main.answer(body, HEADERS)
+                self.assertEqual(list(sent[0]["goal"]["slots"]), want)
+                self.assertEqual(sent[0]["goal"]["slots"], {k: v for k, v in slots.items() if v is not None})
+
+
 class TimeoutTest(unittest.TestCase):
     def test_answer_in_time_is_200(self):
         self.assertEqual(call(model_reply)[0], 200)

@@ -232,6 +232,8 @@ def answer(body: IntentInput, headers: C2Headers) -> Response:
     inp = body.model_dump(mode="json", include=INPUT_KEYS)
     # 깔린 앱은 모델에 보내지 않고 코드가 앱 보기를 거를 때만 쓴다
     known = {**inp, "installed_apps": body.model_dump(include={"installed_apps"})["installed_apps"]}
+    if inp["goal"]:
+        inp["goal"] = {**inp["goal"], "slots": ai02.model_slots(inp["goal"])}
     # latency_ms = AI 서비스 전체 처리 시간, llm_latency_ms = 외부 LLM 호출 시간(인프라 병목 분석용)
     meta = {"latency_ms": 0, "llm_latency_ms": None, "input_tokens": None, "output_tokens": None,
             "model": ai02.MODEL, "prompt_version": ai02.PROMPT_VERSION}

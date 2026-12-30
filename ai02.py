@@ -98,6 +98,13 @@ def allowed_slots(goal):
     return {s.rstrip("?") for ts in APP_TASKS.values() for s in ts.get(goal["task"], [])}
 
 
+def model_slots(goal):
+    """모델에 보낼 slot. 설정에 적힌 순서로 두고 말하지 않은 값(null)은 뺀다.
+    안내 서버가 목표를 JSONB로 저장해 도착이 출발보다 앞에 오면, 모델이 「부산으로 바꿔 줘」의 새 값을 빠뜨리거나 출발에 넣는다"""
+    names = [s.rstrip("?") for p, ts in APP_TASKS.items() if goal["package"] in (None, p) for s in ts.get(goal["task"], [])]
+    return {n: goal["slots"][n] for n in dict.fromkeys([*names, *goal["slots"]]) if goal["slots"].get(n) is not None}
+
+
 # ---------- LLM 출력 검사 · 보정 (코드 명세 2장) ----------
 
 def parse_value(v):

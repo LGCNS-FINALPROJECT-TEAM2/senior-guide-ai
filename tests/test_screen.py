@@ -55,8 +55,8 @@ class Screen(unittest.TestCase):
                 self.assertIsNone(out["alt_pick"])
                 self.assertEqual((out.get("blocked") or {}).get("reason"), case.get("blocked"))
 
-    def pick_trial_request(self, client, trace_id, *texts, request_id="trial-request"):
-        body = dict(self.body, external_ai=False, candidates=[
+    def pick_trial_request(self, client, trace_id, *texts, request_id="trial-request", info=()):
+        body = dict(self.body, external_ai=False, info=list(info), candidates=[
             text if isinstance(text, dict) else {"idx": idx, "role": "BUTTON", "text": text}
             for idx, text in enumerate(texts)
         ])
@@ -96,6 +96,8 @@ class Screen(unittest.TestCase):
 
     def test_pick_trial_file(self):
         examples = [
+            ("예매 7호차 12A", "예매"),
+            ("바로 예매 7호차 12A", "바로 예매"),
             ("최소주문 12,000원", "최소주문"),
             ("최소주문 12000원", "최소주문"),
             ("12,000원 담기", "담기"),
@@ -148,6 +150,7 @@ class Screen(unittest.TestCase):
             ("만원 담기", "담기"),
         ]
         excluded = [
+            "재예매권",
             "홈플러스",
             "가게 이름 44,000원",
             "5,000원",
@@ -174,11 +177,11 @@ class Screen(unittest.TestCase):
                 self.assertEqual(self.pick_trial_request(client, "excluded", *excluded).status_code, 200)
                 serialized = path.read_text(encoding="utf-8")
                 self.assertEqual([json.loads(line) for line in serialized.splitlines()], [prior] + [
-                    {"trace_id": f"screen-{idx}", "request_id": "trial-request", "candidates": [
+                    {"trace_id": f"screen-{idx}", "request_id": "trial-request", "seat_selection_completed": False, "info_count": 0, "candidates": [
                         {"idx": 0, "role": "BUTTON", "phrases": [phrase] if isinstance(phrase, str) else phrase},
                     ]}
                     for idx, (_, phrase) in enumerate(examples)
-                ] + [{"trace_id": "excluded", "request_id": "trial-request", "candidates": [
+                ] + [{"trace_id": "excluded", "request_id": "trial-request", "seat_selection_completed": False, "info_count": 0, "candidates": [
                     {"idx": idx, "role": "BUTTON", "phrases": ["목록 밖"] if text else []}
                     for idx, text in enumerate(excluded)
                 ]}])
@@ -207,11 +210,32 @@ class Screen(unittest.TestCase):
                 self.assertEqual(self.pick_trial_request(client, "empty").status_code, 400)
                 self.assertEqual(self.pick_trial_request(client, "invalid", {"idx": 1, "role": "UNKNOWN"}).status_code, 400)
                 self.assertEqual(path.read_text(encoding="utf-8").splitlines(), [
-                    json.dumps({"trace_id": "roles", "request_id": "trial-request", "candidates": [
+                    json.dumps({"trace_id": "roles", "request_id": "trial-request", "seat_selection_completed": False, "info_count": 0, "candidates": [
                         {"idx": candidate["idx"], "role": candidate["role"], "phrases": phrases}
                         for candidate, phrases in zip(candidates, expected)
                     ]}, ensure_ascii=False),
                 ])
+
+    def test_pick_trial_records_seat_marker_without_screen_text(self):
+        candidate = {"idx": 0, "role": "BUTTON", "text": "예매", "desc": "7호차 12A"}
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "trial.jsonl"
+            with patch.dict(os.environ, AI_PICK_TRIAL_FILE=str(path)), TestClient(main.app) as client:
+                for trace, info in (
+                    ("present", ["7호차 12A", " 좌석 선택 완료 "]),
+                    ("missing", []),
+                    ("partial", ["좌석 선택 완료 전", "7호차 12A"]),
+                ):
+                    self.assertEqual(self.pick_trial_request(client, trace, candidate, info=info).status_code, 200)
+            serialized = path.read_text(encoding="utf-8")
+            records = [json.loads(line) for line in serialized.splitlines()]
+            self.assertEqual([row["seat_selection_completed"] for row in records], [True, False, False])
+            self.assertEqual([row["info_count"] for row in records], [2, 0, 2])
+            for row in records:
+                self.assertEqual(row["candidates"], [{"idx": 0, "role": "BUTTON", "phrases": ["예매"]}])
+            for text in ("좌석 선택 완료", "7호차 12A"):
+                self.assertNotIn(text, serialized)
+        self.create.assert_not_called()
 
     def test_pick_trial_write_failure(self):
         with TemporaryDirectory() as directory:
@@ -235,7 +259,7 @@ class Screen(unittest.TestCase):
                     responses = list(pool.map(lambda idx: self.pick_trial_request(client, "parallel", "담기", request_id=f"request-{idx}"), range(32)))
                 self.assertTrue(all(response.status_code == 200 for response in responses))
                 self.assertCountEqual([json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()], [
-                    {"trace_id": "parallel", "request_id": f"request-{idx}", "candidates": [{"idx": 0, "role": "BUTTON", "phrases": ["담기"]}]}
+                    {"trace_id": "parallel", "request_id": f"request-{idx}", "seat_selection_completed": False, "info_count": 0, "candidates": [{"idx": 0, "role": "BUTTON", "phrases": ["담기"]}]}
                     for idx in range(32)
                 ])
 
@@ -267,6 +291,21 @@ class Screen(unittest.TestCase):
         self.assertNotIn("private", text)
         self.assertIn("pick.idx", text)
         self.assertEqual(out["meta"]["input_tokens"], 15)
+
+    def test_disabled_booking_after_seat_selection(self):
+        self.body["goal"].update(package="com.korail.talk", task="book_ticket")
+        self.body.update(info=["좌석 선택 완료"], candidates=[
+            {"idx": 3, "role": "BUTTON", "text": "예매", "enabled": False}
+        ])
+        self.out["confidence"] = .90
+        result = self.run_case()
+        self.assertEqual((result["action"], result["pick"], result["confidence"]), ("UNKNOWN", None, .90))
+
+        self.out["pick"] = 99
+        self.assertEqual(self.run_case(502)["error"]["code"], "SCHEMA_INVALID")
+        self.out["pick"] = 3
+        self.body["info"] = []
+        self.assertEqual(self.run_case(502)["error"]["code"], "SCHEMA_INVALID")
 
     def test_is_popup_reaches_model(self):
         # C2 사본에 없는 후보 필드는 main.py에서 걸러진다. is_popup은 모델까지 가야 한다

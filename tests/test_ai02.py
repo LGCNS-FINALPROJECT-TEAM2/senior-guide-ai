@@ -40,8 +40,8 @@ class ScenarioTest(unittest.TestCase):
     def test_expected_llm_output_assembles_to_expected_code(self):
         scored = [s for s in SCENARIOS if s["scored"]]
         self.assertEqual(len(scored), 70)
-        self.assertEqual(len({v["input"]["text"] for v in VALIDATION} - {s["input"]["text"] for s in SCENARIOS}), 100)
-        self.assertEqual(sum(v["senior"] is not None for v in VALIDATION), 30)
+        self.assertEqual(len({v["input"]["text"] for v in VALIDATION} - {s["input"]["text"] for s in SCENARIOS}), 110)
+        self.assertEqual(sum(v["senior"] is not None for v in VALIDATION), 32)
         for sc in scored + VALIDATION:
             with self.subTest(sc["id"]):
                 inp, e = sc["input"], sc["expected"]["code"]

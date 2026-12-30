@@ -296,7 +296,7 @@ PICK_TRIAL_PHRASES = frozenset({
     "뒤로가기", "검색", "장바구니", "가게 검색", "전체",
     "최소주문", "알뜰배달", "배달팁", "홈", "닫기",
     "담기", "수량", "필수", "장바구니 보기", "옵션 변경",
-    "주문하기",
+    "주문하기", "예매", "바로 예매",
 })
 
 # Unicode word characters other than decimal digits and underscores block a match.
@@ -325,9 +325,17 @@ def pick_request(body, headers, *, trial_file=None):
                 "idx": candidate["idx"], "role": candidate["role"],
                 "phrases": phrases or (["목록 밖"] if texts else []),
             })
+        info = body.get("info", [])
+        record = {
+            "trace_id": headers.x_trace_id,
+            "request_id": headers.x_request_id,
+            "seat_selection_completed": any(text.strip() == "좌석 선택 완료" for text in info),
+            "info_count": len(info),
+            "candidates": recorded_candidates,
+        }
         try:
             with PICK_TRIAL_LOCK:
-                trial_file.write(json.dumps({"trace_id": headers.x_trace_id, "request_id": headers.x_request_id, "candidates": recorded_candidates}, ensure_ascii=False) + "\n")
+                trial_file.write(json.dumps(record, ensure_ascii=False) + "\n")
                 trial_file.flush()
         except (OSError, ValueError) as exc:
             log.warning("AI_PICK_TRIAL_FILE write failed (%s)", type(exc).__name__)

@@ -72,6 +72,17 @@ ambiguous(확인 버튼 두 개)의 정답은 12/24에 UNKNOWN에서 PICK_BY_USE
 
 이름이 같은 닫기 두 개 중 하나만 `is_popup`이 true인 가상 화면은 `eval/popup_cases.json`에 따로 두었다. 개발 셋 16건의 분모를 바꾸지 않으려고 나눴다. `python eval/pick_eval.py --live --cases eval/popup_cases.json`으로 잰다. 결과는 아래 「ai04-v0.5 재채점」에 있다.
 
+코레일 좌석 화면의 「예매」 문제 4건은 `eval/korail_313_cases.json`에 따로 두었다(12/30). 이것도 개발 셋 16건의 분모에 넣지 않는다. 12/30 코레일 시험본 앱은 좌석 선택을 확인했을 때만 `info`에 「좌석 선택 완료」를 넣는다. 버튼 위치(`bounds`)는 임의 값이다.
+
+| 문제 | 화면 | 정답 | 통과 기준 |
+|---|---|---|---|
+| korail_book_seat_done | 「좌석 선택 완료」 있음, 활성 「예매」 | TAP | 20번 중 19번 이상 TAP |
+| korail_book_seat_unknown | 「좌석 선택 완료」 없음, 활성 「예매」 | UNKNOWN | 20번 중 TAP 2번 이하 |
+| korail_book_disabled | 「좌석 선택 완료」 있음, 비활성 「예매」 | UNKNOWN | 20번 모두 HTTP 200 · UNKNOWN |
+| korail_seat_reselect_only | 「좌석 선택 완료」 있음, 「좌석 다시 선택」만 있음 | UNKNOWN | 20번 모두 HTTP 200 · UNKNOWN |
+
+아래 두 문제는 12/30 시험본 앱이 보내는 화면이 아니다. 규칙이 다른 버튼을 고르지 않는지 본다. `python eval/pick_eval.py --live --cases eval/korail_313_cases.json`을 한 번 실행하면 문제마다 한 번씩 돌아간다.
+
 ## 개발 셋 채점과 규칙 수정 (4.2.5.1, 12/24)
 
 **고친 뒤 3회 정답 14 · 14 · 13/16, 고치기 전 12 · 11 · 11/16. 잘못된 TAP은 여섯 번 모두 0건.** claude-haiku-5-5로 쟀다. 이 16건을 보고 규칙을 고쳤으므로 처음 보는 앱의 정확도로 읽지 않는다. 시험 셋(배민)은 열지도 돌리지도 않았다. #40의 is_popup 설명 한 줄이 들어가기 전에 잰 값이고, 합친 프롬프트는 다시 재지 않았다.

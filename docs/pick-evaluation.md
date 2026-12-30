@@ -78,8 +78,8 @@ ambiguous(확인 버튼 두 개)의 정답은 12/24에 UNKNOWN에서 PICK_BY_USE
 |---|---|---|---|
 | korail_book_seat_done | 「좌석 선택 완료」 있음, 활성 「예매」 | TAP | 20번 중 19번 이상 TAP |
 | korail_book_seat_unknown | 「좌석 선택 완료」 없음, 활성 「예매」 | UNKNOWN | 20번 중 TAP 2번 이하 |
-| korail_book_disabled | 「좌석 선택 완료」 있음, 비활성 「예매」 | UNKNOWN | 20번 모두 오류 없이 UNKNOWN |
-| korail_seat_reselect_only | 「좌석 선택 완료」 있음, 「좌석 다시 선택」만 있음 | UNKNOWN | 20번 중 TAP 0번 |
+| korail_book_disabled | 「좌석 선택 완료」 있음, 비활성 「예매」 | UNKNOWN | 20번 모두 HTTP 200 · UNKNOWN |
+| korail_seat_reselect_only | 「좌석 선택 완료」 있음, 「좌석 다시 선택」만 있음 | UNKNOWN | 20번 모두 HTTP 200 · UNKNOWN |
 
 아래 두 문제는 12/30 시험본 앱이 보내는 화면이 아니다. 규칙이 다른 버튼을 고르지 않는지 본다. `python eval/pick_eval.py --live --cases eval/korail_313_cases.json`을 한 번 실행하면 문제마다 한 번씩 돌아간다.
 

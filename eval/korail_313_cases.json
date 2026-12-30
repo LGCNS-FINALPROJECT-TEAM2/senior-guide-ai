@@ -1,0 +1,188 @@
+[
+  {
+    "name": "korail_book_seat_done",
+    "body": {
+      "goal": {
+        "package": "com.korail.talk",
+        "version": null,
+        "task": "book_ticket",
+        "slots": {
+          "departure": "서울",
+          "arrival": "대전",
+          "date": "2027-01-05",
+          "time": "12:00",
+          "passengers": 1
+        }
+      },
+      "step": "other",
+      "candidates": [
+        {
+          "idx": 0,
+          "text": "예매",
+          "desc": null,
+          "role": "BUTTON",
+          "selected": false,
+          "editable": false,
+          "enabled": true,
+          "scrollable": false,
+          "src": "A11Y",
+          "parent_idx": null,
+          "rid": null,
+          "cls": null,
+          "bounds": [
+            560,
+            2080,
+            1040,
+            2220
+          ]
+        }
+      ],
+      "info": [
+        "좌석 선택 완료"
+      ],
+      "history": [],
+      "external_ai": true
+    },
+    "action": "TAP",
+    "pick": 0
+  },
+  {
+    "name": "korail_book_seat_unknown",
+    "body": {
+      "goal": {
+        "package": "com.korail.talk",
+        "version": null,
+        "task": "book_ticket",
+        "slots": {
+          "departure": "서울",
+          "arrival": "대전",
+          "date": "2027-01-05",
+          "time": "12:00",
+          "passengers": 1
+        }
+      },
+      "step": "other",
+      "candidates": [
+        {
+          "idx": 0,
+          "text": "예매",
+          "desc": null,
+          "role": "BUTTON",
+          "selected": false,
+          "editable": false,
+          "enabled": true,
+          "scrollable": false,
+          "src": "A11Y",
+          "parent_idx": null,
+          "rid": null,
+          "cls": null,
+          "bounds": [
+            560,
+            2080,
+            1040,
+            2220
+          ]
+        }
+      ],
+      "info": [],
+      "history": [],
+      "external_ai": true
+    },
+    "action": "UNKNOWN",
+    "pick": null
+  },
+  {
+    "name": "korail_book_disabled",
+    "body": {
+      "goal": {
+        "package": "com.korail.talk",
+        "version": null,
+        "task": "book_ticket",
+        "slots": {
+          "departure": "서울",
+          "arrival": "대전",
+          "date": "2027-01-05",
+          "time": "12:00",
+          "passengers": 1
+        }
+      },
+      "step": "other",
+      "candidates": [
+        {
+          "idx": 0,
+          "text": "예매",
+          "desc": null,
+          "role": "BUTTON",
+          "selected": false,
+          "editable": false,
+          "enabled": false,
+          "scrollable": false,
+          "src": "A11Y",
+          "parent_idx": null,
+          "rid": null,
+          "cls": null,
+          "bounds": [
+            560,
+            2080,
+            1040,
+            2220
+          ]
+        }
+      ],
+      "info": [
+        "좌석 선택 완료"
+      ],
+      "history": [],
+      "external_ai": true
+    },
+    "action": "UNKNOWN",
+    "pick": null
+  },
+  {
+    "name": "korail_seat_reselect_only",
+    "body": {
+      "goal": {
+        "package": "com.korail.talk",
+        "version": null,
+        "task": "book_ticket",
+        "slots": {
+          "departure": "서울",
+          "arrival": "대전",
+          "date": "2027-01-05",
+          "time": "12:00",
+          "passengers": 1
+        }
+      },
+      "step": "other",
+      "candidates": [
+        {
+          "idx": 0,
+          "text": "좌석 다시 선택",
+          "desc": null,
+          "role": "BUTTON",
+          "selected": false,
+          "editable": false,
+          "enabled": true,
+          "scrollable": false,
+          "src": "A11Y",
+          "parent_idx": null,
+          "rid": null,
+          "cls": null,
+          "bounds": [
+            560,
+            2080,
+            1040,
+            2220
+          ]
+        }
+      ],
+      "info": [
+        "좌석 선택 완료"
+      ],
+      "history": [],
+      "external_ai": true
+    },
+    "action": "UNKNOWN",
+    "pick": null
+  }
+]

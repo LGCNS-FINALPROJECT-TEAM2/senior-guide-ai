@@ -186,7 +186,11 @@ def timeout(meta: dict) -> JSONResponse:
 
 def upstream_error(e: anthropic.APIError, meta: dict) -> JSONResponse:
     """C2 실패 코드표. 모델 API의 HTTP 숫자는 upstream_status에 적는다"""
-    # APIConnectionError의 하위 클래스라 먼저 본다. 연결 시간 초과는 C2 표대로 UPSTREAM_CONNECTION이다
+    if isinstance(e.__cause__, httpx2.PoolTimeout):
+        # C2 0.7.0: 연결 자리가 없어 모델을 부르지 못했다. 토큰을 쓰지 않아 사용량은 0이다
+        return error(503, "AI_BUSY", "No free connection to the model API.", True,
+                     {**meta, "llm_latency_ms": None, "input_tokens": 0, "output_tokens": 0})
+    # APIConnectionError의 하위 클래스라 먼저 본다. 연결 시간 초과는 UPSTREAM_CONNECTION이다
     if isinstance(e, anthropic.APITimeoutError) and not isinstance(e.__cause__, httpx2.ConnectTimeout):
         return timeout(meta)
     if isinstance(e, anthropic.APIConnectionError):
@@ -359,7 +363,7 @@ def pick_request(body, headers, *, trial_file=None):
         t0 = time.perf_counter()
         remaining = headers.x_timeout_ms / 1000 - (t0 - start) - 0.05
         if remaining <= 0:
-            return error(504, "MODEL_TIMEOUT", "Deadline exceeded.", True, stamp())
+            return timeout(stamp())
         try:
             result = claude.with_options(timeout=remaining).messages.create(model=model, **kwargs)
         except anthropic.APIError as exc:

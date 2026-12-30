@@ -8,7 +8,7 @@ from jsonschema import Draft202012Validator
 from ai02 import PROMPTS
 from pick_match import _match, _plain, _time, popup_close, prepare, target
 
-PROMPT_VERSION = "ai04-v0.6"
+PROMPT_VERSION = "ai04-v0.7"
 ROOT = PROMPTS / "pick"
 SETTINGS = json.loads((ROOT / "settings.json").read_text(encoding="utf-8"))
 END = {task: ending for ending, tasks in SETTINGS["endings"].items() for task in tasks}

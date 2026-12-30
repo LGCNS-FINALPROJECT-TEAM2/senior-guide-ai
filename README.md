@@ -95,7 +95,7 @@ docker run --rm -p 8000:8000 --env-file .env senior-guide-ai:local
 |---|---|---|
 | `AI_MAX_CONCURRENCY` | `2` | 컨테이너 하나가 동시에 처리하는 요청 수. 넘으면 모델을 부르기 전에 503 `AI_BUSY`. 1 미만이면 시작하지 않음 |
 | `AI_DEBUG_DELAY_MS` | `0` | 시험용. 요청마다 이만큼 기다려 동시 처리 한도를 확인할 때만 씀 |
-| `AI_PICK_TRIAL_FILE` | 빈 값 | 시험 환경에서만 앱 폴더 밖의 쓰기 가능한 경로를 지정합니다. 부모 폴더는 미리 만듭니다. UTF-8 JSONL에 `trace_id` · `request_id` · 후보 번호와 역할을 남깁니다. 후보 글자는 허용 목록의 고정 문구로만 남깁니다. `seat_selection_completed`는 `info`에 고정 문구 「좌석 선택 완료」가 있는지만 나타냅니다. |
+| `AI_PICK_TRIAL_FILE` | 빈 값 | 시험 환경에서만 앱 폴더 밖의 쓰기 가능한 경로를 지정합니다. 부모 폴더는 미리 만듭니다. UTF-8 JSONL에 `trace_id` · `request_id` · 후보 번호와 역할을 남깁니다. 후보 글자는 허용 목록의 고정 문구로만 남깁니다. `seat_selection_completed`는 `info`에 고정 문구 「좌석 선택 완료」가 있는지만 나타냅니다. `info_count`는 화면 글자 항목 수입니다. |
 
 시험 계정의 기록에만 사용합니다. 1/13에 4.6.3.2 결과를 확인한 뒤 당일 기록 원본과 사본을 삭제합니다. 삭제 담당자는 junwoo-qkr입니다.
 

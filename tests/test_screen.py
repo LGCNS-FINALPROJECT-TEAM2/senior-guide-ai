@@ -292,6 +292,21 @@ class Screen(unittest.TestCase):
         self.assertIn("pick.idx", text)
         self.assertEqual(out["meta"]["input_tokens"], 15)
 
+    def test_disabled_booking_after_seat_selection(self):
+        self.body["goal"].update(package="com.korail.talk", task="book_ticket")
+        self.body.update(info=["좌석 선택 완료"], candidates=[
+            {"idx": 3, "role": "BUTTON", "text": "예매", "enabled": False}
+        ])
+        self.out["confidence"] = .90
+        result = self.run_case()
+        self.assertEqual((result["action"], result["pick"], result["confidence"]), ("UNKNOWN", None, .90))
+
+        self.out["pick"] = 99
+        self.assertEqual(self.run_case(502)["error"]["code"], "SCHEMA_INVALID")
+        self.out["pick"] = 3
+        self.body["info"] = []
+        self.assertEqual(self.run_case(502)["error"]["code"], "SCHEMA_INVALID")
+
     def test_is_popup_reaches_model(self):
         # C2 사본에 없는 후보 필드는 main.py에서 걸러진다. is_popup은 모델까지 가야 한다
         self.body["candidates"][0].update(is_popup=True, unknown_field="x")
